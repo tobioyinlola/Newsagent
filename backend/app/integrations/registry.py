@@ -173,7 +173,14 @@ def get_outreach_email() -> EmailProvider:
         from app.integrations.email.smtp import SmtpEmail
 
         sender = formataddr((s.outreach_from_name, s.outreach_mailbox or s.outreach_smtp_user))
-        return SmtpEmail(s.outreach_smtp_host, s.outreach_smtp_port, s.outreach_smtp_user, s.outreach_smtp_password, starttls=True, sender=sender)
+        return SmtpEmail(
+            s.outreach_smtp_host,
+            s.outreach_smtp_port,
+            s.outreach_smtp_user,
+            s.outreach_smtp_password,
+            starttls=True,
+            sender=sender,
+        )
 
     return _get("outreach_email", make)  # type: ignore[return-value]
 
@@ -186,6 +193,13 @@ def get_transcription() -> TranscriptionProvider:
             return MockTranscription()
         from app.integrations.transcription.whisper_api import WhisperApiTranscription
 
+        st = get_settings()
+        if st.transcription_provider == "deepgram" and st.deepgram_api_key:
+            from app.integrations.fallback import FallbackTranscription
+            from app.integrations.transcription.deepgram import DeepgramTranscription
+
+            primary = DeepgramTranscription()
+            return FallbackTranscription(primary, WhisperApiTranscription()) if st.transcription_api_key else primary
         return WhisperApiTranscription()
 
     return _get("transcription", make)  # type: ignore[return-value]
@@ -199,6 +213,13 @@ def get_tts() -> TTSProvider:
             return MockTTS()
         from app.integrations.tts.openai import OpenAITTS
 
+        st = get_settings()
+        if st.tts_provider == "deepgram" and st.deepgram_api_key:
+            from app.integrations.fallback import FallbackTTS
+            from app.integrations.tts.deepgram import DeepgramTTS
+
+            primary = DeepgramTTS()
+            return FallbackTTS(primary, OpenAITTS()) if (st.tts_api_key or st.transcription_api_key) else primary
         return OpenAITTS()
 
     return _get("tts", make)  # type: ignore[return-value]

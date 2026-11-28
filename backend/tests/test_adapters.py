@@ -161,3 +161,104 @@ async def test_openai_tts_vendor_error_is_raised_not_swallowed():
     client = httpx.AsyncClient(base_url="https://x/v1", transport=httpx.MockTransport(lambda r: httpx.Response(429)))
     with pytest.raises(httpx.HTTPStatusError):
         await OpenAITTS(client).synthesize("hello")
+
+
+# ---------- Deepgram: same results as the OpenAI providers, with OpenAI as the backup ----------
+from app.integrations.fallback import FallbackTranscription, FallbackTTS  # noqa: E402
+from app.integrations.transcription.base import Transcript  # noqa: E402
+from app.integrations.transcription.deepgram import DeepgramTranscription  # noqa: E402
+from app.integrations.tts.deepgram import DeepgramTTS  # noqa: E402
+
+DG = {
+    "results": {
+        "channels": [{"alternatives": [{"transcript": "Hello from Lagos. We build tools."}]}],
+        "utterances": [
+            {"start": 0.0, "end": 2.0, "transcript": "Hello from Lagos."},
+            {"start": 2.0, "end": 4.5, "transcript": "We build tools."},
+        ],
+    }
+}
+
+
+async def test_deepgram_transcription_request_and_result():
+    seen = {}
+
+    def api(req: httpx.Request) -> httpx.Response:
+        seen["url"], seen["auth"], seen["body"] = str(req.url), req.headers.get("authorization"), req.read()
+        return httpx.Response(200, json=DG)
+
+    client = httpx.AsyncClient(
+        base_url="https://api.example.com/v1", headers={"Authorization": "Token k"}, transport=httpx.MockTransport(api)
+    )
+    t = await DeepgramTranscription(client, _download()).transcribe("https://storage/x.mp3")
+    assert seen["url"].startswith("https://api.example.com/v1/listen?") and "model=nova-3" in seen["url"]
+    assert seen["auth"] == "Token k" and seen["body"] == b"audio-bytes"
+    assert t.has_speech and t.text == "Hello from Lagos. We build tools."
+    assert "00:00:02,000 --> 00:00:04,500" in t.srt and srt_to_text(t.srt) == t.text
+
+
+async def test_deepgram_silence_means_no_speech():
+    empty = {"results": {"channels": [{"alternatives": [{"transcript": ""}]}]}}
+    client = httpx.AsyncClient(
+        base_url="https://x/v1", transport=httpx.MockTransport(lambda r: httpx.Response(200, json=empty))
+    )
+    t = await DeepgramTranscription(client, _download()).transcribe("https://storage/x.mp3")
+    assert not t.has_speech and t.srt == ""
+
+
+async def test_deepgram_tts_returns_mp3():
+    seen = {}
+
+    def api(req: httpx.Request) -> httpx.Response:
+        seen["url"], seen["auth"] = str(req.url), req.headers.get("authorization")
+        return httpx.Response(200, content=b"ID3mp3")
+
+    client = httpx.AsyncClient(
+        base_url="https://api.example.com/v1", headers={"Authorization": "Token k"}, transport=httpx.MockTransport(api)
+    )
+    assert await DeepgramTTS(client).synthesize("Welcome.") == b"ID3mp3"
+    assert "/speak?" in seen["url"] and "encoding=mp3" in seen["url"] and seen["auth"] == "Token k"
+
+
+class _Boom:
+    async def transcribe(self, media_url):
+        raise httpx.ConnectError("down")
+
+    async def synthesize(self, text):
+        raise httpx.ConnectError("down")
+
+    def estimate_cost(self, text):
+        return 0.0
+
+
+class _Ok:
+    async def transcribe(self, media_url):
+        return Transcript(text="from backup", srt="", has_speech=True)
+
+    async def synthesize(self, text):
+        return b"backup"
+
+    def estimate_cost(self, text):
+        return 0.1
+
+
+async def test_speech_falls_back_to_openai_when_deepgram_fails():
+    assert (await FallbackTranscription(_Boom(), _Ok()).transcribe("u")).text == "from backup"
+    assert await FallbackTTS(_Boom(), _Ok()).synthesize("hi") == b"backup"
+
+
+def test_registry_picks_deepgram_only_when_chosen_and_keyed(monkeypatch):
+    from app.config import get_settings
+    from app.integrations import registry
+
+    base = get_settings()
+    cases = [("openai", "k", "WhisperApiTranscription"), ("deepgram", "", "WhisperApiTranscription"), ("deepgram", "k", "DeepgramTranscription")]
+    try:
+        for provider, key, expected in cases:
+            chosen = base.model_copy(update={"use_mocks": False, "transcription_provider": provider, "deepgram_api_key": key, "transcription_api_key": ""})
+            monkeypatch.setattr(registry, "get_settings", lambda chosen=chosen: chosen)
+            registry.reset_providers()
+            assert type(registry.get_transcription()).__name__ == expected
+    finally:
+        monkeypatch.undo()
+        registry.reset_providers()
