@@ -16,6 +16,7 @@ class MeOut(BaseModel):
     permissions: list[str] = []  # back-office permissions held (empty for customers)
     is_owner: bool = False
     staff_role: str | None = None  # "Owner", or the team role's label
+    country: str | None = None  # the business's country from sign-up; the billing page opens in the matching currency
 
 
 class ProjectCreate(BaseModel):
