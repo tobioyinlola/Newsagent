@@ -68,3 +68,35 @@ for (const option of [{ currency: "USD", method: "card", label: "Buy $1.00 of cr
     expect(checkout).toEqual({ amount_usd: "1", currency: option.currency, payment_method: option.method, ...(option.currency === "NGN" ? { ngn_per_usd: "1400" } : {}) });
   });
 }
+
+const me = { credit_balance: "0", email: "customer@example.com", is_operator: false, permissions: [], workspace_id: "w1", workspace_name: "Acme", country: "Nigeria" };
+
+test("a Nigerian business opens the credit page in naira when naira can be paid, and can switch to dollars", async ({ page }) => {
+  await page.route("**/v1/me", route => route.fulfill({ json: me }));
+  await page.route("**/v1/billing/options", route => route.fulfill({ json: [{ amount_usd: "10", credits: "3.70", videos: 3 }] }));
+  await page.goto("/billing");
+  await expect(page.getByRole("radio", { name: "Nigerian naira (NGN)" })).toBeChecked();
+  await expect(page.getByText("₦14,000.00", { exact: true })).toBeVisible();
+  await page.getByRole("radio", { name: "US dollars (USD)" }).check();
+  await expect(page.getByText("$10.00", { exact: true })).toBeVisible();
+});
+
+test("when only dollar cards are set up, a Nigerian business sees naira prices and is charged in dollars through Stripe", async ({ page }) => {
+  await page.route("**/v1/me", route => route.fulfill({ json: me }));
+  await page.route("**/v1/billing/payment-methods", route => route.fulfill({ json: { ngn_per_usd: "1400", usd_card: true, stripe: true, bank_transfer: false, ngn_card: false, ngn_bank_transfer: false } }));
+  await page.route("**/v1/billing/options", route => route.fulfill({ json: [{ amount_usd: "10", credits: "3.70", videos: 3 }] }));
+  await page.goto("/billing");
+  await expect(page.getByText("₦14,000.00", { exact: true })).toBeVisible();
+  await expect(page.getByText("$10.00", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Pay by card with Stripe")).toHaveCount(0);
+  await expect(page.getByText(/Custom purchases start at ₦14,000.00/)).toBeVisible();
+  await expect(page.getByText(/At ₦3,780.00 per credit/)).toBeVisible();
+  await page.route("**/v1/billing/custom-quote", route => route.fulfill({ json: { credits: "10", amount_usd: "27", amount_ngn: "37800", ngn_per_usd: "1400", quote_version: "v".repeat(64) } }));
+  await page.getByLabel("Credits to buy").fill("10");
+  await expect(page.getByLabel("Custom credit quote")).toContainText("₦37,800.00");
+  await expect(page.getByLabel("Custom credit quote")).not.toContainText("$");
+  let checkout: Record<string, unknown> | null = null;
+  await page.route("**/v1/billing/checkout", async route => { checkout = route.request().postDataJSON(); await route.fulfill({ json: { checkout_id: "x", url: "/billing?x=1" } }); });
+  await page.getByRole("button", { name: "Buy ₦14,000.00 of credits" }).click();
+  await expect.poll(() => checkout).toMatchObject({ amount_usd: "10" });
+});
