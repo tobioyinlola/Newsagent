@@ -6337,6 +6337,8 @@ export interface components {
         };
         /** MeOut */
         MeOut: {
+            /** Country */
+            country?: string | null;
             /** Credit Balance */
             credit_balance: string;
             /** Email */

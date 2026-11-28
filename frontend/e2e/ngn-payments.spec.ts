@@ -68,3 +68,24 @@ for (const option of [{ currency: "USD", method: "card", label: "Buy $1.00 of cr
     expect(checkout).toEqual({ amount_usd: "1", currency: option.currency, payment_method: option.method, ...(option.currency === "NGN" ? { ngn_per_usd: "1400" } : {}) });
   });
 }
+
+const me = { credit_balance: "0", email: "customer@example.com", is_operator: false, permissions: [], workspace_id: "w1", workspace_name: "Acme", country: "Nigeria" };
+
+test("a Nigerian business opens the credit page in naira when naira can be paid, and can switch to dollars", async ({ page }) => {
+  await page.route("**/v1/me", route => route.fulfill({ json: me }));
+  await page.route("**/v1/billing/options", route => route.fulfill({ json: [{ amount_usd: "10", credits: "3.70", videos: 3 }] }));
+  await page.goto("/billing");
+  await expect(page.getByRole("radio", { name: "Nigerian naira (NGN)" })).toBeChecked();
+  await expect(page.getByText("₦14,000.00", { exact: true })).toBeVisible();
+  await page.getByRole("radio", { name: "US dollars (USD)" }).check();
+  await expect(page.getByText("$10.00", { exact: true })).toBeVisible();
+});
+
+test("when only dollar cards are set up, a Nigerian business still sees the naira estimate", async ({ page }) => {
+  await page.route("**/v1/me", route => route.fulfill({ json: me }));
+  await page.route("**/v1/billing/payment-methods", route => route.fulfill({ json: { ngn_per_usd: "1400", usd_card: true, stripe: true, bank_transfer: false, ngn_card: false, ngn_bank_transfer: false } }));
+  await page.route("**/v1/billing/options", route => route.fulfill({ json: [{ amount_usd: "10", credits: "3.70", videos: 3 }] }));
+  await page.goto("/billing");
+  await expect(page.getByText("$10.00", { exact: true })).toBeVisible();
+  await expect(page.getByText("About ₦14,000.00")).toBeVisible();
+});

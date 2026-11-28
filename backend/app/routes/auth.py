@@ -325,6 +325,7 @@ async def me(p: Principal = Depends(current_principal), db: AsyncSession = Depen
         permissions=sorted(p.permissions),
         is_owner=p.is_owner,
         staff_role=await rbac.role_label(db, p),
+        country=p.workspace.country,
     )
 
 
