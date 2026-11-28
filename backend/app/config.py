@@ -217,6 +217,13 @@ class Settings(BaseSettings):
     tts_api_url: str = "https://api.openai.com/v1"  # any OpenAI-compatible /audio/speech endpoint
     tts_model: str = "tts-1"
     tts_voice: str = "nova"
+    # Deepgram can do the speech jobs instead of OpenAI: "openai" (default) or "deepgram". If Deepgram fails and an OpenAI key is set, OpenAI answers instead.
+    transcription_provider: str = "openai"
+    tts_provider: str = "openai"
+    deepgram_api_key: str = Field(default="", repr=False)
+    deepgram_api_url: str = "https://api.deepgram.com/v1"
+    deepgram_stt_model: str = "nova-3"
+    deepgram_tts_model: str = "aura-2-thalia-en"
     renderer_backend: str = (
         ""  # "http" uses the real renderer service even when USE_MOCKS=true (local full-stack tests)
     )
