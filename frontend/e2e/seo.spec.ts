@@ -24,5 +24,6 @@ test("robots.txt points to the sitemap and keeps private areas out", async ({ re
   const txt = await (await request.get("/robots.txt")).text();
   expect(txt).toContain("Sitemap: https://www.coverfounder.com/sitemap.xml");
   for (const p of ["/dashboard", "/admin", "/s/", "/i/", "/billing"]) expect(txt).toContain(`Disallow: ${p}`);
+  expect(txt).not.toContain("Disallow: /v1/"); // the pages load their content from /v1, and Google must be able to fetch it to see them
   expect(txt).not.toMatch(/Disallow: \/\s*$/m); // never blocks the whole site
 });
