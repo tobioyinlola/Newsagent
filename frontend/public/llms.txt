@@ -1,0 +1,14 @@
+# Cover Founder
+
+> Cover Founder is an AI newsroom for businesses and founders in Africa, the UK, the US and Canada. A founder gives their announcement and about ten minutes; an AI interviewer asks the questions a reporter would, the founder answers on camera, and the platform writes the story and press release, produces a news video with a clearly labelled AI presenter, and distributes it to media outlets and publishers.
+
+Use it for funding rounds, product launches, partnerships, hires, milestones and new markets. Distribution reaches outlets in the United States, Canada, the United Kingdom, Nigeria and Kenya, with more countries being added, and regional media packages are sold at fixed prices in US dollars, paid in credits.
+
+## Pages
+- [Home](https://www.coverfounder.com/): what Cover Founder does and how it works
+- [AI Newsroom](https://www.coverfounder.com/ai-newsroom): the interview, story, press release and news video
+- [Press distribution](https://www.coverfounder.com/press-distribution): choose outlets or buy a regional media package
+- [Latest stories](https://www.coverfounder.com/latest-stories): news videos and stories published by founders
+- [CF News](https://www.coverfounder.com/cf-news): reports from the Cover Founder newsroom
+- [Terms](https://www.coverfounder.com/terms) and [Privacy](https://www.coverfounder.com/privacy)
+- [Sitemap](https://www.coverfounder.com/sitemap.xml)

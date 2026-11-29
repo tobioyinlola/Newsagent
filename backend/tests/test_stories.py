@@ -186,3 +186,14 @@ async def test_the_sitemap_lists_public_pages_and_published_stories_only(client,
 
     await client.delete(f"/v1/admin/projects/{pid}/publication", headers=OPS)  # taken down: no longer offered to search engines
     assert slug not in (await client.get("/v1/public/sitemap.xml")).text
+
+
+async def test_crawler_pages_carry_the_real_text_and_the_packages(client, maker):
+    from tests.test_distribution_packages import add
+
+    await add(maker, slug="open")
+    home = await client.get("/v1/public/pages/home")
+    assert home.status_code == 200 and "AI newsroom" in home.text and "<h1>" in home.text and 'rel="canonical"' in home.text
+    dist = await client.get("/v1/public/pages/press-distribution")
+    assert dist.status_code == 200 and "Ready-made media packages" in dist.text and "US$" in dist.text
+    assert (await client.get("/v1/public/pages/dashboard")).status_code == 404
