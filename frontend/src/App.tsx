@@ -1,6 +1,7 @@
 import { Suspense, lazy, useLayoutEffect, type ComponentType, type ReactNode } from "react";
 import { Navigate, Route, Routes, useParams, useLocation, useNavigationType } from "react-router-dom";
 import { TrackingConsent } from "./components/Analytics";
+import { RouteSeo } from "./components/RouteSeo";
 import { BackButton } from "./components/BackButton";
 import { RequireAuth } from "./components/RequireAuth";
 
@@ -69,6 +70,7 @@ export function App() {
   return (
     <>
     <ScrollToTop />
+    <RouteSeo />
     <TrackingConsent />
     <Routes>
       <Route path="/" element={dark(<Landing />)} />
