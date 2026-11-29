@@ -20,6 +20,5 @@ Disallow: /ai-newsroom/videos
 Disallow: /ai-newsroom/new
 Disallow: /s/
 Disallow: /i/
-Disallow: /v1/
 
 Sitemap: https://www.coverfounder.com/sitemap.xml
