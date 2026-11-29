@@ -60,6 +60,7 @@ from app.models.marketing import (
     UserEvent,
 )
 from app.models.news_desk import NewsImage, NewsStory, NewsVideo
+from app.models.newsletter import NewsletterIssue, NewsletterSubscriber
 from app.models.outreach import OutreachMessage, OutreachOptout, OutreachThread
 from app.models.planner import PlannerEvent
 from app.models.referral import ReferralLink, ReferralReward
@@ -67,6 +68,8 @@ from app.models.transfer_review import PaymentProof, TransferMail, TransferRevie
 from app.models.work_queue import WorkItem
 
 __all__ = [
+    "NewsletterIssue",
+    "NewsletterSubscriber",
     "OutreachMessage",
     "Announcement",
     "AnnouncementEvent",

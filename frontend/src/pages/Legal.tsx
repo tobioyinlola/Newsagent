@@ -4,7 +4,7 @@ import { Eyebrow, SiteShell } from "./Landing";
 
 // The Terms of Use and the Privacy Policy. They describe the platform as it works today. When the wording changes in a way people
 // must agree to again, change EFFECTIVE here AND TERMS_VERSION in backend/app/services/legal.py (sign-up records that version).
-const EFFECTIVE = "3 November 2026";
+const EFFECTIVE = "29 November 2026";
 const NAME = "Cover Founder";
 const EMAIL = "coverfounder@gmail.com";
 const GOVERNING_LAW = "the Federal Republic of Nigeria";
@@ -105,7 +105,7 @@ const TERMS: Section[] = [
   ] },
   { id: "content", title: "Your content and what you promise us", body: [
     "“Your Content” means everything you give us or make through the Service: your announcement text and details, your name, role, company, city, country, website and logo, your recordings (video, audio and snapshots), transcripts, pictures you upload, edits you make, and the press release, social post and video we generate from them.",
-    "You keep ownership of Your Content, and the rights you had in it before using the Service. We own the Service itself: the software, templates, graphics, music, the AI presenter and our brand, and nothing in these Terms transfers them to you. You may use the finished video and written material for your own lawful business purposes, for example on your website, in investor updates and on your social media.",
+    "You keep ownership of the original material you give us: your recordings of yourself, your logo and trademarks, the pictures and documents you upload, and the facts and words you provide. Who owns what the Service generates from that material is set out in the section “Copyright, ownership and feedback” below. We own the Service itself: the software, templates, graphics, music, the AI presenter and our brand, and nothing in these Terms transfers them to you. You may use the finished video and written material for your own lawful business purposes under the licence in that section, for example on your website, in investor updates and on your social media.",
     "You promise that:",
     [
       "everything you tell us is true, not misleading and not defamatory, and you have the right to share it;",
@@ -177,8 +177,12 @@ const TERMS: Section[] = [
     "Published stories are public: anyone with the link, and anyone browsing Latest Stories, can see the video, headline, summary and press release, without your media contact details. You can share a video privately with a link that you can switch off. Search engines and link-preview tools may display public stories.",
     "We measure how people view stories and shared videos (for example visits, engaged views and completions) and show you the results. These measurements describe recorded sessions and are estimates, not verified unique people. Publisher figures depend on outlets sending them to us.",
   ] },
-  { id: "ip", title: "Our rights and feedback", body: [
-    "The Service, the AI presenter, our templates, graphics, software, designs and the Cover Founder name and logo belong to us or our licensors. Except for the video and written material we create for you, you receive only the right to use the Service as these Terms allow.",
+  { id: "ip", title: "Copyright, ownership and feedback", body: [
+    "Cover Founder owns the Service and every right in it, including copyright: the software, templates, graphics, music, designs, the AI presenter, the way the Service looks and works, and the Cover Founder name and logo. Except as these Terms allow, you receive only the right to use the Service.",
+    "Cover Founder also owns the copyright and all other intellectual property rights in everything that is created on or by the Service, including the press releases, stories, headlines, summaries, scripts, social posts, captions, thumbnails, graphics, edits and the finished videos and news segments, and the way they are put together (together, the “Outputs”). This is so whether the work is done by you, by us or by the AI tools on the platform. To the extent any right in an Output would otherwise belong to you, you assign it to Cover Founder, as far as the law allows, and you agree to sign anything reasonably needed to confirm that.",
+    "Your licence to use Outputs. We give you a worldwide, non-exclusive, royalty-free licence to use the Outputs made for you for your own lawful business purposes, for example on your website, in investor updates, in press and on your social media, for as long as you follow these Terms. You must not sell, rent or license the Outputs to others as a product, claim that you own the copyright in them, or remove the disclosure that the presenter is AI-generated.",
+    "Your own material stays yours. Nothing here transfers ownership of your trademarks, your logo, your recordings of yourself, the pictures you upload or the facts you give us. Where an Output contains your material, our ownership covers the Output as a whole and what we or the AI added, not your underlying material, and you give us the licence in the section on permission to publish and share to use that material.",
+    "You may not copy, scrape, reverse engineer or use the Service or its Outputs to build or train a competing product or service.",
     "If you send us ideas or feedback, we may use them freely without paying you.",
   ] },
   { id: "third", title: "Third-party services", body: [
@@ -219,6 +223,7 @@ const PRIVACY: Section[] = [
   ] },
   { id: "collect", title: "What we collect", body: [
     { head: ["What", "Examples", "Where it comes from"], rows: [
+      ["Newsletter", "Your name and email address, how you joined (sign-up or the website form) and whether you confirmed or unsubscribed. The list is kept with our email provider, Resend, which sends the newsletter", "You"],
       ["Account details", "Email address, password (stored only as a one-way hash), business name, city, country, industry, sign-up date, the version of the Terms and Privacy Policy you agreed to and when", "You"],
       ["Announcement details", "The announcement text, type of announcement, your first and last name, role, company, city and country, website, chosen presenter", "You"],
       ["Interview recordings", "Video and audio of your answers, snapshots of your answers, the transcript of what you say, quality checks (for example whether there is speech and enough light)", "You, and our transcription provider"],

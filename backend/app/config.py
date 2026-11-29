@@ -158,6 +158,7 @@ class Settings(BaseSettings):
     marketing_default_timezone: str = "Africa/Lagos"  # for sending hours, when a customer's country is not one we know
     outlet_planner: str = "off"  # on | off: suggested outlet plans for customers and visitors. An operator can override this in the back office
     marketing_campaign_channel: str = "direct"  # direct (one email each through the sender) | broadcast (Resend Contacts + Broadcasts)
+    newsletter_segment_id: str = ""  # the Resend segment the newsletter list lives in; empty = made on first use and remembered
     resend_contact_limit: int = 1000  # contacts the Resend plan allows (Free = 1,000); a campaign bigger than this is stopped before anything is sent
     resend_segment_id: str = ""  # the one Resend segment campaigns are sent through; made on first use when empty
     marketing_email: str = "off"  # off | on | dry_run (dry_run only writes the log; nothing is sent)
