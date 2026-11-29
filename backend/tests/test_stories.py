@@ -172,3 +172,17 @@ async def test_the_link_preview_picture_is_a_small_1200_by_630_jpeg(monkeypatch,
         text=True,
     ).stdout.strip()
     assert size == "1200,630"
+
+
+async def test_the_sitemap_lists_public_pages_and_published_stories_only(client, workspace):
+    r = await client.get("/v1/public/sitemap.xml")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("application/xml")
+    assert "/press-distribution</loc>" in r.text and "/ai-newsroom</loc>" in r.text
+    assert "/dashboard" not in r.text and "/login" not in r.text and "/admin" not in r.text
+
+    pid = await finished_story(client)
+    slug = (await client.get(f"/v1/projects/{pid}/publication", headers=OWNER)).json()["slug"]
+    assert f"/latest-stories/{slug}</loc>" in (await client.get("/v1/public/sitemap.xml")).text
+
+    await client.delete(f"/v1/admin/projects/{pid}/publication", headers=OPS)  # taken down: no longer offered to search engines
+    assert slug not in (await client.get("/v1/public/sitemap.xml")).text

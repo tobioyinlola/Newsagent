@@ -99,6 +99,52 @@ async def public_stories(
     return out[offset : offset + limit_]
 
 
+SITEMAP_PAGES = ["/", "/ai-newsroom", "/press-distribution", "/latest-stories", "/cf-news", "/terms", "/privacy"]
+
+
+@router.get(
+    "/v1/public/sitemap.xml",
+    include_in_schema=False,
+    dependencies=[Depends(limit("public-sitemap", 60, 600))],
+)
+async def sitemap(session: AsyncSession = Depends(get_session)) -> Response:
+    """Every page a search engine should know about: the public pages and each published story. The site serves it at /sitemap.xml."""
+    base = get_settings().app_base_url.rstrip("/")
+    entries: list[tuple[str, str | None]] = [(f"{base}{p}", None) for p in SITEMAP_PAGES]
+    projects = (
+        await session.execute(
+            select(Project.story_slug, Project.published_at)
+            .join(Workspace, Workspace.id == Project.workspace_id)
+            .where(
+                Project.state == "final_ready",
+                Project.published_at.is_not(None),
+                Project.story_slug.is_not(None),
+                Workspace.suspended.is_(False),
+                Workspace.share_disabled.is_(False),
+                Workspace.deleted_at.is_(None),
+                exists(select(Asset.id).where(Asset.project_id == Project.id, Asset.type == "render", Asset.format == "16x9")),
+            )
+            .order_by(Project.published_at.desc())
+            .limit(5000)
+        )
+    ).all()
+    editorial = (
+        await session.execute(
+            select(NewsStory.slug, NewsStory.published_at)
+            .where(NewsStory.status == "published", NewsStory.published_data.is_not(None), NewsStory.slug.is_not(None))
+            .order_by(NewsStory.published_at.desc())
+            .limit(5000)
+        )
+    ).all()
+    for slug, when in [*projects, *editorial]:
+        entries.append((f"{base}{stories.PATH_PREFIX}{slug}", when.date().isoformat() if when else None))
+    rows = "".join(
+        f"<url><loc>{escape(loc)}</loc>{f'<lastmod>{mod}</lastmod>' if mod else ''}</url>" for loc, mod in entries
+    )
+    xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{rows}</urlset>'
+    return Response(xml, media_type="application/xml", headers={"Cache-Control": "public, max-age=3600"})
+
+
 @router.get(
     "/v1/public/cf-news",
     response_model=list[StoryCardOut],

@@ -1,0 +1,25 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /otp
+Disallow: /forgot
+Disallow: /welcome
+Disallow: /dashboard
+Disallow: /settings
+Disallow: /billing
+Disallow: /account
+Disallow: /security
+Disallow: /brand
+Disallow: /analytics
+Disallow: /referrals
+Disallow: /projects
+Disallow: /distribution/request
+Disallow: /ai-newsroom/videos
+Disallow: /ai-newsroom/new
+Disallow: /s/
+Disallow: /i/
+Disallow: /v1/
+
+Sitemap: https://www.coverfounder.com/sitemap.xml

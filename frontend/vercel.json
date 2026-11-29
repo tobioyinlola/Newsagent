@@ -9,6 +9,10 @@
       "destination": "https://backend-production-73a97.up.railway.app/v1/$1"
     },
     {
+      "source": "/sitemap.xml",
+      "destination": "https://backend-production-73a97.up.railway.app/v1/public/sitemap.xml"
+    },
+    {
       "source": "/latest-stories/:slug",
       "has": [
         {
@@ -127,6 +131,42 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(dashboard|settings|billing|login|signup|otp|forgot|welcome|account|security|brand|analytics|referrals|projects)(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/(s|i)/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/distribution/request",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/ai-newsroom/:id(videos|new|new-classic|[0-9a-f]{32})",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         }
       ]
     }
