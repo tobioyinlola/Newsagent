@@ -31,6 +31,7 @@ from app.services import marketing_campaigns as campaigns
 from app.services import marketing_copy as copies
 from app.services import marketing_segments as segs
 from app.services import marketing_workflows as workflows
+from app.services import newsletter as newsletter_service
 from app.services.audit import audit
 from app.services.ratelimit import limit
 
@@ -1250,5 +1251,6 @@ async def resend_events(request: Request, db: AsyncSession = Depends(get_session
     handled = await marketing.apply_delivery_event(db, action, emails) if action else 0
     if kind == "contact.updated" and data.get("unsubscribed") is True and data.get("email"):
         handled += await marketing.apply_resend_unsubscribe(db, [str(data["email"])])  # unsubscribed from a Resend Broadcast
+        handled += await newsletter_service.unsubscribe_emails(db, [str(data["email"])])
     await db.commit()
     return {"ok": True, "handled": handled}

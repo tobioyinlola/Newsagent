@@ -24,6 +24,39 @@
       "destination": "https://backend-production-73a97.up.railway.app/v1/public/stories/:slug/preview"
     },
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|CCBot|Applebot|Amazonbot|meta-externalagent|DuckAssistBot|YouBot|bingbot).*"
+        }
+      ],
+      "destination": "https://backend-production-73a97.up.railway.app/v1/public/pages/home"
+    },
+    {
+      "source": "/ai-newsroom",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|CCBot|Applebot|Amazonbot|meta-externalagent|DuckAssistBot|YouBot|bingbot).*"
+        }
+      ],
+      "destination": "https://backend-production-73a97.up.railway.app/v1/public/pages/ai-newsroom"
+    },
+    {
+      "source": "/press-distribution",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|CCBot|Applebot|Amazonbot|meta-externalagent|DuckAssistBot|YouBot|bingbot).*"
+        }
+      ],
+      "destination": "https://backend-production-73a97.up.railway.app/v1/public/pages/press-distribution"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

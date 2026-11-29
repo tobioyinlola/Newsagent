@@ -1,3 +1,4 @@
+import { NewsletterForm } from "../components/NewsletterForm";
 import { CountUp, DrawLine, MotionRoot, Reveal, Rise } from "../components/Motion";
 import { BackButton } from "../components/BackButton";
 import { useLocation } from "react-router-dom";
@@ -391,7 +392,8 @@ export function Footer() {
           <div className="col-span-2 md:col-span-1">
             <Logo className="h-auto w-[200px] text-brand-green" />
             <p className="mt-5 max-w-xs text-white/80">The AI newsroom for businesses. Your announcement, told like news, in your own words.</p>
-            <ul aria-label="Follow Cover Founder" className="mt-5 flex gap-3">
+            <NewsletterForm className="relative mt-6 max-w-sm" />
+            <ul aria-label="Follow Cover Founder" className="mt-6 flex gap-3">
               {SOCIAL_LINKS.map((l) => (
                 <li key={l.name}>
                   <a href={l.href} target="_blank" rel="noopener noreferrer" aria-label={`Cover Founder on ${l.name} (opens in a new tab)`} title={l.name} className="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 text-white/80 transition hover:border-brand-green hover:text-brand-green focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green">{l.icon}</a>
