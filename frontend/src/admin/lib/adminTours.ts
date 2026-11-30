@@ -25,6 +25,7 @@ export const ADMIN_TOURS: AdminTour[] = [
       nav("review", "Review queue", "Content held for a person to check before it goes any further. Approve or reject it here.", ["review.manage"]),
       nav("jobs", "Jobs", "The video-making steps running behind the scenes. See what is stuck or has failed and retry it.", ["operations.view"]),
       nav("costs", "Costs", "What vendors such as the AI presenter and rendering are costing, against their budgets. Use it to keep spend under control.", ["finance.view"]),
+      nav("support", "Support", "Customer and website requests for help. Read the conversation, reply (it is emailed to them), add internal notes, assign it and mark it solved.", ["support.manage"]),
       nav("news-desk", "News Desk", "Where the team prepares original reporting for Cover Founder News: source, rewrite, review, publish.", []),
       nav("marketing", "Marketing", "Email marketing: choose audiences (segments), write the copy, send campaigns and set up automatic welcome and follow-up sequences. People who opted out are never emailed.", ["marketing.view"]),
       nav("case-studies", "Case studies", "Write and publish customer case studies for the website: the organisation, the challenge, the solution, the results, a quote and pictures.", ["casestudies.manage"]),

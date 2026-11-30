@@ -65,10 +65,14 @@ from app.models.newsletter import NewsletterIssue, NewsletterSubscriber
 from app.models.outreach import OutreachMessage, OutreachOptout, OutreachThread
 from app.models.planner import PlannerEvent
 from app.models.referral import ReferralLink, ReferralReward
+from app.models.support import SupportAttachment, SupportMessage, SupportTicket
 from app.models.transfer_review import PaymentProof, TransferMail, TransferReview
 from app.models.work_queue import WorkItem
 
 __all__ = [
+    "SupportAttachment",
+    "SupportMessage",
+    "SupportTicket",
     "CaseStudy",
     "CaseStudyImage",
     "NewsletterIssue",
