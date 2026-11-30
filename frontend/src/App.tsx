@@ -16,6 +16,9 @@ const Newsroom = named(() => import("./pages/Newsroom"), "Newsroom");
 const LatestStories = named(() => import("./pages/LatestStories"), "LatestStories");
 const CFNews = named(() => import("./pages/CFNews"), "CFNews");
 const StoryPage = named(() => import("./pages/StoryPage"), "StoryPage");
+const Support = named(() => import("./pages/Support"), "Support");
+const Contact = named(() => import("./pages/Contact"), "Contact");
+const ContactThread = named(() => import("./pages/Contact"), "ContactThread");
 const CaseStudies = named(() => import("./pages/CaseStudies"), "CaseStudies");
 const CaseStudyPage = named(() => import("./pages/CaseStudyPage"), "CaseStudyPage");
 const DistributionPage = named(() => import("./pages/DistributionPage"), "DistributionPage");
@@ -78,6 +81,8 @@ export function App() {
       <Route path="/" element={dark(<Landing />)} />
       <Route path="/ai-newsroom" element={dark(<Newsroom />)} />
       <Route path="/press-distribution" element={dark(<DistributionPage />)} />
+      <Route path="/contact" element={dark(<Contact />)} />
+      <Route path="/contact/t/:token" element={dark(<ContactThread />)} />
       <Route path="/case-studies" element={dark(<CaseStudies />)} />
       <Route path="/case-studies/:slug" element={dark(<CaseStudyPage />)} />
       <Route path="/latest-stories" element={dark(<LatestStories />)} />
@@ -103,6 +108,8 @@ export function App() {
         <Route element={plain(<Layout />)}>
           <Route path="/distribution/request" element={plain(<DistributionRequestPage />)} />
           <Route path="/referrals" element={plain(<Referrals />)} />
+          <Route path="/support" element={plain(<Support />)} />
+          <Route path="/support/:id" element={plain(<Support />)} />
           <Route path="/dashboard" element={plain(<Dashboard />)} />
           <Route path="/ai-newsroom/videos" element={plain(<Projects />)} />
           <Route path="/ai-newsroom/new" element={plain(<NewProject />)} />

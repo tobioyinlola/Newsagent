@@ -8,6 +8,9 @@ import { CFSymbol, SecondaryLogo } from "./Logo";
 import { ConfirmDialog } from "./ui";
 import { Toaster } from "./Toaster";
 import { useCan } from "../lib/can";
+import { useQuery } from "@tanstack/react-query";
+import { adminCall } from "../../lib/support";
+import { getToken as adminToken } from "../lib/auth";
 import { useMe } from "./RequireOperator";
 import { SHOW_OUTREACH } from "../lib/features";
 import { TourProvider } from "../../components/tour/TourProvider";
@@ -31,6 +34,7 @@ const I = {
   review: <Icon><path d="M4 4h16v12H8l-4 4z" /><path d="M8 9h8M8 12h5" /></Icon>,
   jobs: <Icon><rect x="3" y="4" width="18" height="16" /><path d="M3 9h18M8 4v5" /></Icon>,
   costs: <Icon><path d="M4 20V10M10 20V4M16 20v-8M22 20H2" /></Icon>,
+  support: <Icon><path d="M4 5h16v11H9l-5 4z" /></Icon>,
   clips: <Icon><rect x="3" y="5" width="18" height="14" /><path d="M10 9l5 3-5 3z" fill="currentColor" /></Icon>,
   packs: <Icon><path d="M3 8l9-5 9 5v8l-9 5-9-5z" /><path d="M3 8l9 5 9-5M12 13v8" /></Icon>,
   setup: <Icon><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" /></Icon>,
@@ -44,7 +48,7 @@ const I = {
 type Item = [string, string, ReactNode, string[]];
 const GROUPS: { title: string; items: Item[] }[] = [
   { title: "Business", items: [["/", "Overview", I.overview, ["overview.view"]], ["/customers", "Customers", I.customers, ["customers.view"]], ["/wallets", "Wallets", I.revenue, ["customers.view"]], ["/revenue", "Revenue", I.revenue, ["finance.view"]]] },
-  { title: "Operations", items: [["/analytics", "Reports & analytics", I.costs, ["operations.view"]], ["/distribution", "Distribution", I.ops, ["operations.view"]], ...(SHOW_OUTREACH ? ([["/outreach", "Outreach", I.ops, ["operations.view"]]] as Item[]) : []), ["/operations", "Operations", I.ops, ["operations.view"]], ["/review", "Review queue", I.review, ["review.manage"]], ["/jobs", "Jobs", I.jobs, ["operations.view"]], ["/costs", "Costs", I.costs, ["finance.view"]]] },
+  { title: "Operations", items: [["/analytics", "Reports & analytics", I.costs, ["operations.view"]], ["/distribution", "Distribution", I.ops, ["operations.view"]], ["/support", "Support", I.support, ["support.manage"]], ...(SHOW_OUTREACH ? ([["/outreach", "Outreach", I.ops, ["operations.view"]]] as Item[]) : []), ["/operations", "Operations", I.ops, ["operations.view"]], ["/review", "Review queue", I.review, ["review.manage"]], ["/jobs", "Jobs", I.jobs, ["operations.view"]], ["/costs", "Costs", I.costs, ["finance.view"]]] },
   { title: "Admin", items: [["/news-desk", "News Desk", I.clips, []], ["/marketing", "Marketing", I.packs, ["marketing.view"]], ["/case-studies", "Case studies", I.clips, ["casestudies.manage"]],["/presenter", "Presenter clips", I.clips, ["presenter.manage"]], ["/billing", "Credits", I.packs, ["finance.view"]], ["/setup", "Setup", I.setup, ["customers.manage", "finance.view"]], ["/team", "Team", I.team, ["team.manage"]], ["/audit", "Audit log", I.audit, ["audit.view"]]] },
   { title: "You", items: [["/security", "Security", I.security, []]] },
 ];
@@ -53,6 +57,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
 function LayoutInner() {
   const me = useMe();
   const can = useCan();
+  const summary = useQuery({ queryKey: ["support-summary"], queryFn: () => adminCall(adminToken)<{ open: number }>("/v1/admin/support/summary"), enabled: can("support.manage"), refetchInterval: 60000, retry: false });
+  const waiting = summary.data?.open ?? 0;
   const nav = useNavigate();
   const loc = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
@@ -124,6 +130,7 @@ function LayoutInner() {
                 >
                   {icon}
                   <span className={rail ? "sr-only" : ""}>{label}</span>
+                  {to === "/support" && waiting > 0 && <span className={`rounded-full bg-brand-red px-2 py-0.5 text-[11px] font-bold text-white ${rail ? "absolute" : "ml-auto"}`} role="img" aria-label={`${waiting} requests need a reply`}>{waiting}</span>}
                 </NavLink>
               ))}
             </div>
