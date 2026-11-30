@@ -38,6 +38,7 @@ PERMISSIONS: tuple[Perm, ...] = (
     Perm("content.manage", "Delete videos and take stories down or put them back", "Content"),
     Perm("marketing.view", "See marketing segments, email copy and workflows", "Marketing"),
     Perm("marketing.manage", "Create segments, copy and workflows, and send marketing email", "Marketing"),
+    Perm("casestudies.manage", "Write, publish and take down case studies", "Marketing"),
     Perm("audit.view", "See the audit log", "Security"),
     Perm("team.manage", "Invite and manage the back-office team", "Security"),
 )
@@ -69,10 +70,19 @@ ROLES: tuple[Role, ...] = (
         frozenset({"overview.view", "customers.view", "finance.view", "finance.manage"}),
     ),
     Role(
+        "marketing",
+        "Marketing",
+        "Everything in Marketing (segments, email copy, campaigns, newsletter, announcements) and case studies, plus read-only "
+        "sight of customers, the queue and the overview. No money, settings, team or audit access.",
+        frozenset(
+            {"overview.view", "customers.view", "operations.view", "marketing.view", "marketing.manage", "casestudies.manage"}
+        ),
+    ),
+    Role(
         "content",
         "Content",
-        "The presenter clip library, the review queue, and deleting videos or taking stories down.",
-        frozenset({"overview.view", "presenter.manage", "review.manage", "content.manage"}),
+        "The presenter clip library, the review queue, case studies, and deleting videos or taking stories down.",
+        frozenset({"overview.view", "presenter.manage", "review.manage", "content.manage", "casestudies.manage"}),
     ),
     Role(
         "viewer",

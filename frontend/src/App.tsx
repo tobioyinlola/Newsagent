@@ -16,6 +16,8 @@ const Newsroom = named(() => import("./pages/Newsroom"), "Newsroom");
 const LatestStories = named(() => import("./pages/LatestStories"), "LatestStories");
 const CFNews = named(() => import("./pages/CFNews"), "CFNews");
 const StoryPage = named(() => import("./pages/StoryPage"), "StoryPage");
+const CaseStudies = named(() => import("./pages/CaseStudies"), "CaseStudies");
+const CaseStudyPage = named(() => import("./pages/CaseStudyPage"), "CaseStudyPage");
 const DistributionPage = named(() => import("./pages/DistributionPage"), "DistributionPage");
 const Login = named(() => import("./pages/Login"), "Login");
 const Signup = named(() => import("./pages/Login"), "Signup");
@@ -76,6 +78,8 @@ export function App() {
       <Route path="/" element={dark(<Landing />)} />
       <Route path="/ai-newsroom" element={dark(<Newsroom />)} />
       <Route path="/press-distribution" element={dark(<DistributionPage />)} />
+      <Route path="/case-studies" element={dark(<CaseStudies />)} />
+      <Route path="/case-studies/:slug" element={dark(<CaseStudyPage />)} />
       <Route path="/latest-stories" element={dark(<LatestStories />)} />
       <Route path="/cf-news" element={dark(<CFNews />)} />
       <Route path="/terms" element={dark(<TermsPage />)} />

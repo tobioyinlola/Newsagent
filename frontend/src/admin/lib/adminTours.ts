@@ -27,6 +27,7 @@ export const ADMIN_TOURS: AdminTour[] = [
       nav("costs", "Costs", "What vendors such as the AI presenter and rendering are costing, against their budgets. Use it to keep spend under control.", ["finance.view"]),
       nav("news-desk", "News Desk", "Where the team prepares original reporting for Cover Founder News: source, rewrite, review, publish.", []),
       nav("marketing", "Marketing", "Email marketing: choose audiences (segments), write the copy, send campaigns and set up automatic welcome and follow-up sequences. People who opted out are never emailed.", ["marketing.view"]),
+      nav("case-studies", "Case studies", "Write and publish customer case studies for the website: the organisation, the challenge, the solution, the results, a quote and pictures.", ["casestudies.manage"]),
       nav("presenter", "Presenter clips", "The library of AI-presenter clips used in customers' videos. Add, check and manage them.", ["presenter.manage"]),
       nav("billing", "Credits", "Add credits to a customer's wallet by hand, for example after a bank transfer, and review pending transfers.", ["finance.view"]),
       nav("setup", "Setup", "Platform settings: vendor budgets, spending limits, invites for new customers and suspensions.", ["customers.manage", "finance.view"]),
