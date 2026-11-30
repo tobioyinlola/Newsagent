@@ -380,7 +380,7 @@ export const SOCIAL_LINKS: { name: string; href: string; icon: ReactNode }[] = [
 
 export function Footer() {
   const cols: { title: string; links: [string, string][] }[] = [
-    { title: "Product", links: [["Featured Stories", "/latest-stories"], ["News", "/cf-news"], ["AI Newsroom", "/ai-newsroom"], ["Press Distribution", "/press-distribution"], ["How it works", "/#how"], ["FAQ", "/#faq"]] },
+    { title: "Product", links: [["Featured Stories", "/latest-stories"], ["News", "/cf-news"], ["AI Newsroom", "/ai-newsroom"], ["Press Distribution", "/press-distribution"], ["Case studies", "/case-studies"], ["How it works", "/#how"], ["FAQ", "/#faq"]] },
     { title: "Members", links: [["Sign in", "/login"], ["Reset password", "/forgot"], ["Sign up", "/signup"], ["Contact support", "mailto:coverfounder@gmail.com"]] },
     { title: "Trust", links: [["Terms of Use", "/terms"], ["Privacy Policy", "/privacy"], ["AI disclosure", "/#faq"], ["Your data", "/account"], ["Security", "/security"]] },
   ];

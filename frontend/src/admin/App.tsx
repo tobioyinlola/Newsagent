@@ -1,4 +1,5 @@
 import { NewsDesk } from "./pages/NewsDesk";
+import { CaseStudiesAdmin } from "./pages/CaseStudies";
 import { AnalyticsAdmin } from "./pages/Analytics";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Audit } from "./components/admin/Audit";
@@ -54,6 +55,7 @@ export function App() {
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
           <Route path="/news-desk" element={<NewsDesk />} />
+          <Route path="/case-studies" element={<Guard any={["casestudies.manage"]}><CaseStudiesAdmin /></Guard>} />
           <Route path="/customers" element={<Guard any={["customers.view"]}><Customers /></Guard>} />
           <Route path="/wallets" element={<Guard any={["customers.view"]}><Wallets /></Guard>} />
           <Route path="/customers/:id" element={<Guard any={["customers.view"]}><CustomerDetail /></Guard>} />

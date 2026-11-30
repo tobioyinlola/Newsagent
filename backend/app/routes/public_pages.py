@@ -69,6 +69,13 @@ PAGES: dict[str, dict] = {
             ("Taking it further", ["Distribute the finished story to media outlets with the same credits used to make the video. See Press distribution."]),
         ],
     },
+    "case-studies": {
+        "path": "/case-studies",
+        "title": "Case studies: how organisations use Cover Founder | Cover Founder",
+        "desc": "Real organisations, what they announced, and the coverage and results they got with Cover Founder.",
+        "h1": "Case studies",
+        "sections": [("How organisations use Cover Founder", ["Each case study shows the challenge, how the organisation used the AI interview, news video, press release and distribution, and the results."])],
+    },
     "press-distribution": {
         "path": "/press-distribution",
         "title": "Press distribution to media outlets in Africa, the UK, US and Canada | Cover Founder",
@@ -105,6 +112,14 @@ async def public_page(page: str, db: AsyncSession = Depends(get_session)) -> HTM
     base = get_settings().app_base_url.rstrip("/")
     url = f"{base}{spec['path']}"
     body = "".join(f"<h2>{escape(h)}</h2>" + "".join(f"<p>{escape(p)}</p>" for p in paras) for h, paras in spec["sections"])
+    if page == "case-studies":
+        from sqlalchemy import select
+
+        from app.models import CaseStudy
+
+        studies = (await db.execute(select(CaseStudy).where(CaseStudy.status == "published").order_by(CaseStudy.published_at.desc()).limit(50))).scalars().all()
+        items = "".join(f'<li><h3><a href="{base}/case-studies/{escape(c.slug)}">{escape(c.title)}</a></h3><p>{escape(c.org_name)}: {escape(c.summary)}</p></li>' for c in studies)
+        body += f"<ul>{items}</ul>" if items else ""
     if page == "press-distribution":
         body += _packages_html([package_service.view(x, table={}) for x in await package_service.listing(db)])
     nav = "".join(

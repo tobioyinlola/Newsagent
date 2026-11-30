@@ -17,6 +17,10 @@ export const PUBLIC_PAGES: Record<string, { title: string; description: string }
     title: "Press distribution to media outlets in Africa, the UK, US and Canada | Cover Founder",
     description: "Choose outlets by topic and place, or buy a regional media package, and get your announcement published by real publishers.",
   },
+  "/case-studies": {
+    title: "Case studies: how organisations use Cover Founder | Cover Founder",
+    description: "Real organisations, what they announced, and the coverage and results they got with Cover Founder.",
+  },
   "/latest-stories": {
     title: "Latest founder stories | Cover Founder",
     description: "News videos and stories from founders, produced with Cover Founder.",
@@ -46,7 +50,7 @@ export function RouteSeo() {
   useEffect(() => {
     const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
     const page = PUBLIC_PAGES[path];
-    const story = /^\/latest-stories\/[^/]+$/.test(path);
+    const story = /^\/(latest-stories|case-studies)\/[^/]+$/.test(path);
     setMeta("robots", page || story ? "index, follow" : "noindex, nofollow");
     if (!page && !story) return;
     const canonical = meta('link[rel="canonical"]', () => { const l = document.createElement("link"); l.setAttribute("rel", "canonical"); return l; });

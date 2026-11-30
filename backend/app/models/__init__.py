@@ -9,6 +9,7 @@ from app.models.analytics import (
 )
 from app.models.bank_receipt import BankReceipt
 from app.models.base import Base
+from app.models.case_study import CaseStudy, CaseStudyImage
 from app.models.distribution import (
     DistributionActivity,
     DistributionMail,
@@ -68,6 +69,8 @@ from app.models.transfer_review import PaymentProof, TransferMail, TransferRevie
 from app.models.work_queue import WorkItem
 
 __all__ = [
+    "CaseStudy",
+    "CaseStudyImage",
     "NewsletterIssue",
     "NewsletterSubscriber",
     "OutreachMessage",

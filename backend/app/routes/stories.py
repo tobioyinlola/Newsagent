@@ -15,7 +15,7 @@ from app.auth import Principal, current_principal
 from app.config import get_settings
 from app.db import get_session
 from app.integrations import registry
-from app.models import Asset, NewsStory, Project, Workspace
+from app.models import Asset, CaseStudy, NewsStory, Project, Workspace
 from app.schemas.api import PublicationOut, StoryCardOut, StoryPageOut, StoryPictureOut
 from app.services import news_desk_public, stories
 from app.services.ratelimit import limit
@@ -99,7 +99,7 @@ async def public_stories(
     return out[offset : offset + limit_]
 
 
-SITEMAP_PAGES = ["/", "/ai-newsroom", "/press-distribution", "/latest-stories", "/cf-news", "/terms", "/privacy"]
+SITEMAP_PAGES = ["/", "/ai-newsroom", "/press-distribution", "/case-studies", "/latest-stories", "/cf-news", "/terms", "/privacy"]
 
 
 @router.get(
@@ -138,6 +138,9 @@ async def sitemap(session: AsyncSession = Depends(get_session)) -> Response:
     ).all()
     for slug, when in [*projects, *editorial]:
         entries.append((f"{base}{stories.PATH_PREFIX}{slug}", when.date().isoformat() if when else None))
+    cases = (await session.execute(select(CaseStudy.slug, CaseStudy.published_at).where(CaseStudy.status == "published").limit(2000))).all()
+    for slug, when in cases:
+        entries.append((f"{base}/case-studies/{slug}", when.date().isoformat() if when else None))
     rows = "".join(
         f"<url><loc>{escape(loc)}</loc>{f'<lastmod>{mod}</lastmod>' if mod else ''}</url>" for loc, mod in entries
     )
