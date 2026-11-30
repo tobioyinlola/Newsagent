@@ -34,7 +34,7 @@ test("the team writes a case study, publishes it, and the public pages and foote
   expect(mine).toBeTruthy();
 
   await page.goto("/case-studies");
-  await expect(page.getByRole("heading", { name: "Real announcements. Real coverage." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Announcements that made the news." })).toBeVisible();
   await expect(page.getByText(title).first()).toBeVisible();
   await page.getByRole("link", { name: /Acme Farms/ }).first().click();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();

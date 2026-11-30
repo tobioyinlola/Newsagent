@@ -12,33 +12,46 @@ export async function getJson<T>(path: string): Promise<T> {
   return r.json() as Promise<T>;
 }
 
-export function Logo({ card, size = "md" }: { card: Pick<CaseCard, "logo_url" | "org_name">; size?: "sm" | "md" }) {
-  const box = size === "sm" ? "h-9 w-9" : "h-12 w-12";
+export const GRID_BG = { backgroundImage: "radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px)", backgroundSize: "22px 22px" } as const;
+
+export function Logo({ card, size = "md" }: { card: Pick<CaseCard, "logo_url" | "org_name">; size?: "sm" | "md" | "lg" }) {
+  const box = size === "sm" ? "h-10 w-10 text-base" : size === "lg" ? "h-16 w-16 text-2xl" : "h-12 w-12 text-lg";
   return card.logo_url
-    ? <img src={card.logo_url} alt="" className={`${box} shrink-0 rounded-md bg-white object-contain p-1`} loading="lazy" />
-    : <span aria-hidden="true" className={`${box} flex shrink-0 items-center justify-center rounded-md bg-white/10 font-bold text-brand-green`}>{card.org_name.slice(0, 1).toUpperCase()}</span>;
+    ? <img src={card.logo_url} alt="" className={`${box} shrink-0 rounded-lg bg-white object-contain p-1.5 shadow-lg`} loading="lazy" />
+    : <span aria-hidden="true" className={`${box} flex shrink-0 items-center justify-center rounded-lg bg-brand-green font-extrabold text-ink shadow-lg`}>{card.org_name.slice(0, 1).toUpperCase()}</span>;
 }
 
 export function Cover({ card, className = "" }: { card: Pick<CaseCard, "cover_url" | "title">; className?: string }) {
   return card.cover_url
     ? <img src={card.cover_url} alt={card.title} loading="lazy" className={`aspect-video w-full object-cover ${className}`} />
-    : <div className={`aspect-video w-full bg-gradient-to-br from-white/10 to-white/0 ${className}`} />;
+    : <div className={`aspect-video w-full bg-gradient-to-br from-white/15 to-white/0 ${className}`} />;
 }
 
-export function Stat({ r, big = false }: { r: CaseResult; big?: boolean }) {
-  return <div><p className={`font-mono font-bold leading-none text-brand-green ${big ? "text-4xl md:text-5xl" : "text-2xl"}`}>{r.value}</p><p className={`mt-1.5 text-white/75 ${big ? "text-sm" : "text-xs"}`}>{r.label}</p></div>;
+export const Tag = ({ children }: { children: string }) => <span className="inline-flex items-center rounded-full bg-black/60 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur">{children}</span>;
+
+export function Stat({ r, size = "md" }: { r: CaseResult; size?: "md" | "lg" | "xl" }) {
+  const big = size === "xl" ? "text-5xl md:text-6xl" : size === "lg" ? "text-4xl" : "text-3xl";
+  return <div><p className={`font-mono font-bold leading-none tracking-tight text-brand-green ${big}`}>{r.value}</p><p className={`mt-2 leading-snug text-white/75 ${size === "md" ? "text-xs" : "text-sm"}`}>{r.label}</p></div>;
 }
 
 export function CaseTile({ c }: { c: CaseCard }) {
+  const lead = c.results[0];
   return (
-    <article className="cf-lift group flex flex-col overflow-hidden border border-white/10 bg-[#101526] transition hover:border-brand-green/60">
-      <Link to={casePath(c.slug)} aria-label={`${c.org_name}: ${c.title}`} className="block overflow-hidden"><Cover card={c} className="transition duration-500 group-hover:scale-[1.03]" /></Link>
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-center gap-3"><Logo card={c} size="sm" /><div className="min-w-0"><p className="truncate text-sm font-bold">{c.org_name}</p><p className="truncate font-mono text-[11px] uppercase tracking-wider text-white/55">{[c.industry, c.country].filter(Boolean).join(" · ")}</p></div></div>
-        <h3 className="text-white mt-4 text-lg font-extrabold leading-snug"><Link to={casePath(c.slug)} className="hover:text-brand-green">{c.title}</Link></h3>
-        <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-white/75">{c.summary}</p>
-        {c.results.length > 0 && <div className="mt-5 grid grid-cols-2 gap-4 border-t border-white/10 pt-4">{c.results.slice(0, 2).map((r) => <Stat key={r.label} r={r} />)}</div>}
-        <Link to={casePath(c.slug)} className="mt-5 inline-flex text-sm font-bold text-brand-green hover:underline">Read the case study →</Link>
+    <article className="group relative flex flex-col overflow-hidden rounded-xl bg-[#101526] ring-1 ring-white/10 transition duration-300 hover:-translate-y-1 hover:ring-brand-green/70 hover:shadow-[0_18px_50px_-18px_rgba(190,255,90,.35)]">
+      <Link to={casePath(c.slug)} aria-label={`${c.org_name}: ${c.title}`} className="relative block overflow-hidden">
+        <Cover card={c} className="transition duration-700 group-hover:scale-105" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#101526] via-transparent to-transparent" />
+        {c.industry && <span className="absolute left-4 top-4"><Tag>{c.industry}</Tag></span>}
+      </Link>
+      <div className="relative flex flex-1 flex-col px-6 pb-6 pt-9">
+        <div className="absolute -top-7 left-6"><Logo card={c} /></div>
+        <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-white/55">{[c.org_name, c.country].filter(Boolean).join(" · ")}</p>
+        <h3 className="mt-2 text-xl font-extrabold leading-snug text-white"><Link to={casePath(c.slug)} className="after:absolute after:inset-0 hover:text-brand-green">{c.title}</Link></h3>
+        <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-white/70">{c.summary}</p>
+        <div className="mt-auto flex items-end justify-between gap-4 pt-6">
+          {lead ? <Stat r={lead} size="lg" /> : <span />}
+          <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 text-lg transition group-hover:border-brand-green group-hover:bg-brand-green group-hover:text-ink">→</span>
+        </div>
       </div>
     </article>
   );
