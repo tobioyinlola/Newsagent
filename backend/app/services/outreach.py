@@ -12,7 +12,7 @@ import secrets
 from datetime import datetime, timedelta
 from string import Formatter
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -125,6 +125,9 @@ class OutreachConfig(BaseModel):
     sender_name: str = Field(default="The Cover Founder team", max_length=120)
     sender_title: str = Field(default="Partnerships", max_length=120)
     footer_address: str = Field(default="", max_length=300)  # the company's postal address, shown under every email
+    # A hidden copy (Bcc) of every email we send to an outlet, so someone on the team can follow it from their own inbox. The outlet never sees it.
+    copy_team: bool = True  # copy the team addresses saved under Distribution
+    copy_emails: list[EmailStr] = Field(default_factory=list, max_length=10)  # and these extra addresses
     mode: str = Field(
         default="draft", pattern=r"^(draft|policy)$"
     )  # how much the agent may do on its own (used by the agent)
@@ -196,6 +199,22 @@ def new_message_id(mailbox: str | None = None) -> str:
     box = (mailbox or s.outreach_mailbox).strip()
     domain = s.outreach_reply_domain.strip() or (box.rsplit("@", 1)[-1] if "@" in box else "") or "outreach.local"
     return f"<{secrets.token_hex(12)}@{domain}>"
+
+
+async def team_copies(db: AsyncSession, cfg: OutreachConfig | None = None) -> list[str]:
+    """Who gets a hidden copy of every email to an outlet: the team addresses saved under Distribution (when on) plus any extra ones."""
+    from app.services import distribution_catalog
+
+    cfg = cfg or await get_config(db)
+    out: list[str] = []
+    if cfg.copy_team:
+        row = await distribution_catalog.settings(db)
+        out += [str(e) for e in ((row.value if row else {}) or {}).get("team_emails", [])]
+    out += [str(e) for e in cfg.copy_emails]
+    seen: dict[str, str] = {}
+    for e in out:
+        seen.setdefault(e.strip().lower(), e.strip().lower())
+    return list(seen.values())
 
 
 def footer(cfg: OutreachConfig) -> str:

@@ -14,9 +14,9 @@ const request = <T,>(path: string, method = "GET", body?: unknown) => distributi
 
 type Template = { id: string; name: string; subject: string; body: string };
 type Step = { id: string; label: string; never_auto: boolean; default: string };
-type Config = { templates: Template[]; default_template: string; sender_name: string; sender_title: string; footer_address: string; mode: string; daily_cap: number; ai_turn_limit: number; paused: boolean; auto_outreach: boolean; reply_delay_minutes: number; new_gap_minutes: number; new_daily_cap: number; send_cap_per_day: number; policy: Record<string, string> };
+type Config = { copy_team: boolean; copy_emails: string[]; templates: Template[]; default_template: string; sender_name: string; sender_title: string; footer_address: string; mode: string; daily_cap: number; ai_turn_limit: number; paused: boolean; auto_outreach: boolean; reply_delay_minutes: number; new_gap_minutes: number; new_daily_cap: number; send_cap_per_day: number; policy: Record<string, string> };
 type Sending = { via_mailbox: boolean; mailbox: string; reads_replies: boolean; reply_address_example: string | null };
-type ConfigOut = { config: Config; variables: string[]; steps: Step[]; engine_on: boolean; reply_domain: string; sending: Sending; mailbox: MailboxStatus; needs_contact: number };
+type ConfigOut = { config: Config; team_emails: string[]; team_copies: string[]; variables: string[]; steps: Step[]; engine_on: boolean; reply_domain: string; sending: Sending; mailbox: MailboxStatus; needs_contact: number };
 type Thread = { id: string; request_id: string; outlet_name: string; contact_name: string; contact_email: string; status: string; ai_paused: boolean; updated_at: string | null; last: { direction: string; status: string; snippet: string } | null };
 type Message = { id: string; direction: "in" | "out"; kind: string; status: string; subject: string; body: string; sender: string; actor: string; created_at: string | null; sent_at: string | null; ai: { step?: string; intent?: string; reasons?: string[]; summary?: string; suspicious?: boolean; has_account_details?: boolean; sender_mismatch?: boolean; error?: string; approved_by?: string; edited?: boolean } };
 type Facts = { quoted_price?: number; currency?: string | null; deadline?: string; last_intent?: string; has_account_details?: boolean; account_masked?: string; account_verified?: boolean; account_verified_by?: string | null };
@@ -194,6 +194,14 @@ function Settings({ data }: { data: ConfigOut }) {
         <fieldset disabled={!canManage || save.isPending}>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={cfg.auto_outreach} onChange={(e) => setCfg({ ...cfg, auto_outreach: e.target.checked })} /><span><strong>Reach out to every outlet automatically when a request is paid.</strong> The outlets on the request get the email, with the headline, announcement and materials. An outlet with no contact yet is listed under Contacts for you to fill in. You can leave one outlet out in Distribution, under that outlet's settings.</span></label>
         </fieldset>
+      </Card>
+      <Card title="Copies for the team">
+        <p className="text-sm text-muted">So someone on the team can follow along, every email we send to an outlet is also sent to the addresses below as a hidden copy (Bcc). The outlet never sees them, and the outlet’s replies still come to the outreach mailbox and show in Conversations.</p>
+        <fieldset disabled={!canManage || save.isPending} className="mt-3 space-y-3">
+          <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={cfg.copy_team ?? true} onChange={(e) => setCfg({ ...cfg, copy_team: e.target.checked })} /><span><strong>Copy the team addresses saved under Distribution.</strong> {(data.team_emails ?? []).length ? <>Currently: {(data.team_emails ?? []).join(", ")}.</> : <>None are saved yet. Add them in Distribution → team notification emails.</>}</span></label>
+          <label className="block text-sm font-semibold">Other addresses to copy <span className="font-normal text-muted">(one per line)</span><textarea className={inputCls} rows={3} placeholder="someone@yourcompany.com" value={(cfg.copy_emails ?? []).join("\n")} onChange={(e) => setCfg({ ...cfg, copy_emails: e.target.value.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean) })} /></label>
+        </fieldset>
+        {(data.team_copies ?? []).length > 0 ? <p className="mt-3 text-sm">Right now these people get a copy of every outreach email: <strong>{(data.team_copies ?? []).join(", ")}</strong>.</p> : <p className="mt-3 text-sm text-muted">Nobody is copied right now.</p>}
       </Card>
       <Card title="Sending and pacing">
         <p className="text-sm">{data.mailbox.connected ? <>Emails go out through the Gmail <strong>{data.mailbox.address}</strong> ({data.mailbox.sends_via}). Change it in the Mailbox tab.</> : data.sending.via_mailbox ? <>Emails go out from the mailbox <strong>{data.sending.mailbox}</strong>.</> : <>No mailbox is connected yet: nothing is sent until you connect a Gmail in the Mailbox tab.</>} {data.sending.reads_replies || data.mailbox.connected ? "Replies are read from that mailbox." : data.reply_domain ? `Replies come back to ${data.reply_domain}.` : "Replies are not being read yet."}</p>

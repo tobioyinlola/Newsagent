@@ -326,6 +326,7 @@ async def send_confirmation(db: AsyncSession, row: DistributionRequest, *, deadl
     room = await outreach.send_room(db) if has_thread else 0  # how many more conversation emails today's limit allows
     mailbox_ready = await outreach_gmail.ready(db) if has_thread else True  # nowhere to send from, or read replies at: they wait
     outreach_provider = None
+    team_copy = None
     await db.commit()
     for ident in ids:
         if deadline is not None and time.monotonic() >= deadline:
@@ -380,6 +381,9 @@ async def send_confirmation(db: AsyncSession, row: DistributionRequest, *, deadl
                         headers["References"] = mail.in_reply_to
                     if outreach_provider is None:
                         outreach_provider = await outreach_gmail.provider(db)  # the connected mailbox, else the OUTREACH_SMTP_* settings
+                    if team_copy is None:
+                        team_copy = await outreach.team_copies(db)  # a hidden copy for the team, so they can follow every email
+                    shown = {mail.recipient.lower(), *(str(c).lower() for c in (mail.cc or []))}
                     success = await send_email(
                         mail.recipient,
                         mail.subject,
@@ -389,6 +393,7 @@ async def send_confirmation(db: AsyncSession, row: DistributionRequest, *, deadl
                         provider=outreach_provider,
                         plain=True,
                         cc=list(mail.cc or []) or None,
+                        bcc=[e for e in team_copy if e not in shown] or None,
                     )
                 else:
                     html, text = email_templates.render(mail.subject, mail.body, footer=footer)
