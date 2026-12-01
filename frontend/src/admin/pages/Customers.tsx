@@ -155,17 +155,18 @@ function GrantCredits({ id, company, balance, onDone }: { id: string; company: s
   const [reason, setReason] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [key, setKey] = useState(() => crypto.randomUUID());
+  const [notify, setNotify] = useState(true);
   const [done, setDone] = useState("");
   const amount = Number(credits);
   const valid = credits !== "" && Number.isFinite(amount) && amount > 0 && amount <= 1_000_000 && /^\d+(\.\d{1,2})?$/.test(credits) && reason.trim().length >= 3;
   const grant = useMutation({
     mutationFn: async () => {
-      const r = await fetch(`${import.meta.env.VITE_API_URL ?? ""}/v1/admin/workspaces/${id}/grant-credits`, { method: "POST", headers: { Authorization: `Bearer ${getToken() ?? ""}`, "Content-Type": "application/json" }, body: JSON.stringify({ credits, reason: reason.trim(), key }) });
+      const r = await fetch(`${import.meta.env.VITE_API_URL ?? ""}/v1/admin/workspaces/${id}/grant-credits`, { method: "POST", headers: { Authorization: `Bearer ${getToken() ?? ""}`, "Content-Type": "application/json" }, body: JSON.stringify({ credits, reason: reason.trim(), key, notify }) });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(typeof body.detail === "string" ? body.detail : "Couldn’t grant the credits. Please try again.");
-      return body as { balance: string; duplicate: boolean };
+      return body as { balance: string; duplicate: boolean; emailed: number };
     },
-    onSuccess: (r) => { setConfirm(false); setDone(`Granted ${amount.toFixed(2)} credits to ${company}. New balance: ${Number(r.balance).toFixed(2)} credits.`); setCredits(""); setReason(""); setKey(crypto.randomUUID()); onDone(); },
+    onSuccess: (r) => { setConfirm(false); setDone(`Granted ${amount.toFixed(2)} credits to ${company}. New balance: ${Number(r.balance).toFixed(2)} credits.${r.emailed ? ` We emailed ${r.emailed === 1 ? "them" : `${r.emailed} people there`} to let them know.` : ""}`); setCredits(""); setReason(""); setKey(crypto.randomUUID()); onDone(); },
     onError: () => setConfirm(false),
   });
   return (
@@ -176,6 +177,7 @@ function GrantCredits({ id, company, balance, onDone }: { id: string; company: s
         <label className="block text-sm font-semibold">Reason <span className="font-normal text-muted">(kept in the history)</span><input className={`${inputCls} mt-1.5`} maxLength={200} placeholder="Launch partner, goodwill, test account…" value={reason} onChange={(e) => setReason(e.target.value)} /></label>
         <Button type="submit" disabled={!valid || grant.isPending}>Grant credits</Button>
       </form>
+      <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> Email the business to tell them the credits were added <span className="text-muted">(the reason is not included)</span></label>
       <div className="mt-3 space-y-2"><ErrorBox error={grant.error} />{done && <p role="status" className="rounded-lg bg-lime-tint p-3 text-sm">{done}</p>}</div>
       {confirm && <ConfirmDialog title={`Grant ${amount.toFixed(2)} credits to ${company}?`} confirmLabel={grant.isPending ? "Granting…" : "Grant credits"} onConfirm={() => { if (!grant.isPending) grant.mutate(); }} onCancel={() => setConfirm(false)}>
         <dl aria-label="Grant summary" className="space-y-1">
@@ -183,6 +185,7 @@ function GrantCredits({ id, company, balance, onDone }: { id: string; company: s
           <div className="flex justify-between gap-4"><dt className="text-muted">Adding</dt><dd className="font-bold">+{amount.toFixed(2)} credits</dd></div>
           <div className="flex justify-between gap-4"><dt className="text-muted">New balance</dt><dd className="font-bold">{(Number(balance) + amount).toFixed(2)} credits</dd></div>
           <div className="flex justify-between gap-4"><dt className="text-muted">Reason</dt><dd className="text-right">{reason.trim()}</dd></div>
+          <div className="flex justify-between gap-4"><dt className="text-muted">Email them</dt><dd>{notify ? "Yes" : "No"}</dd></div>
         </dl>
       </ConfirmDialog>}
     </Card>

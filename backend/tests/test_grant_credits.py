@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
+from app.integrations import registry
 from app.models import AuditLog, CreditTransaction, StaffMember, User, Workspace
 from tests.conftest import OPS
 
@@ -41,3 +42,14 @@ async def test_only_the_owner_can_and_the_input_is_checked(client, workspace, ma
     for bad in ({**ok, "credits": "0"}, {**ok, "credits": "-5"}, {**ok, "credits": "2000000"}, {**ok, "reason": "x"}, {**ok, "key": "short"}):
         assert (await client.post(f"/v1/admin/workspaces/{workspace}/grant-credits", headers=OPS, json=bad)).status_code == 422
     assert (await client.post("/v1/admin/workspaces/nope/grant-credits", headers=OPS, json=ok)).status_code == 404
+
+
+async def test_the_business_is_emailed_unless_the_owner_says_not_to(client, workspace, maker):
+    mails = lambda: [m for m in registry.get_email().sent if m["to"] == "owner@acme.test" and "credits to your account" in m["subject"]]  # noqa: E731
+    r = await client.post(f"/v1/admin/workspaces/{workspace}/grant-credits", headers=OPS, json={"credits": "40", "reason": "Internal reason", "key": "key-0000010"})
+    assert r.json()["emailed"] >= 1 and len(mails()) == 1
+    assert "40.00 credits" in mails()[0]["text"] and "Internal reason" not in mails()[0]["text"]  # the reason stays internal
+    await client.post(f"/v1/admin/workspaces/{workspace}/grant-credits", headers=OPS, json={"credits": "40", "reason": "Internal reason", "key": "key-0000010"})
+    assert len(mails()) == 1  # a retry doesn't email twice
+    quiet = await client.post(f"/v1/admin/workspaces/{workspace}/grant-credits", headers=OPS, json={"credits": "5", "reason": "Test account", "key": "key-0000011", "notify": False})
+    assert quiet.json()["emailed"] == 0 and len(mails()) == 1

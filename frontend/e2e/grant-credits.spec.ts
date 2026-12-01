@@ -18,6 +18,7 @@ test("the owner grants any amount of credits to a business, after confirming, an
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel("Grant summary")).toContainText("+250.00 credits");
   await expect(dialog.getByLabel("Grant summary")).toContainText("Launch partner");
+  await expect(dialog.getByLabel("Grant summary")).toContainText("Email them");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
   await page.getByRole("button", { name: "Grant credits" }).click();

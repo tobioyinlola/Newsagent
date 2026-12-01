@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth import Principal, require
 from app.config import get_settings
 from app.db import get_session
-from app.models import Invite, Project, VendorBudget, Workspace
+from app.models import Invite, Project, User, VendorBudget, Workspace
 from app.schemas.api import (
     InviteCreate,
     InviteOut,
@@ -193,6 +193,7 @@ class GrantIn(BaseModel):
     credits: Decimal = Field(gt=0, le=Decimal("1000000"), decimal_places=2)
     reason: str = Field(min_length=3, max_length=200)
     key: str = Field(min_length=8, max_length=64)  # made once per click, so a double click or a retry can never grant twice
+    notify: bool = True  # email the business that credits were added (the reason stays internal)
 
 
 @router.post("/workspaces/{workspace_id}/grant-credits")
@@ -230,7 +231,21 @@ async def grant_credits(
         request=request,
     )
     await session.commit()
-    return {"ok": True, "duplicate": False, "balance": str(ws.credit_balance)}
+    emailed = 0
+    if body.notify:
+        from app.services import notifications
+
+        people = (await session.execute(select(User.email).where(User.workspace_id == ws.id, User.role == "owner"))).scalars().all()
+        link = f"{get_settings().app_base_url.rstrip('/')}/dashboard"
+        for to in people:
+            sent = await notifications.send_email(
+                to,
+                f"We've added {body.credits:,.2f} credits to your account",
+                f"Good news: {body.credits:,.2f} credits have been added to {ws.name}. Your balance is now {ws.credit_balance:,.2f} credits.\n\nUse them for your videos and for press distribution.",
+                link=("Open Cover Founder", link),
+            )
+            emailed += 1 if sent else 0
+    return {"ok": True, "duplicate": False, "balance": str(ws.credit_balance), "emailed": emailed}
 
 
 async def _project(session: AsyncSession, project_id: str) -> Project:
