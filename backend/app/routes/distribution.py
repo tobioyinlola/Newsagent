@@ -174,6 +174,22 @@ NAMES = [
     "Daily Monitor",
     "Northern News Wire",
     "The Wall Street Journal",
+    # Kenyan channels (appended: ids 133 to 146) and TechCrunch's East Africa coverage (id 147), from the owner's Kenya contacts sheet
+    "Tech Moran",
+    "Tech Trends",
+    "Kachwanya",
+    "Aptantech",
+    "Citizen Digital",
+    "Commerce and Industry",
+    "People Daily",
+    "KenyanVibe",
+    "KenyaBuzz",
+    "Tuko",
+    "Nairobi News",
+    "Couture Africa",
+    "Kenyans.co.ke",
+    "The Standard",
+    "TechCrunch (East Africa)",
 ]
 # Keep the existing IDs stable: drafts and paid requests refer to these outlets by ID.
 OUTLET_CATEGORIES = {
@@ -187,7 +203,8 @@ OUTLET_CATEGORIES = {
     "UK & Europe News Channels": NAMES[69:82],
     "Middle East News Channels": NAMES[82:91],
     "Uganda News Channels": NAMES[104:131],
-    "US News Channels": NAMES[91:100] + NAMES[131:132],
+    "Kenya News Channels": NAMES[132:146],
+    "US News Channels": NAMES[91:100] + NAMES[131:132] + NAMES[146:147],
 }
 CATEGORY_BY_NAME = {name: category for category, names in OUTLET_CATEGORIES.items() for name in names}
 # Owner-supplied prices: original Credit on CF values plus the Nigerian sheet's final CF Credit + Margins values (already include its five-credit margin).
@@ -306,7 +323,7 @@ LOCATIONS = {
     "Europe": ("United Kingdom", "Germany", "Netherlands", "Switzerland", "Liechtenstein", "Portugal"),
 }
 REGION_OF = {country: region for region, countries in LOCATIONS.items() for country in countries}
-_TECH = ("Techpoint Africa", "Tech Next", "Tech Cabal", "Techeconomy", "Condia", "BetaKit", "Tech Funding News", "IT World Canada", "Tech Jaja")
+_TECH = ("Techpoint Africa", "Tech Next", "Tech Cabal", "Techeconomy", "Condia", "BetaKit", "Tech Funding News", "IT World Canada", "Tech Jaja", "Tech Moran", "Tech Trends", "Kachwanya", "Aptantech", "TechCrunch (East Africa)")
 _CRYPTO = ("CoinSpeaks", "The Cryptofy", "The Crypto Reporters", "The Coins Report", "The Coins Insider")
 _GOSSIP = (
     "88 Lately",
@@ -421,6 +438,21 @@ _ABROAD = {
     "Daily Monitor": "Uganda",
     "Northern News Wire": "Uganda",
     "The Wall Street Journal": "United States",
+    "Tech Moran": "Kenya",
+    "Tech Trends": "Kenya",
+    "Kachwanya": "Kenya",
+    "Aptantech": "Kenya",
+    "Citizen Digital": "Kenya",
+    "Commerce and Industry": "Kenya",
+    "People Daily": "Kenya",
+    "KenyanVibe": "Kenya",
+    "KenyaBuzz": "Kenya",
+    "Tuko": "Kenya",
+    "Nairobi News": "Kenya",
+    "Couture Africa": "Kenya",
+    "Kenyans.co.ke": "Kenya",
+    "The Standard": "Kenya",
+    "TechCrunch (East Africa)": "United States",
     "Daily Nation": "Kenya",
 }
 
