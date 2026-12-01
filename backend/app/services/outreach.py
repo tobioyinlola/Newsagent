@@ -12,7 +12,7 @@ import secrets
 from datetime import datetime, timedelta
 from string import Formatter
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,71 +37,61 @@ log = logging.getLogger("outreach")
 
 KEY = "outreach"
 VARIABLE_NAMES = sorted(VARIABLES | {"sender_name", "sender_title", "customer_name", "company_name"})
-FOOTER_OPT_OUT = "If you would rather not hear from us, reply STOP and we will not contact you again."
+FOOTER_OPT_OUT = "If this is not a fit, just reply STOP and I will not write again."
 
-INTRO = """Hello {contact_name},
+# Written to read like one person writing to another, because that is what reaches an inbox instead of the Promotions tab: short, clean,
+# no links or pictures in the first email, and one clear question. The story is in the email itself; the pictures and links follow once they reply.
+INTRO = """Hi {contact_name},
 
-I'm {sender_name}, {sender_title} at Cover Founder. Our client {company_name} has an announcement we would like to publish on {outlet_name}, and we would like to pay for the placement.
+I hope you are well. I'm {sender_name} from Cover Founder, and I'm writing about {company_name}, who have news I think would suit {outlet_name}'s readers.
 
-Headline: {headline}
-Summary: {summary}
+Would you be open to publishing it as a sponsored article? If so, could you let me know:
+- your rate for a sponsored article
+- how soon it could go live
 
-Could you please let us know:
-1. Whether you can publish it as a sponsored article.
-2. Your rate, and what it includes.
-3. Your usual turnaround time.
-
-The full story, ready to publish:
+The story is below, ready to publish if it is a fit:
 
 {story}
 
-Pictures, logo and video (links):
-{assets}
+I also have pictures, a logo and a short video ready, and I'll send them as soon as you confirm.
+
+Thank you for your time,
+{sender_name}
+{sender_title}, Cover Founder"""
+
+RATES = """Hi {contact_name},
+
+I'm {sender_name} from Cover Founder. I'd like to ask about a sponsored article for {company_name} on {outlet_name}:
+
+"{headline}"
+
+Could you let me know your rate and how soon it could go live? If you need anything from us (images, a logo or a quote), tell me and I'll send it today.
 
 Thank you,
 {sender_name}
-Cover Founder
-Reference: {reference}"""
-
-RATES = """Hello {contact_name},
-
-This is {sender_name} from Cover Founder. We'd like to place a sponsored article for {company_name} on {outlet_name}: "{headline}".
-
-What is your rate for a sponsored article, and how soon could it go live? If you need anything from us (images, a logo, a quote), tell us and we will send it today.
-
-Kind regards,
-{sender_name}, {sender_title}
-Cover Founder
-Reference: {reference}"""
+{sender_title}, Cover Founder"""
 
 FORMAL = """Dear {contact_name},
 
-Cover Founder is a news and distribution platform. {payment_summary} We would like to arrange a paid publication on {outlet_name} for our client {company_name}.
+I am writing from Cover Founder, a news and distribution platform. We would like to arrange a paid publication on {outlet_name} for {company_name}.
 
-Headline: {headline}
+Headline: "{headline}"
 
-Announcement:
-{announcement}
+Could you please confirm:
+- whether you can accept this publication
+- your fee and timeline
+- how you would like to be paid
 
-Publication materials:
-{assets}
-
-Please confirm whether you can accept this placement, the applicable fee, your publication timeline and the payment arrangements, so that we can proceed.
+I can send the full story and pictures straight away.
 
 Yours sincerely,
 {sender_name}
-{sender_title}, Cover Founder
-Reference: {reference}"""
+{sender_title}, Cover Founder"""
 
 DEFAULT_TEMPLATES = [
-    {"id": "intro", "name": "Friendly introduction", "subject": "Publication enquiry: {headline}", "body": INTRO},
-    {
-        "id": "rates",
-        "name": "Short rates enquiry",
-        "subject": "Rates for a sponsored article on {outlet_name}?",
-        "body": RATES,
-    },
-    {"id": "formal", "name": "Formal request", "subject": "Sponsored publication request: {headline}", "body": FORMAL},
+    {"id": "intro", "name": "Friendly introduction", "subject": "Story idea for {outlet_name}: {headline}", "body": INTRO},
+    {"id": "rates", "name": "Short rates enquiry", "subject": "Quick rates question for {outlet_name}", "body": RATES},
+    {"id": "formal", "name": "Formal request", "subject": "Publication request for {outlet_name}: {company_name}", "body": FORMAL},
 ]
 
 
@@ -144,6 +134,10 @@ class OutreachConfig(BaseModel):
     sender_name: str = Field(default="The Cover Founder team", max_length=120)
     sender_title: str = Field(default="Partnerships", max_length=120)
     footer_address: str = Field(default="", max_length=300)  # the company's postal address, shown under every email
+    # A hidden copy (Bcc) of every email we send to an outlet, so someone on the team can follow it from their own inbox. The outlet never sees it.
+    style: str = Field(default="professional", pattern=r"^(professional|plain)$")  # how an email looks: clean business formatting, or bare text
+    copy_team: bool = True  # copy the team addresses saved under Distribution
+    copy_emails: list[EmailStr] = Field(default_factory=list, max_length=10)  # and these extra addresses
     mode: str = Field(
         default="draft", pattern=r"^(draft|policy)$"
     )  # how much the agent may do on its own (used by the agent)
@@ -215,6 +209,60 @@ def new_message_id(mailbox: str | None = None) -> str:
     box = (mailbox or s.outreach_mailbox).strip()
     domain = s.outreach_reply_domain.strip() or (box.rsplit("@", 1)[-1] if "@" in box else "") or "outreach.local"
     return f"<{secrets.token_hex(12)}@{domain}>"
+
+
+async def team_copies(db: AsyncSession, cfg: OutreachConfig | None = None) -> list[str]:
+    """Who gets a hidden copy of every email to an outlet: the team addresses saved under Distribution (when on) plus any extra ones."""
+    from app.services import distribution_catalog
+
+    cfg = cfg or await get_config(db)
+    out: list[str] = []
+    if cfg.copy_team:
+        row = await distribution_catalog.settings(db)
+        out += [str(e) for e in ((row.value if row else {}) or {}).get("team_emails", [])]
+    out += [str(e) for e in cfg.copy_emails]
+    seen: dict[str, str] = {}
+    for e in out:
+        seen.setdefault(e.strip().lower(), e.strip().lower())
+    return list(seen.values())
+
+
+FONT = "Arial, Helvetica, sans-serif"
+
+
+def to_html(text: str) -> str:
+    """The email as clean business HTML: ordinary paragraphs and lists, a signature block, a quiet footer. No pictures, buttons, colours or
+    links, so it reads like a message from a person and not a mailing. The plain text is always sent alongside it."""
+    from html import escape
+
+    main, _, foot = text.partition("\n\n--\n")
+    blocks = [b.split("\n") for b in re.split(r"\n{2,}", main.strip()) if b.strip()]
+    body = f"font:14px/1.6 {FONT};color:#222222"
+    bullet = lambda x: x.lstrip().startswith("- ")  # noqa: E731
+    out: list[str] = []
+    for i, lines in enumerate(blocks):
+        if i == len(blocks) - 1 and len(lines) >= 2 and not bullet(lines[0]):
+            # the sign-off: "Thank you," then the name (bold) and the rest of the signature
+            name, *rest = lines[1:]
+            sig = f'<strong style="color:#111111">{escape(name)}</strong>' + "".join(f'<br><span style="color:#555555">{escape(x)}</span>' for x in rest)
+            out.append(f'<p style="margin:0 0 14px;{body}">{escape(lines[0])}</p><p style="margin:0;font:14px/1.5 {FONT};color:#222222">{sig}</p>')
+            continue
+        first_item = next((j for j, x in enumerate(lines) if bullet(x)), None)
+        if first_item is not None and all(bullet(x) for x in lines[first_item:]):
+            # "...could you let me know:" followed by "- ..." lines: the sentence, then a list
+            if first_item:
+                out.append(f'<p style="margin:0 0 6px;{body}">{"<br>".join(escape(x) for x in lines[:first_item])}</p>')
+            items = "".join(f'<li style="margin:0 0 4px">{escape(x.lstrip()[2:])}</li>' for x in lines[first_item:])
+            out.append(f'<ul style="margin:0 0 14px;padding-left:22px;{body}">{items}</ul>')
+        else:
+            out.append(f'<p style="margin:0 0 14px;{body}">{"<br>".join(escape(x) for x in lines)}</p>')
+    if foot.strip():
+        out.append(f'<p style="margin:22px 0 0;padding-top:12px;border-top:1px solid #dddddd;font:12px/1.5 {FONT};color:#777777">{escape(foot.strip()).replace(chr(10), "<br>")}</p>')
+    return f'<div style="max-width:620px">{"".join(out)}</div>'
+
+
+def html_for(cfg: OutreachConfig, text: str) -> str | None:
+    return to_html(text) if cfg.style == "professional" else None
 
 
 def footer(cfg: OutreachConfig) -> str:

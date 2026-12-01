@@ -326,6 +326,8 @@ async def send_confirmation(db: AsyncSession, row: DistributionRequest, *, deadl
     room = await outreach.send_room(db) if has_thread else 0  # how many more conversation emails today's limit allows
     mailbox_ready = await outreach_gmail.ready(db) if has_thread else True  # nowhere to send from, or read replies at: they wait
     outreach_provider = None
+    team_copy = None
+    out_cfg = None
     await db.commit()
     for ident in ids:
         if deadline is not None and time.monotonic() >= deadline:
@@ -371,22 +373,30 @@ async def send_confirmation(db: AsyncSession, row: DistributionRequest, *, deadl
                     if mail.kind == "outreach"
                     else "You are a configured recipient of Cover Founder distribution notifications."
                 )
-                if mail.thread_id:  # a conversation email: plain text from the outreach mailbox; replies come back to its tagged address
+                if mail.thread_id or mail.kind in {"outreach", "metrics_request"}:
+                    # An email to a publisher is plain text from the outreach mailbox, like one person writing to another: no branded wrapper,
+                    # pictures or boilerplate footer, which is what sends mail to the Promotions tab. Replies come back to its tagged address.
                     headers = {"Message-ID": mail.message_id} if mail.message_id else {}
                     if mail.in_reply_to:
                         headers["In-Reply-To"] = mail.in_reply_to
                         headers["References"] = mail.in_reply_to
                     if outreach_provider is None:
-                        outreach_provider = await outreach_gmail.provider(db)  # the connected Gmail, else the OUTREACH_SMTP_* settings
+                        outreach_provider = await outreach_gmail.provider(db)  # the connected mailbox, else the OUTREACH_SMTP_* settings
+                    if team_copy is None:
+                        out_cfg = await outreach.get_config(db)
+                        team_copy = await outreach.team_copies(db, out_cfg)  # a hidden copy for the team, so they can follow every email
+                    shown = {mail.recipient.lower(), *(str(c).lower() for c in (mail.cc or []))}
                     success = await send_email(
                         mail.recipient,
                         mail.subject,
                         mail.body,
                         reply_to=mail.reply_to,
                         headers=headers,
+                        html=outreach.html_for(out_cfg, mail.body),  # clean business formatting (or none, in the plain style)
                         provider=outreach_provider,
                         plain=True,
                         cc=list(mail.cc or []) or None,
+                        bcc=[e for e in team_copy if e not in shown] or None,
                     )
                 else:
                     html, text = email_templates.render(mail.subject, mail.body, footer=footer)

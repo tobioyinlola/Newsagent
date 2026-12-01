@@ -14,9 +14,9 @@ const request = <T,>(path: string, method = "GET", body?: unknown) => distributi
 
 type Template = { id: string; name: string; subject: string; body: string };
 type Step = { id: string; label: string; never_auto: boolean; default: string };
-type Config = { templates: Template[]; default_template: string; sender_name: string; sender_title: string; footer_address: string; mode: string; daily_cap: number; ai_turn_limit: number; paused: boolean; auto_outreach: boolean; reply_delay_minutes: number; new_gap_minutes: number; new_daily_cap: number; send_cap_per_day: number; policy: Record<string, string> };
+type Config = { style?: "professional" | "plain"; copy_team: boolean; copy_emails: string[]; templates: Template[]; default_template: string; sender_name: string; sender_title: string; footer_address: string; mode: string; daily_cap: number; ai_turn_limit: number; paused: boolean; auto_outreach: boolean; reply_delay_minutes: number; new_gap_minutes: number; new_daily_cap: number; send_cap_per_day: number; policy: Record<string, string> };
 type Sending = { via_mailbox: boolean; mailbox: string; reads_replies: boolean; reply_address_example: string | null };
-type ConfigOut = { config: Config; variables: string[]; steps: Step[]; engine_on: boolean; reply_domain: string; sending: Sending; mailbox: MailboxStatus; needs_contact: number };
+type ConfigOut = { config: Config; team_emails: string[]; team_copies: string[]; variables: string[]; steps: Step[]; engine_on: boolean; reply_domain: string; sending: Sending; mailbox: MailboxStatus; needs_contact: number };
 type Thread = { id: string; request_id: string; outlet_name: string; contact_name: string; contact_email: string; status: string; ai_paused: boolean; updated_at: string | null; last: { direction: string; status: string; snippet: string } | null };
 type Message = { id: string; direction: "in" | "out"; kind: string; status: string; subject: string; body: string; sender: string; actor: string; created_at: string | null; sent_at: string | null; ai: { step?: string; intent?: string; reasons?: string[]; summary?: string; suspicious?: boolean; has_account_details?: boolean; sender_mismatch?: boolean; error?: string; approved_by?: string; edited?: boolean } };
 type Facts = { quoted_price?: number; currency?: string | null; deadline?: string; last_intent?: string; has_account_details?: boolean; account_masked?: string; account_verified?: boolean; account_verified_by?: string | null };
@@ -155,7 +155,7 @@ function Conversations() {
 }
 
 // The sample email in a pop-up over the page. Esc, the Close button or a click outside closes it.
-function PreviewPopup({ name, subject, body, onClose }: { name: string; subject: string; body: string; onClose: () => void }) {
+function PreviewPopup({ name, subject, body, html, onClose }: { name: string; subject: string; body: string; html?: string | null; onClose: () => void }) {
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => { close.current?.focus(); }, []);
   return (
@@ -165,7 +165,7 @@ function PreviewPopup({ name, subject, body, onClose }: { name: string; subject:
           <div><p className="text-xs font-bold uppercase tracking-wide text-muted">Preview with sample details (nothing is sent)</p><p className="mt-1 text-sm text-muted">{name}</p></div>
           <button ref={close} type="button" className="min-h-11 rounded-sm border-2 border-ink px-4 py-2 text-sm font-bold hover:bg-paper" onClick={onClose}>Close</button>
         </div>
-        <div className="overflow-y-auto p-4 text-sm"><p className="text-xs font-bold uppercase tracking-wide text-muted">Subject</p><p className="font-semibold">{subject}</p><p className="mt-4 text-xs font-bold uppercase tracking-wide text-muted">Message</p><p className="mt-1 whitespace-pre-wrap">{body}</p></div>
+        <div className="overflow-y-auto p-4 text-sm"><p className="text-xs font-bold uppercase tracking-wide text-muted">Subject</p><p className="font-semibold">{subject}</p><p className="mt-4 text-xs font-bold uppercase tracking-wide text-muted">Message</p>{html ? <iframe title="How the email looks" sandbox="" srcDoc={`<body style="margin:0;padding:12px;background:#fff">${html}</body>`} className="mt-2 h-[32rem] w-full rounded border border-line bg-white" /> : <p className="mt-1 whitespace-pre-wrap">{body}</p>}</div>
       </div>
     </div>
   );
@@ -175,10 +175,10 @@ function Settings({ data }: { data: ConfigOut }) {
   const qc = useQueryClient();
   const canManage = useCan()("operations.manage");
   const [cfg, setCfg] = useState<Config>(data.config);
-  const [preview, setPreview] = useState<{ id: string; subject: string; body: string } | null>(null);
+  const [preview, setPreview] = useState<{ id: string; subject: string; body: string; html: string | null } | null>(null);
   useEffect(() => setCfg(data.config), [data.config]);
   const save = useMutation({ mutationFn: () => request("admin/outreach/config", "PUT", cfg), onSuccess: () => qc.invalidateQueries({ queryKey: ["outreach-config"] }) });
-  const show = useMutation({ mutationFn: (t: Template) => request<{ subject: string; body: string }>("admin/outreach/preview", "POST", { subject: t.subject, body: t.body }), onSuccess: (r, t) => setPreview({ id: t.id, subject: r.subject, body: r.body }), onMutate: () => setPreview(null) });
+  const show = useMutation({ mutationFn: (t: Template) => request<{ subject: string; body: string; html: string | null }>("admin/outreach/preview", "POST", { subject: t.subject, body: t.body }), onSuccess: (r, t) => setPreview({ id: t.id, subject: r.subject, body: r.body, html: r.html }), onMutate: () => setPreview(null) });
   const setT = (i: number, patch: Partial<Template>) => setCfg({ ...cfg, templates: cfg.templates.map((t, j) => (j === i ? { ...t, ...patch } : t)) });
   return (
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
@@ -190,10 +190,25 @@ function Settings({ data }: { data: ConfigOut }) {
         </fieldset>
         <p className="mt-2 text-sm text-muted">Every email also says the contact can reply STOP to be left alone, and we honour it.</p>
       </Card>
+      <Card title="How the emails look">
+        <fieldset disabled={!canManage || save.isPending} className="space-y-3">
+          <label className="flex items-start gap-2 text-sm"><input type="radio" name="email-style" className="mt-1" checked={(cfg.style ?? "professional") === "professional"} onChange={() => setCfg({ ...cfg, style: "professional" })} /><span><strong>Professional.</strong> Clean business formatting: tidy paragraphs, a list for the questions, a signature block with your name and title, and a quiet footer. No pictures, buttons or links, so it still reads like a message from a person.</span></label>
+          <label className="flex items-start gap-2 text-sm"><input type="radio" name="email-style" className="mt-1" checked={cfg.style === "plain"} onChange={() => setCfg({ ...cfg, style: "plain" })} /><span><strong>Plain text.</strong> Bare text, like one typed in a basic mail app. The safest choice if emails to some outlets still land in Promotions or spam.</span></label>
+        </fieldset>
+        <p className="mt-2 text-sm text-muted">Use “Preview” on a template below to see exactly how it will look. Everyone also gets the plain-text version.</p>
+      </Card>
       <Card title="Who gets contacted">
         <fieldset disabled={!canManage || save.isPending}>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={cfg.auto_outreach} onChange={(e) => setCfg({ ...cfg, auto_outreach: e.target.checked })} /><span><strong>Reach out to every outlet automatically when a request is paid.</strong> The outlets on the request get the email, with the headline, announcement and materials. An outlet with no contact yet is listed under Contacts for you to fill in. You can leave one outlet out in Distribution, under that outlet's settings.</span></label>
         </fieldset>
+      </Card>
+      <Card title="Copies for the team">
+        <p className="text-sm text-muted">So someone on the team can follow along, every email we send to an outlet is also sent to the addresses below as a hidden copy (Bcc). The outlet never sees them, and the outlet’s replies still come to the outreach mailbox and show in Conversations.</p>
+        <fieldset disabled={!canManage || save.isPending} className="mt-3 space-y-3">
+          <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={cfg.copy_team ?? true} onChange={(e) => setCfg({ ...cfg, copy_team: e.target.checked })} /><span><strong>Copy the team addresses saved under Distribution.</strong> {(data.team_emails ?? []).length ? <>Currently: {(data.team_emails ?? []).join(", ")}.</> : <>None are saved yet. Add them in Distribution → team notification emails.</>}</span></label>
+          <label className="block text-sm font-semibold">Other addresses to copy <span className="font-normal text-muted">(one per line)</span><textarea className={inputCls} rows={3} placeholder="someone@yourcompany.com" value={(cfg.copy_emails ?? []).join("\n")} onChange={(e) => setCfg({ ...cfg, copy_emails: e.target.value.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean) })} /></label>
+        </fieldset>
+        {(data.team_copies ?? []).length > 0 ? <p className="mt-3 text-sm">Right now these people get a copy of every outreach email: <strong>{(data.team_copies ?? []).join(", ")}</strong>.</p> : <p className="mt-3 text-sm text-muted">Nobody is copied right now.</p>}
       </Card>
       <Card title="Sending and pacing">
         <p className="text-sm">{data.mailbox.connected ? <>Emails go out through the Gmail <strong>{data.mailbox.address}</strong> ({data.mailbox.sends_via}). Change it in the Mailbox tab.</> : data.sending.via_mailbox ? <>Emails go out from the mailbox <strong>{data.sending.mailbox}</strong>.</> : <>No mailbox is connected yet: nothing is sent until you connect a Gmail in the Mailbox tab.</>} {data.sending.reads_replies || data.mailbox.connected ? "Replies are read from that mailbox." : data.reply_domain ? `Replies come back to ${data.reply_domain}.` : "Replies are not being read yet."}</p>
@@ -253,7 +268,7 @@ function Settings({ data }: { data: ConfigOut }) {
               </fieldset>
               <Button type="button" variant="secondary" disabled={show.isPending} onClick={() => show.mutate(t)}>{show.isPending && show.variables?.id === t.id ? "Preparing the preview…" : "Preview with sample details"}</Button>
               {show.isError && show.variables?.id === t.id && <Notice tone="warn">{show.error instanceof Error ? show.error.message : "We could not make the preview."} Check the placeholders in the subject and message.</Notice>}
-              {preview?.id === t.id && <PreviewPopup name={t.name} subject={preview.subject} body={preview.body} onClose={() => setPreview(null)} />}
+              {preview?.id === t.id && <PreviewPopup name={t.name} subject={preview.subject} body={preview.body} html={preview.html} onClose={() => setPreview(null)} />}
             </div>
           ))}
         </div>

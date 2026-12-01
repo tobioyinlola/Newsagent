@@ -216,3 +216,25 @@ async def test_the_team_hears_once_not_once_per_outlet_and_not_at_all_when_nobod
     async with maker() as db:
         kinds = [m.kind for m in (await db.execute(select(DistributionMail))).scalars()]
     assert "team_needs_contact" not in kinds
+
+
+# ---------- a hidden copy for the team ----------
+async def test_every_email_to_an_outlet_is_also_sent_hidden_to_the_saved_team_emails(client, distribution_data, engine, maker):
+    await _import(client, f"outlet,contact_name,contact_email\nEmpire Magazine Africa,Ada,{EMPIRE}\n")
+    await client.put("/v1/admin/distribution/config", headers=OPS, json={"team_emails": ["sales@example.com", "boss@example.com"]})
+    await _config(client, copy_emails=["follow.up@example.com", "SALES@example.com"])
+    cfg = (await client.get("/v1/admin/outreach/config", headers=OPS)).json()
+    assert sorted(cfg["team_emails"]) == ["boss@example.com", "sales@example.com"]
+    assert sorted(cfg["team_copies"]) == ["boss@example.com", "follow.up@example.com", "sales@example.com"]  # the saved ones plus the extra, no repeats
+    await _submit(client, distribution_data)
+    first = _sent(EMPIRE)[0]
+    assert sorted(first["bcc"]) == ["boss@example.com", "follow.up@example.com", "sales@example.com"]  # hidden: nothing in the visible headers
+    assert EMPIRE not in first["bcc"] and "sales@example.com" not in first["cc"] and first["html"] and "<a " not in first["html"]
+
+
+async def test_the_team_copy_can_be_switched_off_or_limited_to_extra_addresses(client, distribution_data, engine, maker):
+    await _import(client, f"outlet,contact_name,contact_email\nEmpire Magazine Africa,Ada,{EMPIRE}\n")
+    await client.put("/v1/admin/distribution/config", headers=OPS, json={"team_emails": ["sales@example.com"]})
+    await _config(client, copy_team=False, copy_emails=["only.me@example.com"])
+    await _submit(client, distribution_data)
+    assert _sent(EMPIRE)[0]["bcc"] == ["only.me@example.com"]  # the saved Distribution address is not copied when that is off
