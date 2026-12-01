@@ -189,6 +189,50 @@ async def add_credits(
     return {"ok": True, "duplicate": False, "balance": str(ws.credit_balance)}
 
 
+class GrantIn(BaseModel):
+    credits: Decimal = Field(gt=0, le=Decimal("1000000"), decimal_places=2)
+    reason: str = Field(min_length=3, max_length=200)
+    key: str = Field(min_length=8, max_length=64)  # made once per click, so a double click or a retry can never grant twice
+
+
+@router.post("/workspaces/{workspace_id}/grant-credits")
+async def grant_credits(
+    workspace_id: str,
+    body: GrantIn,
+    request: Request,
+    op: Principal = Depends(require("customers.manage")),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """Give a business any number of free credits. Only the owner (the people in OPERATOR_EMAILS) may, and it is always recorded
+    in the wallet history and the audit log with who did it and why."""
+    if not op.is_owner:
+        raise HTTPException(403, "Only the owner can grant credits.")
+    ws = await session.get(Workspace, workspace_id)
+    if ws is None:
+        raise HTTPException(404, "Workspace not found")
+    tx = await ledger.apply(
+        session,
+        ws,
+        body.credits,
+        "grant",
+        ref=f"grant:{body.key}",
+        description=f"Credits granted by {op.user.email}: {body.reason.strip()}",
+    )
+    if tx is None:
+        return {"ok": True, "duplicate": True, "balance": str(ws.credit_balance)}
+    audit(
+        session,
+        op.user.email,
+        "credits.grant",
+        target_type="workspace",
+        target_id=ws.id,
+        detail={"credits": str(body.credits), "reason": body.reason.strip()},
+        request=request,
+    )
+    await session.commit()
+    return {"ok": True, "duplicate": False, "balance": str(ws.credit_balance)}
+
+
 async def _project(session: AsyncSession, project_id: str) -> Project:
     project = await session.get(Project, project_id)
     if project is None:

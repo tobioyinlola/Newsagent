@@ -8,7 +8,9 @@ import { Stat } from "../components/Charts";
 import { WordingFix } from "../components/WordingFix";
 import { type CustomerProfile, profileRows, STATUS } from "../lib/profileLabels";
 import { useCan } from "../lib/can";
-import { Button, Card, ErrorBox, inputCls } from "../components/ui";
+import { Button, Card, ConfirmDialog, ErrorBox, inputCls } from "../components/ui";
+import { useMe } from "../components/RequireOperator";
+import { getToken } from "../lib/auth";
 import { ago, date, num, usd } from "../lib/format";
 import { downloadAuthed } from "../lib/download";
 
@@ -62,6 +64,7 @@ export function CustomerDetail() {
   const q = useQuery({ queryKey: ["customer", id, vPage, pPage], queryFn: () => unwrap(api.GET("/v1/admin/customers/{workspace_id}", { params: { path: { workspace_id: id }, query: { limit: SIZE, offset: vPage * SIZE, payments_offset: pPage * SIZE } } })), placeholderData: keepPreviousData });
   const qc = useQueryClient();
   const can = useCan();
+  const me = useMe();
   const refresh = () => qc.invalidateQueries({ queryKey: ["customer", id] });
   const path = (project_id: string) => ({ params: { path: { project_id } } });
   const del = useMutation({ mutationFn: (pid: string) => unwrap(api.DELETE("/v1/admin/projects/{project_id}", path(pid))), onSuccess: refresh });
@@ -87,6 +90,7 @@ export function CustomerDetail() {
         <Stat label="Credits left" value={num(c.credits)} sub={`${num(c.spent_credits)} spent in total`} />
         <Stat label="Spend cap" value={Number(c.spend_cap) ? num(c.spend_cap) : "none"} />
       </dl>
+      {me.data?.is_owner && <GrantCredits id={id} company={c.company} balance={String(c.credits)} onDone={() => { void refresh(); void qc.invalidateQueries({ queryKey: ["ledger", id] }); }} />}
       <Card title="What they told us">
         {(() => {
           const rows = profileRows((c.profile ?? {}) as CustomerProfile);
@@ -145,6 +149,46 @@ type Group = "all" | "payments" | "usage";
 const stamp = (v: string) => new Date(v).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 // Everything that ever moved this customer's wallet: credits bought, free credits, refunds, and credits used for videos and distribution.
+// The owner (and nobody else) can give a business any number of free credits. Asks to confirm first, and it always shows in their wallet history.
+function GrantCredits({ id, company, balance, onDone }: { id: string; company: string; balance: string; onDone: () => void }) {
+  const [credits, setCredits] = useState("");
+  const [reason, setReason] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const [key, setKey] = useState(() => crypto.randomUUID());
+  const [done, setDone] = useState("");
+  const amount = Number(credits);
+  const valid = credits !== "" && Number.isFinite(amount) && amount > 0 && amount <= 1_000_000 && /^\d+(\.\d{1,2})?$/.test(credits) && reason.trim().length >= 3;
+  const grant = useMutation({
+    mutationFn: async () => {
+      const r = await fetch(`${import.meta.env.VITE_API_URL ?? ""}/v1/admin/workspaces/${id}/grant-credits`, { method: "POST", headers: { Authorization: `Bearer ${getToken() ?? ""}`, "Content-Type": "application/json" }, body: JSON.stringify({ credits, reason: reason.trim(), key }) });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(typeof body.detail === "string" ? body.detail : "Couldn’t grant the credits. Please try again.");
+      return body as { balance: string; duplicate: boolean };
+    },
+    onSuccess: (r) => { setConfirm(false); setDone(`Granted ${amount.toFixed(2)} credits to ${company}. New balance: ${Number(r.balance).toFixed(2)} credits.`); setCredits(""); setReason(""); setKey(crypto.randomUUID()); onDone(); },
+    onError: () => setConfirm(false),
+  });
+  return (
+    <Card title="Grant credits">
+      <p className="text-sm text-muted">Give {company} free credits, any amount. Only the owner can do this. It appears in their wallet history and the audit log with your name and the reason.</p>
+      <form className="mt-4 grid gap-4 sm:grid-cols-[10rem_1fr_auto] sm:items-end" onSubmit={(e) => { e.preventDefault(); if (valid) { setDone(""); setConfirm(true); } }}>
+        <label className="block text-sm font-semibold">Credits<input className={`${inputCls} mt-1.5`} inputMode="decimal" placeholder="100" value={credits} onChange={(e) => setCredits(e.target.value.trim())} /></label>
+        <label className="block text-sm font-semibold">Reason <span className="font-normal text-muted">(kept in the history)</span><input className={`${inputCls} mt-1.5`} maxLength={200} placeholder="Launch partner, goodwill, test account…" value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+        <Button type="submit" disabled={!valid || grant.isPending}>Grant credits</Button>
+      </form>
+      <div className="mt-3 space-y-2"><ErrorBox error={grant.error} />{done && <p role="status" className="rounded-lg bg-lime-tint p-3 text-sm">{done}</p>}</div>
+      {confirm && <ConfirmDialog title={`Grant ${amount.toFixed(2)} credits to ${company}?`} confirmLabel={grant.isPending ? "Granting…" : "Grant credits"} onConfirm={() => { if (!grant.isPending) grant.mutate(); }} onCancel={() => setConfirm(false)}>
+        <dl aria-label="Grant summary" className="space-y-1">
+          <div className="flex justify-between gap-4"><dt className="text-muted">Balance now</dt><dd>{Number(balance).toFixed(2)} credits</dd></div>
+          <div className="flex justify-between gap-4"><dt className="text-muted">Adding</dt><dd className="font-bold">+{amount.toFixed(2)} credits</dd></div>
+          <div className="flex justify-between gap-4"><dt className="text-muted">New balance</dt><dd className="font-bold">{(Number(balance) + amount).toFixed(2)} credits</dd></div>
+          <div className="flex justify-between gap-4"><dt className="text-muted">Reason</dt><dd className="text-right">{reason.trim()}</dd></div>
+        </dl>
+      </ConfirmDialog>}
+    </Card>
+  );
+}
+
 function WalletHistory({ id, balance }: { id: string; balance: string }) {
   const [group, setGroup] = useState<Group>("all");
   const [err, setErr] = useState<string | null>(null);
