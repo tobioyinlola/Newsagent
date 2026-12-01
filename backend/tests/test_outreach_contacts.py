@@ -229,7 +229,7 @@ async def test_every_email_to_an_outlet_is_also_sent_hidden_to_the_saved_team_em
     await _submit(client, distribution_data)
     first = _sent(EMPIRE)[0]
     assert sorted(first["bcc"]) == ["boss@example.com", "follow.up@example.com", "sales@example.com"]  # hidden: nothing in the visible headers
-    assert EMPIRE not in first["bcc"] and "sales@example.com" not in first["cc"] and first["html"] is None
+    assert EMPIRE not in first["bcc"] and "sales@example.com" not in first["cc"] and first["html"] and "<a " not in first["html"]
 
 
 async def test_the_team_copy_can_be_switched_off_or_limited_to_extra_addresses(client, distribution_data, engine, maker):

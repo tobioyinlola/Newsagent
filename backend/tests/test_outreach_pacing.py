@@ -181,14 +181,14 @@ async def test_the_whole_mailbox_has_a_daily_sending_limit(client, distribution_
 
 
 # ---------- the mailbox ----------
-async def test_outreach_goes_out_as_plain_text_and_other_emails_keep_their_design(
+async def test_outreach_goes_out_as_a_clean_personal_email_and_other_emails_keep_their_design(
     client, distribution_data, paced, maker
 ):
     await _import(client)
     await _submit(client, distribution_data)
     mail = _sent("ada@empire.example.com")[0]
     assert (
-        mail["html"] is None and "Hi Ada Obi" in mail["text"] and "reply STOP" in mail["text"]
+        mail["html"] and "<img" not in mail["html"] and "<a " not in mail["html"] and "Hi Ada Obi" in mail["text"] and "reply STOP" in mail["text"]
     )  # a person-to-person email
     receipt = [m for m in registry.get_email().sent if "confirmed" in m["subject"].lower()]
     assert receipt and receipt[0]["html"]  # the receipt keeps its branded design
@@ -304,7 +304,7 @@ async def test_a_test_email_can_be_sent_to_yourself_the_way_real_ones_go(client,
         get_settings(), "outreach_smtp_host", "smtp.gmail.com"
     )  # a mailbox is set, so the override is used
     r = await client.post("/v1/admin/outreach/test-send", json={"to": "me@example.com"}, headers=OPS)
-    assert r.status_code == 200 and out.sent[0]["subject"].startswith("[Test] ") and out.sent[0]["html"] is None
+    assert r.status_code == 200 and out.sent[0]["subject"].startswith("[Test] ") and out.sent[0]["html"] and "<img" not in out.sent[0]["html"]
     assert out.sent[0]["reply_to"].startswith("outreach+")
     assert (
         await client.post("/v1/admin/outreach/test-send", json={"to": "me@example.com"}, headers=OWNER)

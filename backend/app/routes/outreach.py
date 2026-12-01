@@ -112,9 +112,9 @@ async def preview(
             text = body.body.format_map(values).rstrip() + "\n\n--\n" + outreach.footer(cfg)
         except (ValueError, KeyError) as e:
             raise HTTPException(422, str(e)) from e
-        return {"template_id": None, "subject": subject, "body": text}
+        return {"template_id": None, "subject": subject, "body": text, "html": outreach.html_for(cfg, text)}
     tid, subject, text = outreach.render_template(cfg, body.template_id, values)
-    return {"template_id": tid, "subject": subject, "body": text}
+    return {"template_id": tid, "subject": subject, "body": text, "html": outreach.html_for(cfg, text)}
 
 
 # ---------- contacts ----------
@@ -628,6 +628,7 @@ async def test_send(
         body.to,
         "[Test] " + subject,
         text,
+        html=outreach.html_for(cfg, text),
         plain=True,
         reply_to=outreach.reply_address("0123456789abcdef0123", box),
         provider=await outreach_gmail.provider(db),
