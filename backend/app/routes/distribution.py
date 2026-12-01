@@ -203,6 +203,19 @@ NAMES = [
     "1957 News",
     "Techgh24",
     "Daily Graphic",
+    # More Nigerian channels (appended: ids 160 to 171), from the owner's Nigeria contacts sheet
+    "BNN",
+    "IT Pulse",
+    "Nigeria Communications Week",
+    "Techcity",
+    "The Wright State Guardian",
+    "TheCable",
+    "Ripples Nigeria",
+    "Business Metrics",
+    "Techlife with Ugo",
+    "Technology Mirror",
+    "Disrupt Africa",
+    "Legit.ng",
 ]
 # Keep the existing IDs stable: drafts and paid requests refer to these outlets by ID.
 OUTLET_CATEGORIES = {
@@ -210,7 +223,7 @@ OUTLET_CATEGORIES = {
     "Crypto News Channels": NAMES[12:17],
     "Tech News Channels": NAMES[17:22]
     + NAMES[53:61],  # the owner's sheet: US channels (and The Globe and Mail, a Canadian one)
-    "Nigeria News Channels": NAMES[22:38] + NAMES[47:53],
+    "Nigeria News Channels": NAMES[22:38] + NAMES[47:53] + NAMES[159:171],
     "Entertainment News Channels": NAMES[38:47],
     "Canada News Channels": NAMES[61:69] + NAMES[100:104],
     "UK & Europe News Channels": NAMES[69:82],
@@ -337,7 +350,7 @@ LOCATIONS = {
     "Europe": ("United Kingdom", "Germany", "Netherlands", "Switzerland", "Liechtenstein", "Portugal"),
 }
 REGION_OF = {country: region for region, countries in LOCATIONS.items() for country in countries}
-_TECH = ("Techpoint Africa", "Tech Next", "Tech Cabal", "Techeconomy", "Condia", "BetaKit", "Tech Funding News", "IT World Canada", "Tech Jaja", "Tech Moran", "Tech Trends", "Kachwanya", "Aptantech", "TechCrunch (East Africa)", "Tech Nova", "JBKlutse", "Techgh24")
+_TECH = ("Techpoint Africa", "Tech Next", "Tech Cabal", "Techeconomy", "Condia", "BetaKit", "Tech Funding News", "IT World Canada", "Tech Jaja", "Tech Moran", "Tech Trends", "Kachwanya", "Aptantech", "TechCrunch (East Africa)", "Tech Nova", "JBKlutse", "Techgh24", "IT Pulse", "Nigeria Communications Week", "Techcity", "Techlife with Ugo", "Technology Mirror", "Disrupt Africa")
 _CRYPTO = ("CoinSpeaks", "The Cryptofy", "The Crypto Reporters", "The Coins Report", "The Coins Insider")
 _GOSSIP = (
     "88 Lately",

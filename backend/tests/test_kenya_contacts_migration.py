@@ -35,7 +35,7 @@ def test_the_outlets_exist_and_are_filed_as_kenyan():
         o = OUTLETS[oid]
         assert o["country"] == ("United States" if oid == "147" else "Kenya")
         assert o["category"] == ("US News Channels" if oid == "147" else "Kenya News Channels")
-    assert OUTLETS["53"]["name"] == "Daily Nation" and OUTLETS["5"]["name"] == "Tech Cabal" and OUTLETS["137"]["name"] == "Citizen Digital"
+    assert OUTLETS["53"]["name"] == "Daily Nation" and OUTLETS["137"]["name"] == "Citizen Digital"
 
 
 def test_every_contact_passes_the_checks_the_back_office_applies():
@@ -60,8 +60,7 @@ def test_new_outlets_are_filled_once_and_existing_ones_only_ever_gain_people():
         nation = got["53"]  # Daily Nation: nothing replaced, the others are added as copies
         assert nation["contact_email"] == "desk@nation.example.com" and nation["credits"] == "30" and nation["accepts_logo"] is True
         assert nation["cc_emails"] == ["aolingo@nation.co.ke", "nyesther99@gmail.com", "neviltuk@yahoo.com", "olingo9@gmail.com"]
-        cabal = got["5"]  # Tech Cabal had no settings: the contact becomes the main one, with no promise about pictures
-        assert cabal["contact_email"] == "kenn@bigcabal.com" and cabal["accepts_logo"] is False and cabal["accepts_images"] is False
+        assert "5" not in got  # Tech Cabal is handled by the Nigeria migration
         migration.upgrade()
         assert db.execute(sa.select(settings.c.value).where(settings.c.key == migration.KEY)).scalar_one()["outlets"] == got  # safe to run again
     engine.dispose()

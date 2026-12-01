@@ -1,7 +1,7 @@
 """Kenyan outlets (ids 133 to 146), TechCrunch's East Africa coverage (147) and their media contacts, from the owner's Kenya contacts sheet.
 
-Two publications in the sheet are already in the catalogue: Nation Media Group is Daily Nation (53) and Tech Cabal (5). Their contacts are only
-ever added: a person is added as the main contact when the outlet has none, and otherwise copied on its emails; nothing is replaced or removed.
+One publication in the sheet is already in the catalogue: Nation Media Group is Daily Nation (53). (The sheet's Tech Cabal writer, Kenn Abuya, is added to
+Tech Cabal by the Nigeria migration, 0064.) Its contacts are only ever added: a person is added as the main contact when the outlet has none, and otherwise copied on its emails; nothing is replaced or removed.
 For the new outlets the contact is only filled when the team has not already set one. Phone numbers, job titles and locations in the sheet are
 not stored: outreach goes by email. Automatic outreach stays off for the new outlets until the team switches it on in Distribution."""
 
@@ -15,7 +15,7 @@ branch_labels = None
 depends_on = None
 
 KEY = "distribution_fulfillment"
-EXISTING = {"5", "53"}
+EXISTING = {"53"}
 MAX_CC = 5
 
 
@@ -40,7 +40,6 @@ CONTACTS = {
     "146": c("Carole Kimutai", "kkimutai@yahoo.com", "bnjeru@standardmedia.co.ke", "amalembarobert@yahoo.com", "ramalemba@standardmedia.co.ke"),  # The Standard (+ Betty Njeru, Robert Amalemba)
     "147": c("Annie Njanja", "angatimu@gmail.com", "annie@techcrunch.com"),  # TechCrunch (East Africa)
     "53": c("Esther Nyandoro", "nyesther99@gmail.com", "neviltuk@yahoo.com", "olingo9@gmail.com", "aolingo@nation.co.ke"),  # Daily Nation = Nation Media Group (+ Neville Otuki, Allan Olingo)
-    "5": c("Kenn Abuya", "kenn@bigcabal.com"),  # Tech Cabal
 }
 
 
