@@ -140,6 +140,11 @@ NAMES = [
     "Bloomberg",
     "Fox Business",
     "Entrepreneur",
+    # More Canadian channels (appended: ids 101 to 104), from the owner's Canada contacts sheet
+    "BetaKit",
+    "Tech Funding News",
+    "CBC News",
+    "IT World Canada",
 ]
 # Keep the existing IDs stable: drafts and paid requests refer to these outlets by ID.
 OUTLET_CATEGORIES = {
@@ -149,10 +154,10 @@ OUTLET_CATEGORIES = {
     + NAMES[53:61],  # the owner's sheet: US channels (and The Globe and Mail, a Canadian one)
     "Nigeria News Channels": NAMES[22:38] + NAMES[47:53],
     "Entertainment News Channels": NAMES[38:47],
-    "Canada News Channels": NAMES[61:69],
+    "Canada News Channels": NAMES[61:69] + NAMES[100:104],
     "UK & Europe News Channels": NAMES[69:82],
     "Middle East News Channels": NAMES[82:91],
-    "US News Channels": NAMES[91:],
+    "US News Channels": NAMES[91:100],
 }
 CATEGORY_BY_NAME = {name: category for category, names in OUTLET_CATEGORIES.items() for name in names}
 # Owner-supplied prices: original Credit on CF values plus the Nigerian sheet's final CF Credit + Margins values (already include its five-credit margin).
@@ -271,7 +276,7 @@ LOCATIONS = {
     "Europe": ("United Kingdom", "Germany", "Netherlands", "Switzerland", "Liechtenstein", "Portugal"),
 }
 REGION_OF = {country: region for region, countries in LOCATIONS.items() for country in countries}
-_TECH = ("Techpoint Africa", "Tech Next", "Tech Cabal", "Techeconomy", "Condia")
+_TECH = ("Techpoint Africa", "Tech Next", "Tech Cabal", "Techeconomy", "Condia", "BetaKit", "Tech Funding News", "IT World Canada")
 _CRYPTO = ("CoinSpeaks", "The Cryptofy", "The Crypto Reporters", "The Coins Report", "The Coins Insider")
 _GOSSIP = (
     "88 Lately",
@@ -354,6 +359,10 @@ _ABROAD = {
     "National Post": "Canada",
     "Financial Post": "Canada",
     "Canada-Wide Newswire": "Canada",
+    "BetaKit": "Canada",
+    "Tech Funding News": "Canada",
+    "CBC News": "Canada",
+    "IT World Canada": "Canada",
     "Daily Nation": "Kenya",
 }
 

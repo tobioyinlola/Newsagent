@@ -3,6 +3,15 @@ import { expect, test } from "@playwright/test";
 const API = "http://localhost:8000";
 const OPS = { Authorization: "Bearer dev:ops@example.com" };
 
+// The Black Friday and Cyber Monday packages close by themselves on 30 November. These tests use them, so each one first gives the campaign a
+// window that is open today (the same edit the team makes in the back office), and puts nothing back: the local test data starts fresh every run.
+test.beforeEach(async ({ request }) => {
+  const admin = { Authorization: "Bearer dev:ops@example.com" };
+  const rows = (await (await request.get(`${API}/v1/admin/distribution-packages`, { headers: admin })).json()).packages as { id: string; campaign: string }[];
+  const soon = new Date(Date.now() + 30 * 86400000).toISOString();
+  for (const p of rows.filter((x) => x.campaign)) await request.patch(`${API}/v1/admin/distribution-packages/${p.id}`, { headers: admin, data: { starts_at: new Date(Date.now() - 86400000).toISOString(), ends_at: soon } });
+});
+
 test("the distribution page shows the media packages with their prices, slots and quotes", async ({ page }) => {
   await page.goto("/press-distribution");
   const section = page.locator("#packages");
