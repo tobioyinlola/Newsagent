@@ -90,10 +90,10 @@ async def test_a_paid_request_opens_a_conversation_with_each_contacted_outlet(cl
         mail["reply_to"] == f"outreach+{empire.reply_token}@mail.test.example"
     )  # replies come back to this conversation
     assert mail["headers"]["Message-ID"] == msg.message_id
-    assert "Hello Ada Obi" in mail["text"] and "Acme" in mail["text"] and "reply STOP" in mail["text"]
+    assert "Hi Ada Obi" in mail["text"] and "Acme" in mail["text"] and "reply STOP" in mail["text"]
     short = _sent("bayo@techpoint.example.com")[0]
     assert short["subject"].startswith(
-        "Rates for a sponsored article on Techpoint Africa"
+        "Quick rates question for Techpoint Africa"
     )  # the other outlet got the other template
 
 
@@ -119,7 +119,7 @@ async def test_templates_are_edited_checked_and_previewed(client, workspace, eng
     cfg = (await client.get("/v1/admin/outreach/config", headers=OPS)).json()
     assert [t["id"] for t in cfg["config"]["templates"]] == ["intro", "rates", "formal"] and cfg["engine_on"] is True
     p = (await client.post("/v1/admin/outreach/preview", json={"template_id": "intro"}, headers=OPS)).json()
-    assert "Hello" in p["body"] and "Acme opens its first store in Lagos" in p["subject"]
+    assert "Hi" in p["body"] and "Acme opens its first store in Lagos" in p["subject"]
     mine = {"subject": "Hi {contact_name}", "body": "From {sender_name} about {headline}"}
     assert "Hi Ada" in (await client.post("/v1/admin/outreach/preview", json=mine, headers=OPS)).json()["subject"]
     bad = {

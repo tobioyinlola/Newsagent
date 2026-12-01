@@ -188,7 +188,7 @@ async def test_outreach_goes_out_as_plain_text_and_other_emails_keep_their_desig
     await _submit(client, distribution_data)
     mail = _sent("ada@empire.example.com")[0]
     assert (
-        mail["html"] is None and "Hello Ada Obi" in mail["text"] and "reply STOP" in mail["text"]
+        mail["html"] is None and "Hi Ada Obi" in mail["text"] and "reply STOP" in mail["text"]
     )  # a person-to-person email
     receipt = [m for m in registry.get_email().sent if "confirmed" in m["subject"].lower()]
     assert receipt and receipt[0]["html"]  # the receipt keeps its branded design

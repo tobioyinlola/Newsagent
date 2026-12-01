@@ -371,13 +371,15 @@ async def send_confirmation(db: AsyncSession, row: DistributionRequest, *, deadl
                     if mail.kind == "outreach"
                     else "You are a configured recipient of Cover Founder distribution notifications."
                 )
-                if mail.thread_id:  # a conversation email: plain text from the outreach mailbox; replies come back to its tagged address
+                if mail.thread_id or mail.kind in {"outreach", "metrics_request"}:
+                    # An email to a publisher is plain text from the outreach mailbox, like one person writing to another: no branded wrapper,
+                    # pictures or boilerplate footer, which is what sends mail to the Promotions tab. Replies come back to its tagged address.
                     headers = {"Message-ID": mail.message_id} if mail.message_id else {}
                     if mail.in_reply_to:
                         headers["In-Reply-To"] = mail.in_reply_to
                         headers["References"] = mail.in_reply_to
                     if outreach_provider is None:
-                        outreach_provider = await outreach_gmail.provider(db)  # the connected Gmail, else the OUTREACH_SMTP_* settings
+                        outreach_provider = await outreach_gmail.provider(db)  # the connected mailbox, else the OUTREACH_SMTP_* settings
                     success = await send_email(
                         mail.recipient,
                         mail.subject,

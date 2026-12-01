@@ -37,71 +37,52 @@ log = logging.getLogger("outreach")
 
 KEY = "outreach"
 VARIABLE_NAMES = sorted(VARIABLES | {"sender_name", "sender_title", "customer_name", "company_name"})
-FOOTER_OPT_OUT = "If you would rather not hear from us, reply STOP and we will not contact you again."
+FOOTER_OPT_OUT = "If this is not a fit, just reply STOP and I will not write again."
 
-INTRO = """Hello {contact_name},
+# Written to read like one person writing to another, because that is what reaches an inbox instead of the Promotions tab: short, plain text,
+# no links or pictures in the first email, and one clear question. The story is in the email itself; the pictures and links follow once they reply.
+INTRO = """Hi {contact_name},
 
-I'm {sender_name}, {sender_title} at Cover Founder. Our client {company_name} has an announcement we would like to publish on {outlet_name}, and we would like to pay for the placement.
+I'm {sender_name} from Cover Founder. I'm writing about {company_name}: they have news that I think would suit {outlet_name}'s readers.
 
-Headline: {headline}
-Summary: {summary}
+Would you be open to publishing it as a sponsored article? If so, could you tell me your rate and how soon it could go live?
 
-Could you please let us know:
-1. Whether you can publish it as a sponsored article.
-2. Your rate, and what it includes.
-3. Your usual turnaround time.
-
-The full story, ready to publish:
+Here is the story, ready to publish if it suits you:
 
 {story}
 
-Pictures, logo and video (links):
-{assets}
+I have pictures, a logo and a short video ready, and I'll send them as soon as you confirm.
 
-Thank you,
+Thanks for your time,
 {sender_name}
-Cover Founder
-Reference: {reference}"""
+{sender_title}, Cover Founder"""
 
-RATES = """Hello {contact_name},
+RATES = """Hi {contact_name},
 
-This is {sender_name} from Cover Founder. We'd like to place a sponsored article for {company_name} on {outlet_name}: "{headline}".
+This is {sender_name} from Cover Founder. I'd like to ask about running a sponsored article for {company_name} on {outlet_name}: "{headline}".
 
-What is your rate for a sponsored article, and how soon could it go live? If you need anything from us (images, a logo, a quote), tell us and we will send it today.
+What's your rate for a sponsored article, and how soon could it go live? If you need anything from us (images, a logo, a quote), tell me and I'll send it today.
 
-Kind regards,
+Thanks,
 {sender_name}, {sender_title}
-Cover Founder
-Reference: {reference}"""
+Cover Founder"""
 
 FORMAL = """Dear {contact_name},
 
-Cover Founder is a news and distribution platform. {payment_summary} We would like to arrange a paid publication on {outlet_name} for our client {company_name}.
+I'm writing from Cover Founder, a news and distribution platform. We would like to arrange a paid publication on {outlet_name} for {company_name}.
 
 Headline: {headline}
 
-Announcement:
-{announcement}
-
-Publication materials:
-{assets}
-
-Please confirm whether you can accept this placement, the applicable fee, your publication timeline and the payment arrangements, so that we can proceed.
+Could you let me know whether you can accept this, your fee, your timeline and how you would like to be paid? I can send the full story and pictures straight away.
 
 Yours sincerely,
 {sender_name}
-{sender_title}, Cover Founder
-Reference: {reference}"""
+{sender_title}, Cover Founder"""
 
 DEFAULT_TEMPLATES = [
-    {"id": "intro", "name": "Friendly introduction", "subject": "Publication enquiry: {headline}", "body": INTRO},
-    {
-        "id": "rates",
-        "name": "Short rates enquiry",
-        "subject": "Rates for a sponsored article on {outlet_name}?",
-        "body": RATES,
-    },
-    {"id": "formal", "name": "Formal request", "subject": "Sponsored publication request: {headline}", "body": FORMAL},
+    {"id": "intro", "name": "Friendly introduction", "subject": "Story idea for {outlet_name}: {headline}", "body": INTRO},
+    {"id": "rates", "name": "Short rates enquiry", "subject": "Quick rates question for {outlet_name}", "body": RATES},
+    {"id": "formal", "name": "Formal request", "subject": "Publication request for {outlet_name}: {company_name}", "body": FORMAL},
 ]
 
 
