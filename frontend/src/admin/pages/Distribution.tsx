@@ -135,7 +135,7 @@ function DistributionRecord({ summary }: { summary: Distribution }) {
           <Fact label="Started">{when(r.created_at)}</Fact><Fact label="Last activity">{when(r.updated_at)}</Fact>
           <Fact label="Primary contact">{r.data.contact_name || "Not provided"} · {r.data.contact_email}<br />Phone {r.data.phone}</Fact><Fact label="Video">{r.data.project_id || "Not selected"}</Fact>
           <Fact label="Confirmation email">{r.email_sent ? "Sent" : "Queued / not sent"}</Fact>
-          {r.invoice && <Fact label="Receipt / credit invoice"><strong>{r.invoice.number}</strong> · {r.invoice.total_credits} credits · {r.invoice.payment_method}</Fact>}
+          {r.invoice && <Fact label="Receipt / credit invoice"><strong className="break-all">{r.invoice.number}</strong> · {r.invoice.total_credits} credits · {r.invoice.payment_method}</Fact>}
         </dl>
         {r.paid && !r.email_sent && canManage && <button className={button} onClick={() => { void request(`admin/distribution/${r.id}/confirmation`, "POST").then(() => q.refetch()).catch(e => setError(String(e))); }}>Retry confirmation email</button>}
         {r.paid && canManage && <label className="block text-sm font-semibold sm:max-w-sm">Overall status<select aria-label="Distribution status" className={input} value={r.status} onChange={e => { void request(`admin/distribution/${r.id}`, "PATCH", { status: e.target.value }).then(() => q.refetch()).catch(e => setError(String(e))); }}><option value="submitted">Pending</option><option value="in_progress">In progress</option><option value="completed">Published (requires every outlet link)</option></select></label>}
