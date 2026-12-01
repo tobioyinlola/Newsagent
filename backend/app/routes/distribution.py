@@ -145,6 +145,35 @@ NAMES = [
     "Tech Funding News",
     "CBC News",
     "IT World Canada",
+    # Ugandan channels (appended: ids 105 to 131) and one US outlet from the same contacts sheet (id 132)
+    "Capital FM",
+    "See TV",
+    "Pulse Media",
+    "Nation Media Group",
+    "NBS TV & Radio",
+    "Tech Jaja",
+    "Radio City",
+    "Smart 24 TV",
+    "Life TV",
+    "Vision Group",
+    "Bukede TV & Radio",
+    "Next Media Group",
+    "The Observer",
+    "Prime Radio",
+    "Radio One FM 90",
+    "Voice Media Group",
+    "Vision Group / East Africa Magazine",
+    "CEO East Africa Magazine",
+    "Eagle Online",
+    "NTV Uganda",
+    "The Publicist East Africa",
+    "The New Vision Newspaper",
+    "The Pepper Publications Company",
+    "The Independent",
+    "The Voice",
+    "Daily Monitor",
+    "Northern News Wire",
+    "The Wall Street Journal",
 ]
 # Keep the existing IDs stable: drafts and paid requests refer to these outlets by ID.
 OUTLET_CATEGORIES = {
@@ -157,7 +186,8 @@ OUTLET_CATEGORIES = {
     "Canada News Channels": NAMES[61:69] + NAMES[100:104],
     "UK & Europe News Channels": NAMES[69:82],
     "Middle East News Channels": NAMES[82:91],
-    "US News Channels": NAMES[91:100],
+    "Uganda News Channels": NAMES[104:131],
+    "US News Channels": NAMES[91:100] + NAMES[131:132],
 }
 CATEGORY_BY_NAME = {name: category for category, names in OUTLET_CATEGORIES.items() for name in names}
 # Owner-supplied prices: original Credit on CF values plus the Nigerian sheet's final CF Credit + Margins values (already include its five-credit margin).
@@ -276,7 +306,7 @@ LOCATIONS = {
     "Europe": ("United Kingdom", "Germany", "Netherlands", "Switzerland", "Liechtenstein", "Portugal"),
 }
 REGION_OF = {country: region for region, countries in LOCATIONS.items() for country in countries}
-_TECH = ("Techpoint Africa", "Tech Next", "Tech Cabal", "Techeconomy", "Condia", "BetaKit", "Tech Funding News", "IT World Canada")
+_TECH = ("Techpoint Africa", "Tech Next", "Tech Cabal", "Techeconomy", "Condia", "BetaKit", "Tech Funding News", "IT World Canada", "Tech Jaja")
 _CRYPTO = ("CoinSpeaks", "The Cryptofy", "The Crypto Reporters", "The Coins Report", "The Coins Insider")
 _GOSSIP = (
     "88 Lately",
@@ -363,6 +393,34 @@ _ABROAD = {
     "Tech Funding News": "Canada",
     "CBC News": "Canada",
     "IT World Canada": "Canada",
+    "Capital FM": "Uganda",
+    "See TV": "Uganda",
+    "Pulse Media": "Uganda",
+    "Nation Media Group": "Uganda",
+    "NBS TV & Radio": "Uganda",
+    "Tech Jaja": "Uganda",
+    "Radio City": "Uganda",
+    "Smart 24 TV": "Uganda",
+    "Life TV": "Uganda",
+    "Vision Group": "Uganda",
+    "Bukede TV & Radio": "Uganda",
+    "Next Media Group": "Uganda",
+    "The Observer": "Uganda",
+    "Prime Radio": "Uganda",
+    "Radio One FM 90": "Uganda",
+    "Voice Media Group": "Uganda",
+    "Vision Group / East Africa Magazine": "Uganda",
+    "CEO East Africa Magazine": "Uganda",
+    "Eagle Online": "Uganda",
+    "NTV Uganda": "Uganda",
+    "The Publicist East Africa": "Uganda",
+    "The New Vision Newspaper": "Uganda",
+    "The Pepper Publications Company": "Uganda",
+    "The Independent": "Uganda",
+    "The Voice": "Uganda",
+    "Daily Monitor": "Uganda",
+    "Northern News Wire": "Uganda",
+    "The Wall Street Journal": "United States",
     "Daily Nation": "Kenya",
 }
 

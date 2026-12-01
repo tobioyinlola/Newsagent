@@ -44,6 +44,7 @@ const PLACES: Record<string, { join?: Bucket[]; order?: Bucket[] }> = {
       { label: "United Arab Emirates", countries: ["United Arab Emirates"] },
       { label: "Qatar", countries: ["Qatar"] },
       { label: "Kenya", countries: ["Kenya"] },
+      { label: "Uganda", countries: ["Uganda"] },
       { label: "Europe", countries: ["Germany", "Netherlands", "Switzerland", "Liechtenstein", "Portugal"] },
     ],
   },
