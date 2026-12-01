@@ -190,6 +190,19 @@ NAMES = [
     "Kenyans.co.ke",
     "The Standard",
     "TechCrunch (East Africa)",
+    # Ghanaian channels (appended: ids 148 to 159), from the owner's Ghana contacts sheet
+    "Citi FM",
+    "Metro TV Ghana",
+    "Pulse Ghana",
+    "Tech Nova",
+    "JBKlutse",
+    "Joy News",
+    "Business & Financial Times",
+    "TV Africa",
+    "GhanaWeb",
+    "1957 News",
+    "Techgh24",
+    "Daily Graphic",
 ]
 # Keep the existing IDs stable: drafts and paid requests refer to these outlets by ID.
 OUTLET_CATEGORIES = {
@@ -204,6 +217,7 @@ OUTLET_CATEGORIES = {
     "Middle East News Channels": NAMES[82:91],
     "Uganda News Channels": NAMES[104:131],
     "Kenya News Channels": NAMES[132:146],
+    "Ghana News Channels": NAMES[147:159],
     "US News Channels": NAMES[91:100] + NAMES[131:132] + NAMES[146:147],
 }
 CATEGORY_BY_NAME = {name: category for category, names in OUTLET_CATEGORIES.items() for name in names}
@@ -323,7 +337,7 @@ LOCATIONS = {
     "Europe": ("United Kingdom", "Germany", "Netherlands", "Switzerland", "Liechtenstein", "Portugal"),
 }
 REGION_OF = {country: region for region, countries in LOCATIONS.items() for country in countries}
-_TECH = ("Techpoint Africa", "Tech Next", "Tech Cabal", "Techeconomy", "Condia", "BetaKit", "Tech Funding News", "IT World Canada", "Tech Jaja", "Tech Moran", "Tech Trends", "Kachwanya", "Aptantech", "TechCrunch (East Africa)")
+_TECH = ("Techpoint Africa", "Tech Next", "Tech Cabal", "Techeconomy", "Condia", "BetaKit", "Tech Funding News", "IT World Canada", "Tech Jaja", "Tech Moran", "Tech Trends", "Kachwanya", "Aptantech", "TechCrunch (East Africa)", "Tech Nova", "JBKlutse", "Techgh24")
 _CRYPTO = ("CoinSpeaks", "The Cryptofy", "The Crypto Reporters", "The Coins Report", "The Coins Insider")
 _GOSSIP = (
     "88 Lately",
@@ -453,6 +467,18 @@ _ABROAD = {
     "Kenyans.co.ke": "Kenya",
     "The Standard": "Kenya",
     "TechCrunch (East Africa)": "United States",
+    "Citi FM": "Ghana",
+    "Metro TV Ghana": "Ghana",
+    "Pulse Ghana": "Ghana",
+    "Tech Nova": "Ghana",
+    "JBKlutse": "Ghana",
+    "Joy News": "Ghana",
+    "Business & Financial Times": "Ghana",
+    "TV Africa": "Ghana",
+    "GhanaWeb": "Ghana",
+    "1957 News": "Ghana",
+    "Techgh24": "Ghana",
+    "Daily Graphic": "Ghana",
     "Daily Nation": "Kenya",
 }
 
