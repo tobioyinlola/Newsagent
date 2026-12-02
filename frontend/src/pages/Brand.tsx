@@ -4,7 +4,7 @@ import { api, type Schemas, unwrap } from "../api/client";
 import { Button, Card, ErrorBox, Field, inputCls, Notice } from "../components/ui";
 import { contrastRatio, isHex } from "../lib/contrast";
 
-type UploadKind = Schemas["UploadIn"]["kind"];
+type UploadKind = Schemas["app__schemas__api__UploadIn"]["kind"];
 const UPLOADS: { kind: UploadKind; label: string; accept: string; types: string[] }[] = [
   { kind: "logo_light", label: "Logo for dark backgrounds", accept: ".svg,.png", types: ["image/svg+xml", "image/png"] },
   { kind: "logo_dark", label: "Logo for light backgrounds", accept: ".svg,.png", types: ["image/svg+xml", "image/png"] },

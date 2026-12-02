@@ -16,7 +16,7 @@ from app.config import get_settings
 from app.db import get_session
 from app.integrations import registry
 from app.models import Asset, CaseStudy, NewsStory, Project, Workspace
-from app.schemas.api import PublicationOut, StoryCardOut, StoryPageOut, StoryPictureOut
+from app.schemas.api import PublicationIn, PublicationOut, StoryCardOut, StoryPageOut, StoryPictureOut
 from app.services import news_desk_public, stories
 from app.services.ratelimit import limit
 
@@ -368,6 +368,7 @@ def _out(project: Project, live: bool) -> PublicationOut:
         slug=project.story_slug,
         path=f"{stories.PATH_PREFIX}{project.story_slug}" if project.story_slug else None,
         published_at=project.published_at,
+        can_resume=project.published_at is None and project.story_paused_from is not None,
     )
 
 
@@ -382,4 +383,21 @@ async def publication(
         await stories.publish(session, project)
         await session.commit()
     ws = await session.get(Workspace, project.workspace_id)
+    return _out(project, stories.listed(project, ws))
+
+
+@router.put("/v1/projects/{project_id}/publication", response_model=PublicationOut)
+async def set_publication(
+    project_id: str, body: PublicationIn, p: Principal = Depends(current_principal), session: AsyncSession = Depends(get_session)
+) -> PublicationOut:
+    """The owner switches their story off Latest Stories, or back on, whenever they like. The link and the video stay as they were;
+    only the public page, the list and the search-engine listing come and go."""
+    project = await _owned(session, project_id, p)
+    ws = await session.get(Workspace, project.workspace_id)
+    if body.published:
+        if not stories.resume(project) and project.published_at is None:
+            raise HTTPException(409, "This story was taken down by our team. Contact support to have it put back.")
+    else:
+        stories.pause(project)
+    await session.commit()
     return _out(project, stories.listed(project, ws))

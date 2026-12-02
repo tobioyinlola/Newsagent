@@ -197,3 +197,37 @@ async def test_crawler_pages_carry_the_real_text_and_the_packages(client, maker)
     dist = await client.get("/v1/public/pages/press-distribution")
     assert dist.status_code == 200 and "Ready-made media packages" in dist.text and "US$" in dist.text
     assert (await client.get("/v1/public/pages/dashboard")).status_code == 404
+
+
+async def test_the_owner_can_switch_their_story_off_and_back_on_but_not_undo_a_team_takedown(client, workspace, maker):
+    pid = await finished_story(client)
+    first = (await client.get(f"/v1/projects/{pid}/publication", headers=OWNER)).json()
+    slug, when = first["slug"], first["published_at"]
+    off = (await client.put(f"/v1/projects/{pid}/publication", headers=OWNER, json={"published": False})).json()
+    assert off["published"] is False and off["can_resume"] is True and off["slug"] == slug
+    assert (await client.get("/v1/public/stories")).json() == []
+    assert (await client.get(f"/v1/public/stories/{slug}")).status_code == 404
+    assert "/latest-stories/" + slug not in (await client.get("/v1/public/sitemap.xml")).text
+    on = (await client.put(f"/v1/projects/{pid}/publication", headers=OWNER, json={"published": True})).json()
+    assert on["published"] is True and on["can_resume"] is False and on["slug"] == slug and on["published_at"] == when  # same address, same date
+    assert (await client.get(f"/v1/public/stories/{slug}")).status_code == 200
+    # switching off twice, or on twice, is harmless
+    assert (await client.put(f"/v1/projects/{pid}/publication", headers=OWNER, json={"published": True})).json()["published"] is True
+    await client.put(f"/v1/projects/{pid}/publication", headers=OWNER, json={"published": False})
+    # the team takes it down: the owner can no longer put it back
+    await client.delete(f"/v1/admin/projects/{pid}/publication", headers=OPS)
+    blocked = await client.put(f"/v1/projects/{pid}/publication", headers=OWNER, json={"published": True})
+    assert blocked.status_code == 409 and (await client.get(f"/v1/public/stories/{slug}")).status_code == 404
+    assert (await client.get(f"/v1/projects/{pid}/publication", headers=OWNER)).json()["can_resume"] is False
+    assert (await client.post(f"/v1/admin/projects/{pid}/publication", headers=OPS)).json()["published"] is True  # the team can
+    # someone else's project is not theirs to touch
+    async with maker() as s:
+        from app.models import User, Workspace
+
+        ws = Workspace(name="Other")
+        s.add(ws)
+        await s.flush()
+        s.add(User(email="other@example.com", workspace_id=ws.id))
+        await s.commit()
+    other = {"Authorization": "Bearer dev:other@example.com"}
+    assert (await client.put(f"/v1/projects/{pid}/publication", headers=other, json={"published": False})).status_code == 404

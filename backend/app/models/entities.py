@@ -130,6 +130,9 @@ class Project(Base, TimestampMixin):
     # owner has taken the story down.
     story_slug: Mapped[str | None] = mapped_column(String(160), unique=True, index=True, nullable=True)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    # Set only while the OWNER has switched their story off: the date it was first published, so switching it back on restores the page
+    # (and its place in the list). A story taken down by the team has no value here, so the owner cannot undo that.
+    story_paused_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     brief: Mapped["Brief | None"] = relationship(uselist=False, lazy="selectin")
 
