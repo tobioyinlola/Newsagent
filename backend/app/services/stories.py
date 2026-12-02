@@ -79,11 +79,29 @@ async def publish(session: AsyncSession, project: Project, *, force: bool = Fals
         project.published_at = datetime.now(UTC)
     elif project.published_at is None and force:
         project.published_at = datetime.now(UTC)
+        project.story_paused_from = None
     return project.published_at is not None
 
 
 def unpublish(project: Project) -> None:
+    """Taken down by the team: the owner cannot put it back."""
     project.published_at = None
+    project.story_paused_from = None
+
+
+def pause(project: Project) -> None:
+    """The owner switches their own story off. Remembers when it was published so it can come back exactly as it was."""
+    if project.published_at is not None:
+        project.story_paused_from = project.published_at
+        project.published_at = None
+
+
+def resume(project: Project) -> bool:
+    """The owner switches it back on. False if there is nothing of theirs to bring back (never paused, or taken down by the team)."""
+    if project.published_at is None and project.story_paused_from is not None:
+        project.published_at, project.story_paused_from = project.story_paused_from, None
+        return True
+    return False
 
 
 def industry_label(ws: Workspace | None) -> str | None:
