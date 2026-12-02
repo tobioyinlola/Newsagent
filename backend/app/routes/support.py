@@ -12,7 +12,7 @@ from app.auth import Principal, current_principal, require
 from app.db import get_session
 from app.integrations import registry
 from app.integrations.storage.base import ObjectTooLarge
-from app.models import SupportAttachment, SupportMessage, SupportTicket, Workspace
+from app.models import SupportAttachment, SupportMessage, SupportTicket, SystemSetting, Workspace
 from app.models.base import new_id, utcnow
 from app.services import paging, uploads
 from app.services import support as svc
@@ -378,6 +378,31 @@ async def admin_patch(tid: str, body: PatchIn, p: Principal = Depends(require(MA
     audit(db, p.user.email, "support.update", target_type="support_ticket", target_id=t.id, detail=body.model_dump(exclude_none=True))
     await db.commit()
     return await _thread(db, t, staff=True)
+
+
+class NotifyIn(BaseModel):
+    emails: list[str] = Field(max_length=20)
+
+
+@router.get("/v1/admin/support/notify")
+async def notify_get(p: Principal = Depends(require(MANAGE)), db: AsyncSession = Depends(get_session)) -> dict:
+    return {"emails": await svc.notify_emails(db), "owners": sorted(svc.rbac.owner_emails())}
+
+
+@router.put("/v1/admin/support/notify")
+async def notify_put(body: NotifyIn, p: Principal = Depends(require(MANAGE)), db: AsyncSession = Depends(get_session)) -> dict:
+    emails = list(dict.fromkeys(e.strip().lower() for e in body.emails if e.strip()))
+    for e in emails:
+        if "@" not in e or " " in e or len(e) > 320:
+            raise HTTPException(422, f"“{e}” is not an email address.")
+    row = await db.get(SystemSetting, svc.NOTIFY_KEY)
+    if row is None:
+        db.add(SystemSetting(key=svc.NOTIFY_KEY, value={"emails": emails}, updated_by=p.user.email))
+    else:
+        row.value, row.updated_by, row.updated_at = {"emails": emails}, p.user.email, utcnow()
+    audit(db, p.user.email, "support.notify", target_type="setting", target_id=svc.NOTIFY_KEY, detail={"emails": emails})
+    await db.commit()
+    return {"emails": emails, "owners": sorted(svc.rbac.owner_emails())}
 
 
 @router.get("/v1/admin/support/agents")

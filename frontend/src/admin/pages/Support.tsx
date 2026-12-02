@@ -57,6 +57,23 @@ function Detail({ id, onChanged }: { id: string; onChanged: () => void }) {
   );
 }
 
+function NotifyBox() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["support-notify"], queryFn: () => call<{ emails: string[]; owners: string[] }>("/v1/admin/support/notify") });
+  const [text, setText] = useState<string | null>(null);
+  const save = useMutation({ mutationFn: (emails: string[]) => call("/v1/admin/support/notify", "PUT", { emails }), onSuccess: () => { setText(null); void qc.invalidateQueries({ queryKey: ["support-notify"] }); } });
+  const value = text ?? (q.data?.emails ?? []).join("\n");
+  return (
+    <details className="rounded-xl border border-line bg-white p-4 text-sm">
+      <summary className="cursor-pointer font-semibold">Who is emailed about new requests</summary>
+      <p className="mt-2 text-muted">These addresses get an email for every new request and customer reply, on top of the owners ({(q.data?.owners ?? []).join(", ") || "…"}) and whoever the request is assigned to.</p>
+      <label className="mt-3 block font-semibold">Email addresses, one per line<textarea className={`${field} mt-1 block w-full`} rows={4} value={value} onChange={(e) => setText(e.target.value)} /></label>
+      <div className="mt-2 flex items-center gap-3"><Button disabled={save.isPending || text === null} onClick={() => save.mutate(value.split(/[\s,;]+/).filter(Boolean))}>{save.isPending ? "Saving…" : "Save"}</Button>{save.isSuccess && text === null && <span role="status" className="text-sm">Saved.</span>}</div>
+      <ErrorBox error={save.error} />
+    </details>
+  );
+}
+
 export function SupportInbox() {
   const [params, setParams] = useSearchParams();
   const qc = useQueryClient();
@@ -73,6 +90,7 @@ export function SupportInbox() {
   return (
     <div className="space-y-5">
       <div><h1 className="text-3xl font-bold">Support</h1><p className="mt-2 text-sm text-muted">Requests from customers and website visitors. Reply here and they’re emailed and shown in the customer’s support inbox.</p></div>
+      <NotifyBox />
       {s && <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[["Need a reply", s.open], ["Unassigned", s.unassigned], ["Assigned to me", s.mine], ["Waiting on customers", s.pending]].map(([k, v]) => <div key={k} className="rounded-xl border border-line bg-white p-4 shadow-sm"><dt className="text-xs font-semibold uppercase tracking-wide text-muted">{k}</dt><dd className="mt-1 text-3xl font-bold tabular-nums">{v}</dd></div>)}</dl>}
       <div className="grid items-start gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
         <aside className={`rounded-xl border border-line bg-white p-4 ${open ? "max-xl:hidden" : ""} xl:sticky xl:top-4`}>
