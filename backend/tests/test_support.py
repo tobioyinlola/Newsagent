@@ -117,3 +117,15 @@ async def test_assigning_and_the_support_roles(client, workspace, maker):
     async with maker() as s:
         row = (await s.execute(select(SupportTicket))).scalars().first()
         assert row is not None
+
+
+async def test_the_company_addresses_are_told_about_every_new_request_and_the_list_can_be_changed(client, workspace):
+    await client.post("/v1/support/tickets", headers=OWNER, json={"subject": "First", "message": "Hello there."})
+    for who in ("kro@coverfounder.com", "oa@coverfounder.com", "justus@coverfounder.com", "ops@example.com"):
+        assert mails(who, "New support request"), who
+    got = await client.put("/v1/admin/support/notify", headers=OPS, json={"emails": ["Only@coverfounder.com", "only@coverfounder.com"]})
+    assert got.status_code == 200 and got.json()["emails"] == ["only@coverfounder.com"]
+    assert (await client.put("/v1/admin/support/notify", headers=OPS, json={"emails": ["nope"]})).status_code == 422
+    await client.post("/v1/support/tickets", headers=OWNER, json={"subject": "Second", "message": "Hello again."})
+    assert mails("only@coverfounder.com", "Second") and not mails("kro@coverfounder.com", "Second")
+    assert (await client.put("/v1/admin/support/notify", headers=OPS, json={"emails": []})).json()["emails"] == []

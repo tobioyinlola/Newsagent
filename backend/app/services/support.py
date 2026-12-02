@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.integrations import registry
-from app.models import StaffMember, SupportAttachment, SupportMessage, SupportTicket
+from app.models import StaffMember, SupportAttachment, SupportMessage, SupportTicket, SystemSetting
 from app.models.base import utcnow
 from app.services import email_templates as templates
 from app.services import rbac
@@ -87,6 +87,18 @@ async def staff_emails(db: AsyncSession) -> list[str]:
     return sorted(out)
 
 
+NOTIFY_KEY = "support_notify"
+# Told about every new support request and customer reply, whoever it is assigned to, until the team saves its own list in the back office.
+DEFAULT_NOTIFY = ("kro@coverfounder.com", "oa@coverfounder.com", "justus@coverfounder.com")
+
+
+async def notify_emails(db: AsyncSession) -> list[str]:
+    row = await db.get(SystemSetting, NOTIFY_KEY)
+    if row is None or "emails" not in (row.value or {}):
+        return list(DEFAULT_NOTIFY)
+    return [e for e in row.value["emails"] if isinstance(e, str)]
+
+
 async def _mail(to: str, subject: str, text: str, html: str) -> None:
     try:
         await registry.get_email().send(to, subject, text, html)
@@ -105,7 +117,7 @@ async def email_received(t: SupportTicket) -> None:
 
 
 async def email_team(db: AsyncSession, t: SupportTicket, headline: str, preview: str) -> None:
-    to = [t.assignee] if t.assignee else await staff_emails(db)
+    to = list(dict.fromkeys([*([t.assignee] if t.assignee else await staff_emails(db)), *await notify_emails(db)]))
     link = f"{_base()}/admin/support?open={t.id}"
     html, text = templates.render(
         headline, f"{t.requester_name or t.requester_email} ({t.requester_email})\n\n{t.subject}\n\n{preview[:600]}",
