@@ -6,6 +6,7 @@ import logging
 import secrets
 from datetime import UTC, datetime
 from html import escape
+from typing import Any
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
@@ -234,7 +235,7 @@ async def sync_all(db: AsyncSession) -> None:
 
 async def counts(db: AsyncSession) -> dict:
     rows = (await db.execute(select(NewsletterSubscriber.status, func.count()).group_by(NewsletterSubscriber.status))).all()
-    out = {"subscribed": 0, "pending": 0, "unsubscribed": 0}
+    out: dict[str, Any] = {"subscribed": 0, "pending": 0, "unsubscribed": 0}
     out.update({k: v for k, v in rows})
     srcs = (
         await db.execute(

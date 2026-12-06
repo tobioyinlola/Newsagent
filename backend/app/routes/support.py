@@ -5,7 +5,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import Principal, current_principal, require
@@ -302,7 +302,7 @@ async def admin_list(
     if q.strip():
         like = f"%{q.strip().lower()}%"
         digits = q.strip().upper().replace("CF-", "")
-        cond = [SupportTicket.subject.ilike(like), SupportTicket.requester_email.like(like), SupportTicket.requester_name.ilike(like)]
+        cond: list[ColumnElement[bool]] = [SupportTicket.subject.ilike(like), SupportTicket.requester_email.like(like), SupportTicket.requester_name.ilike(like)]
         if digits.isdigit():
             cond.append(SupportTicket.number == int(digits))
         base = base.where(or_(*cond))
