@@ -46,12 +46,14 @@ const setProperty = (property: string, content: string) =>
 
 /** Sets the title, description, canonical address and indexing rule for the page being shown. Story pages keep the title they set themselves. */
 export function RouteSeo() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   useEffect(() => {
     const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
     const page = PUBLIC_PAGES[path];
     const story = /^\/(latest-stories|case-studies)\/[^/]+$/.test(path);
-    setMeta("robots", page || story ? "index, follow" : "noindex, nofollow");
+    // Old WordPress-style search addresses (/?s=...) are not pages: keep them out even though they open the home page.
+    const oldSearch = new URLSearchParams(search).has("s");
+    setMeta("robots", (page || story) && !oldSearch ? "index, follow" : "noindex, nofollow");
     if (!page && !story) return;
     const canonical = meta('link[rel="canonical"]', () => { const l = document.createElement("link"); l.setAttribute("rel", "canonical"); return l; });
     canonical.setAttribute("href", `${SITE}${path === "/" ? "/" : path}`);
@@ -62,6 +64,6 @@ export function RouteSeo() {
       setProperty("og:description", page.description);
       setProperty("og:url", `${SITE}${path}`);
     }
-  }, [pathname]);
+  }, [pathname, search]);
   return null;
 }
