@@ -2335,6 +2335,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/prospects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Prospects */
+        get: operations["list_prospects_v1_admin_prospects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/prospects/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Prospects */
+        get: operations["export_prospects_v1_admin_prospects_export_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/prospects/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Prospects
+         * @description Body: the CSV itself (text/csv). Columns used: startup, website, domain, accelerator, batch, region, country, status, email, contact_name,
+         *     contact_title, contact_kind, email_source_page, mail_server_ok, directory_page, one_liner, sector.
+         */
+        post: operations["import_prospects_v1_admin_prospects_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/prospects/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary_v1_admin_prospects_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/prospects/{pid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Prospect */
+        patch: operations["patch_prospect_v1_admin_prospects__pid__patch"];
+        trace?: never;
+    };
     "/v1/admin/queue": {
         parameters: {
             query?: never;
@@ -7591,22 +7680,6 @@ export interface components {
             /** Usd Price */
             usd_price?: number | string | null;
         };
-        /** PatchIn */
-        PatchIn: {
-            /**
-             * Assign To Me
-             * @default false
-             */
-            assign_to_me: boolean;
-            /** Assignee */
-            assignee?: string | null;
-            /** Category */
-            category?: string | null;
-            /** Priority */
-            priority?: ("normal" | "high") | null;
-            /** Status */
-            status?: ("open" | "pending" | "solved") | null;
-        };
         /** PayingCompany */
         PayingCompany: {
             /** Company */
@@ -9453,10 +9526,45 @@ export interface components {
             /** Status */
             status?: ("awaiting_reply" | "replied" | "agreed" | "closed" | "do_not_contact") | null;
         };
+        /** PatchIn */
+        app__routes__prospects__PatchIn: {
+            /** City */
+            city?: string | null;
+            /** Contact Name */
+            contact_name?: string | null;
+            /** Contact Title */
+            contact_title?: string | null;
+            /** Country */
+            country?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Email Source */
+            email_source?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Status */
+            status?: ("ready" | "needs_contact" | "excluded" | "contacted" | "replied" | "signed_up" | "do_not_contact") | null;
+        };
         /** ConfirmIn */
         app__routes__support__ConfirmIn: {
             /** Id */
             id: string;
+        };
+        /** PatchIn */
+        app__routes__support__PatchIn: {
+            /**
+             * Assign To Me
+             * @default false
+             */
+            assign_to_me: boolean;
+            /** Assignee */
+            assignee?: string | null;
+            /** Category */
+            category?: string | null;
+            /** Priority */
+            priority?: ("normal" | "high") | null;
+            /** Status */
+            status?: ("open" | "pending" | "solved") | null;
         };
         /** ReplyIn */
         app__routes__support__ReplyIn: {
@@ -15272,6 +15380,193 @@ export interface operations {
             };
         };
     };
+    list_prospects_v1_admin_prospects_get: {
+        parameters: {
+            query?: {
+                status?: string;
+                region?: string;
+                source?: string;
+                kind?: string;
+                q?: string;
+                has_email?: boolean | null;
+                /** @description How many to return. */
+                limit?: number;
+                /** @description How many to skip. */
+                offset?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_prospects_v1_admin_prospects_export_csv_get: {
+        parameters: {
+            query?: {
+                status?: string;
+                region?: string;
+                source?: string;
+                kind?: string;
+                q?: string;
+                has_email?: boolean | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_prospects_v1_admin_prospects_import_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_v1_admin_prospects_summary_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_prospect_v1_admin_prospects__pid__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__routes__prospects__PatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     queue_v1_admin_queue_get: {
         parameters: {
             query?: never;
@@ -15876,7 +16171,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PatchIn"];
+                "application/json": components["schemas"]["app__routes__support__PatchIn"];
             };
         };
         responses: {
