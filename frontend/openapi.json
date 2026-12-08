@@ -6832,6 +6832,13 @@
             "title": "Country",
             "type": "string"
           },
+          "days": {
+            "default": 30,
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          },
           "list_name": {
             "default": "",
             "maxLength": 200,
@@ -6849,7 +6856,8 @@
             "enum": [
               "sites",
               "directory",
-              "search"
+              "search",
+              "coverage"
             ],
             "title": "Mode",
             "type": "string"

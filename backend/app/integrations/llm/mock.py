@@ -82,6 +82,9 @@ class MockScriptLLM(ScriptLLM):
     async def extract_contacts(self, site: str, pages: list[dict]) -> dict:
         return {"outlet": "", "country": "", "city": "", "people": []}
 
+    async def extract_companies(self, platform: str, title: str, text: str, links: list[dict]) -> dict:
+        return {"companies": []}
+
     async def parse_brief(self, brief_text: str, website_url: str | None) -> dict:
         sentences = [x.strip() for x in re.split(r"(?<=[.!?])\s+|\n+", brief_text.strip()) if x.strip()]
         first = (sentences[0] if sentences else brief_text).rstrip(".!?")[:200]

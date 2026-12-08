@@ -25,6 +25,7 @@ def rcard(r: ResearchRun, pending: int = 0, found: int = 0) -> dict:
     return {
         "id": r.id, "name": r.name, "mode": r.mode, "seeds": r.seeds, "country": r.country, "max_sites": r.max_sites, "list_name": r.list_name,
         "status": r.status, "error": r.error, "sites_total": r.sites_total, "sites_done": r.sites_done, "sites_blocked": r.sites_blocked,
+        "articles_read": r.articles_read, "companies_found": r.companies_found, "days": (r.options or {}).get("days", 30),
         "created_by": r.created_by, "created_at": r.created_at, "finished_at": r.finished_at, "pending": pending, "found": found,
     }  # fmt: skip
 
@@ -33,7 +34,8 @@ def fcard(f: ResearchFinding) -> dict:
     return {
         "id": f.id, "domain": f.domain, "outlet": f.outlet, "website": f.website, "country": f.country, "city": f.city, "email": f.email,
         "email_kind": f.email_kind, "contact_name": f.contact_name, "contact_title": f.contact_title, "email_source": f.email_source,
-        "name_source": f.name_source, "evidence": f.evidence, "note": f.note, "status": f.status,
+        "name_source": f.name_source, "evidence": f.evidence, "note": f.note, "status": f.status, "article_url": f.article_url,
+        "article_title": f.article_title, "one_liner": f.one_liner, "announced": f.announced,
     }  # fmt: skip
 
 
@@ -44,16 +46,17 @@ async def _counts(db: AsyncSession, rid: str) -> tuple[int, int]:
 
 @router.get("/readiness")
 async def readiness(p: Principal = Depends(require(VIEW))) -> dict:
-    return {"search_available": bool(get_settings().research_search_api_key), "user_agent": svc.UA, "max_sites": 100, "pages_per_site": svc.PAGES_PER_SITE}
+    return {"search_available": bool(get_settings().research_search_api_key), "user_agent": svc.UA, "max_sites": 100, "pages_per_site": svc.PAGES_PER_SITE, "articles_per_platform": svc.ARTICLES_PER_PLATFORM}
 
 
 class RunIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
-    mode: Literal["sites", "directory", "search"]
+    mode: Literal["sites", "directory", "search", "coverage"]
     seeds: list[str] = Field(min_length=1, max_length=500)  # websites, one directory page, or the search words
     country: str = Field(default="", max_length=100)
     max_sites: int = Field(default=25, ge=1, le=100)
     list_name: str = Field(default="", max_length=200)
+    days: int = Field(default=30, ge=1, le=365)  # coverage: how far back to read a platform's articles
 
 
 @router.post("/runs", dependencies=[Depends(limit("research-run", 10, 60))])
@@ -62,10 +65,12 @@ async def create_run(body: RunIn, p: Principal = Depends(require(MANAGE)), db: A
         raise HTTPException(422, "Give the address of a page that lists outlets, for example https://example.com/top-news-blogs.")
     if body.mode == "search" and not get_settings().research_search_api_key:
         raise HTTPException(409, "Search is not set up. Add a Brave Search API key (RESEARCH_SEARCH_API_KEY) on the server, or start from websites or a directory page.")
+    if body.mode == "coverage" and not any(svc.normalise_page(x) for x in body.seeds):
+        raise HTTPException(422, "Give the address of a tech platform, or of its startups or news section, for example https://techcabal.com.")
     if body.mode == "sites" and not svc.sites_from(body.seeds, 1):
         raise HTTPException(422, "None of those look like an outlet's website.")
     try:
-        run = await svc.create_run(db, p.user.email, name=body.name, mode=body.mode, seeds=body.seeds if body.mode != "directory" else [body.seeds[0].strip()], country=body.country, max_sites=body.max_sites, list_name=body.list_name)
+        run = await svc.create_run(db, p.user.email, name=body.name, mode=body.mode, seeds=body.seeds if body.mode != "directory" else [body.seeds[0].strip()], country=body.country, max_sites=body.max_sites, list_name=body.list_name, days=body.days)
     except ValueError as e:
         raise HTTPException(409, str(e)) from e
     audit(db, p.user.email, "research.started", target_type="research_run", target_id=run.id, detail={"mode": body.mode})

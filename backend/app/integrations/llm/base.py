@@ -125,6 +125,10 @@ class ScriptLLM(ABC):
         """Read an outlet's own public pages (untrusted text) and name the people they present: {"outlet","country","city","people":[{name,title,email,url}]}."""
         raise NotImplementedError("Research is not configured for this provider")
 
+    async def extract_companies(self, platform: str, title: str, text: str, links: list[dict]) -> dict:
+        """Read one article from a tech platform (untrusted text) and name the companies it is about: {"companies":[{name,what,event,website}]}."""
+        raise NotImplementedError("Research is not configured for this provider")
+
     async def write_news(self, source_text: str, source_name: str, feedback: str = "") -> NewsDraft:
         """`feedback`: why the last attempt was rejected (word counts, say), so the next one can fix exactly that."""
         raise NotImplementedError("News rewriting is not configured for this provider")

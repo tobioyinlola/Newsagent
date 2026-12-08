@@ -24,6 +24,10 @@ class ResearchRun(Base, TimestampMixin):
     sites_total: Mapped[int] = mapped_column(Integer, default=0)
     sites_done: Mapped[int] = mapped_column(Integer, default=0)
     sites_blocked: Mapped[int] = mapped_column(Integer, default=0)  # could not be read (robots.txt, errors, not a public site)
+    options: Mapped[dict] = mapped_column(JSON, default=dict)  # {days}: how far back to read a platform's articles
+    articles_read: Mapped[int] = mapped_column(Integer, default=0)  # coverage research: platform articles read
+    companies_found: Mapped[int] = mapped_column(Integer, default=0)  # coverage research: companies those articles announced or featured
+    seen: Mapped[list] = mapped_column(JSON, default=list)  # companies and articles already taken, so nothing is read twice
     error: Mapped[str] = mapped_column(String(300), default="")
     leased_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # one worker reads a run at a time
     created_by: Mapped[str] = mapped_column(String(320), default="")
@@ -50,6 +54,10 @@ class ResearchFinding(Base):
     email_source: Mapped[str] = mapped_column(String(600), default="")  # the page the email was published on
     name_source: Mapped[str] = mapped_column(String(600), default="")  # the page the person was named on
     evidence: Mapped[str] = mapped_column(Text, default="")  # the words on the page around it, so a reviewer can see it was really there
+    article_url: Mapped[str] = mapped_column(String(600), default="")  # coverage research: the platform article that announced or featured the company
+    article_title: Mapped[str] = mapped_column(String(400), default="")
+    one_liner: Mapped[str] = mapped_column(Text, default="")  # what the article says the company does
+    announced: Mapped[str] = mapped_column(String(300), default="")  # what the article says happened (a launch, a funding round...)
     note: Mapped[str] = mapped_column(String(200), default="")  # e.g. "already in your list", "personal address", "no published contact found"
     status: Mapped[str] = mapped_column(String(10), default="pending", index=True)  # pending | approved | rejected
     prospect_id: Mapped[str | None] = mapped_column(String(32), nullable=True)

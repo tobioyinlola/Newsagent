@@ -8826,6 +8826,11 @@ export interface components {
              */
             country: string;
             /**
+             * Days
+             * @default 30
+             */
+            days: number;
+            /**
              * List Name
              * @default
              */
@@ -8839,7 +8844,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "sites" | "directory" | "search";
+            mode: "sites" | "directory" | "search" | "coverage";
             /** Name */
             name: string;
             /** Seeds */

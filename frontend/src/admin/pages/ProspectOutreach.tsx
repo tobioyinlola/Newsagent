@@ -311,30 +311,32 @@ export function ProspectOutreachAdmin() {
 }
 
 // ---------------------------------------------------------------- research
-type Run = { id: string; name: string; mode: "sites" | "directory" | "search"; seeds: string[]; country: string; max_sites: number; list_name: string; status: string; error: string; sites_total: number; sites_done: number; sites_blocked: number; created_by: string; pending: number; found: number };
-type Finding = { id: string; domain: string; outlet: string; website: string; country: string; city: string; email: string | null; email_kind: string; contact_name: string; contact_title: string; email_source: string; name_source: string; evidence: string; note: string; status: string };
+type Run = { id: string; name: string; mode: "sites" | "directory" | "search" | "coverage"; seeds: string[]; country: string; max_sites: number; list_name: string; status: string; error: string; sites_total: number; sites_done: number; sites_blocked: number; articles_read: number; companies_found: number; days: number; created_by: string; pending: number; found: number };
+type Finding = { id: string; domain: string; outlet: string; website: string; country: string; city: string; email: string | null; email_kind: string; contact_name: string; contact_title: string; email_source: string; name_source: string; evidence: string; note: string; status: string; article_url: string; article_title: string; one_liner: string; announced: string };
 const RESEARCH = `${BASE}/research`;
 const RUN_TONE: Record<string, string> = { queued: "bg-brand-peach", running: "bg-lime-tint", done: "bg-brand-green", failed: "bg-red-tint", cancelled: "border border-line bg-paper text-muted" };
-const MODES: [Run["mode"], string, string][] = [["sites", "Websites I give", "A list of outlet or blog websites, one per line."], ["directory", "A page that lists outlets", "A directory, ranking or Wikipedia list: it reads the outlets that page links to."], ["search", "Search words", "It searches the web for outlets. Needs a search key on the server."]];
+const MODES: [Run["mode"], string, string][] = [["coverage", "Tech platforms", "Give a news site or its startups section. It reads the articles it published recently, picks the companies they announce, then researches each one for a contact."], ["sites", "Websites I give", "A list of outlet or blog websites, one per line."], ["directory", "A page that lists outlets", "A directory, ranking or Wikipedia list: it reads the outlets that page links to."], ["search", "Search words", "It searches the web for outlets. Needs a search key on the server."]];
 
 function NewResearch({ searchOk, onDone }: { searchOk: boolean; onDone: () => void }) {
   const qc = useQueryClient();
-  const [f, setF] = useState({ name: "", mode: "sites" as Run["mode"], text: "", country: "", max_sites: 25, list_name: "" });
+  const [f, setF] = useState({ name: "", mode: "coverage" as Run["mode"], text: "", country: "", max_sites: 25, list_name: "", days: 30 });
   const create = useMutation({
-    mutationFn: () => call<Run>(`${RESEARCH}/runs`, "POST", { name: f.name, mode: f.mode, seeds: f.mode === "sites" ? f.text.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean) : [f.text.trim()], country: f.country, max_sites: f.max_sites, list_name: f.list_name }),
+    mutationFn: () => call<Run>(`${RESEARCH}/runs`, "POST", { name: f.name, mode: f.mode, seeds: f.mode === "sites" || f.mode === "coverage" ? f.text.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean) : [f.text.trim()], country: f.country, max_sites: f.max_sites, list_name: f.list_name, days: f.days }),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ["po-research"] }); onDone(); },
   });
   return (
     <form className="grid gap-3 rounded-xl border-2 border-ink bg-white p-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
       <label className="text-xs font-semibold sm:col-span-2">Name this research<input required maxLength={120} placeholder="For example: Nigerian tech blogs" className={`${field} mt-1 block w-full`} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
       <fieldset className="sm:col-span-2"><legend className="text-xs font-semibold">Where should it look?</legend>
-        <div className="mt-1 grid gap-2 sm:grid-cols-3">{MODES.map(([k, label, hint]) => <label key={k} className={`cursor-pointer rounded-lg border p-3 text-sm ${f.mode === k ? "border-ink bg-brand-green" : "border-line hover:border-ink"} ${k === "search" && !searchOk ? "opacity-60" : ""}`}><input type="radio" name="research-mode" className="mr-2" checked={f.mode === k} onChange={() => setF({ ...f, mode: k, text: "" })} /><b>{label}</b><span className="mt-1 block text-xs text-muted">{hint}{k === "search" && !searchOk ? " Not set up yet." : ""}</span></label>)}</div>
+        <div className="mt-1 grid gap-2 sm:grid-cols-2">{MODES.map(([k, label, hint]) => <label key={k} className={`cursor-pointer rounded-lg border p-3 text-sm ${f.mode === k ? "border-ink bg-brand-green" : "border-line hover:border-ink"} ${k === "search" && !searchOk ? "opacity-60" : ""}`}><input type="radio" name="research-mode" className="mr-2" checked={f.mode === k} onChange={() => setF({ ...f, mode: k, text: "" })} /><b>{label}</b><span className="mt-1 block text-xs text-muted">{hint}{k === "search" && !searchOk ? " Not set up yet." : ""}</span></label>)}</div>
       </fieldset>
       {f.mode === "sites" && <label className="text-xs font-semibold sm:col-span-2">Websites (one per line)<textarea required rows={5} className={`${field} mt-1 block w-full font-mono`} placeholder={"techcabal.com\nexample-blog.com"} value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} /></label>}
+      {f.mode === "coverage" && <label className="text-xs font-semibold sm:col-span-2">Platform addresses (one per line)<textarea required rows={3} className={`${field} mt-1 block w-full font-mono`} placeholder={"https://techcabal.com\nhttps://techpoint.africa/startups"} value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} /></label>}
+      {f.mode === "coverage" && <label className="text-xs font-semibold">Articles from the last (days)<input type="number" min={1} max={365} className={`${field} mt-1 block w-full`} value={f.days} onChange={(e) => setF({ ...f, days: Number(e.target.value) })} /></label>}
       {f.mode === "directory" && <label className="text-xs font-semibold sm:col-span-2">Address of the page<input required type="url" className={`${field} mt-1 block w-full`} placeholder="https://…" value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} /></label>}
       {f.mode === "search" && <label className="text-xs font-semibold sm:col-span-2">Search words<input required className={`${field} mt-1 block w-full`} placeholder="technology news blogs in Kenya" value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} /></label>}
       <label className="text-xs font-semibold">Country (optional)<input maxLength={100} className={`${field} mt-1 block w-full`} value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} /></label>
-      <label className="text-xs font-semibold">Most websites to read<input type="number" min={1} max={100} className={`${field} mt-1 block w-full`} value={f.max_sites} onChange={(e) => setF({ ...f, max_sites: Number(e.target.value) })} /></label>
+      <label className="text-xs font-semibold">{f.mode === "coverage" ? "Most companies to research" : "Most websites to read"}<input type="number" min={1} max={100} className={`${field} mt-1 block w-full`} value={f.max_sites} onChange={(e) => setF({ ...f, max_sites: Number(e.target.value) })} /></label>
       <label className="text-xs font-semibold sm:col-span-2">List the approved contacts go into<input maxLength={200} placeholder={f.name || "Same as the name"} className={`${field} mt-1 block w-full`} value={f.list_name} onChange={(e) => setF({ ...f, list_name: e.target.value })} /></label>
       <p className="text-sm text-muted sm:col-span-2">It reads each site’s public contact, about, team and advertising pages like a polite visitor: it obeys robots.txt, reads only a few pages per site, and never guesses an email. Nothing it finds can be emailed until you approve it.</p>
       <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={create.isPending}>{create.isPending ? "Starting…" : "Start research"}</Button><Button type="button" variant="secondary" onClick={onDone}>Cancel</Button></div>
@@ -355,6 +357,7 @@ function FindingRow({ f, checked, onCheck }: { f: Finding; checked: boolean; onC
             <span className={`${chip} ${f.status === "approved" ? "bg-brand-green" : f.status === "rejected" ? "border border-line bg-paper text-muted" : "bg-lime-tint"}`}>{f.status === "pending" ? "Needs review" : f.status[0].toUpperCase() + f.status.slice(1)}</span>
           </div>
           <p className="mt-1">{f.contact_name ? <b>{f.contact_name}</b> : <span className="text-muted">No person named</span>}{f.contact_title ? `, ${f.contact_title}` : ""}{f.email ? <> · <span className={`${chip} bg-paper`}>{f.email}</span></> : <span className="text-muted"> · no email published</span>}</p>
+          {f.article_url && <p className="mt-1 text-xs">Announced: <a className="break-all font-semibold underline" href={f.article_url} target="_blank" rel="noreferrer">{f.article_title || f.article_url}</a>{f.announced ? ` — ${f.announced}` : ""}{f.one_liner ? `. ${f.one_liner}` : ""}</p>}
           {f.note && <p className="mt-1 font-semibold text-muted">{f.note}</p>}
           <p className="mt-1 text-xs text-muted">{f.email_source && <>Email found on <a className="break-all underline" href={f.email_source} target="_blank" rel="noreferrer">{f.email_source}</a>. </>}{f.name_source && f.name_source !== f.email_source && <>Named on <a className="break-all underline" href={f.name_source} target="_blank" rel="noreferrer">{f.name_source}</a>.</>}</p>
           {f.evidence && <p className="mt-1 rounded bg-paper p-2 text-xs text-muted">“…{f.evidence}…”</p>}
@@ -409,14 +412,14 @@ function RunRow({ run, canEdit }: { run: Run; canEdit: boolean }) {
     <li className="rounded-xl border border-line bg-white">
       <div className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="min-w-0"><strong>{run.name}</strong> <span className={`${chip} ${RUN_TONE[run.status] ?? ""}`}>{run.status[0].toUpperCase() + run.status.slice(1)}</span>
-          <p className="text-sm text-muted">{MODES.find((m) => m[0] === run.mode)?.[1]} · {run.mode === "sites" ? `${run.seeds.length} ${run.seeds.length === 1 ? "website" : "websites"}` : run.seeds[0]} · into “{run.list_name}”</p></div>
+          <p className="text-sm text-muted">{MODES.find((m) => m[0] === run.mode)?.[1]} · {run.mode === "sites" || run.mode === "coverage" ? `${run.seeds.length} ${run.seeds.length === 1 ? (run.mode === "sites" ? "website" : "platform") : (run.mode === "sites" ? "websites" : "platforms")}` : run.seeds[0]} · into “{run.list_name}”</p></div>
         <div className="flex flex-wrap gap-2">
           <Button variant={run.pending ? "primary" : "secondary"} onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Hide" : run.pending ? `Review ${run.pending}` : "Open"}</Button>
           {canEdit && active && <Button variant="danger" disabled={cancel.isPending} onClick={() => cancel.mutate()}>Cancel</Button>}
         </div>
       </div>
       <div className="px-4 pb-4 text-sm">
-        {run.status !== "queued" && <div><div className="h-2 overflow-hidden rounded-full bg-paper" role="progressbar" aria-label="Websites read" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-brand-green" style={{ width: `${pct}%` }} /></div><p className="mt-1 text-muted">{run.sites_done} of {run.sites_total} websites read{run.sites_blocked ? ` · ${run.sites_blocked} could not be read` : ""} · {run.found} findings, {run.pending} waiting for review</p></div>}
+        {run.status !== "queued" && <div><div className="h-2 overflow-hidden rounded-full bg-paper" role="progressbar" aria-label="Websites read" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-brand-green" style={{ width: `${pct}%` }} /></div><p className="mt-1 text-muted">{run.mode === "coverage" ? `${run.articles_read} articles read · ${run.companies_found} companies found · ` : ""}{run.sites_done} of {run.sites_total} pages read{run.sites_blocked ? ` · ${run.sites_blocked} could not be read` : ""} · {run.found} findings, {run.pending} waiting for review</p></div>}
         {run.status === "queued" && <p className="text-muted">Waiting to start. It begins within a minute.</p>}
         {run.error && <p className="mt-1 font-semibold text-brand-red">{run.error}</p>}
       </div>
