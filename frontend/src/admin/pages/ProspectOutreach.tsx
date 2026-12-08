@@ -1,0 +1,269 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { Pager } from "../../components/Pager";
+import { adminCall } from "../../lib/support";
+import { usePaged } from "../../lib/usePaged";
+import { Button, ErrorBox, Notice } from "../components/ui";
+import { getToken } from "../lib/auth";
+import { useCan } from "../lib/can";
+
+const call = adminCall(getToken);
+const BASE = "/v1/admin/prospect-outreach";
+const field = "min-h-10 rounded-lg border border-line bg-white px-3 py-1.5 text-sm focus:border-ink";
+const chip = "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold";
+
+type Readiness = { mailbox: string; mailbox_ready: boolean; outreach_on: boolean; postal_address_set: boolean; paused: boolean; daily_limit: number; sent_today: number; blocker: string; sender_name: string; sender_title: string; tags: { key: string; label: string; example: string }[] };
+type Template = { id: string; name: string; subject: string; body: string };
+type Campaign = { id: string; name: string; status: string; paused_reason: string; template_id: string | null; subject: string; body: string; source: string; region: string; daily_cap: number; gap_minutes: number; waiting: number; sent: number; replied: number; stopped: number; failed: number; sent_today: number };
+type Send = { id: string; email: string; company: string; contact_name: string; status: string; subject: string; body: string; error: string; reply: string; sent_at: string };
+type ListRow = { name: string; contacts: number; ready: number };
+type AddResult = { rows: number; added: number; already_had: number; invalid: number; blocked: number; unusable: number; problems: string[] };
+
+const useReadiness = () => useQuery({ queryKey: ["po-ready"], queryFn: () => call<Readiness>(`${BASE}/readiness`) });
+const useLists = () => useQuery({ queryKey: ["po-lists"], queryFn: () => call<{ items: ListRow[] }>(`${BASE}/lists`) });
+
+function AddResultNote({ r }: { r: AddResult }) {
+  return (
+    <div role="status" className="mt-3 rounded-lg bg-lime-tint p-3 text-sm">
+      <p>Read {r.rows} {r.rows === 1 ? "row" : "rows"}: <strong>{r.added} added</strong>{r.already_had ? `, ${r.already_had} already in the list` : ""}{r.invalid ? `, ${r.invalid} not valid emails` : ""}{r.unusable ? `, ${r.unusable} careers/jobs/support addresses left out` : ""}{r.blocked ? `, ${r.blocked} on the do-not-email list` : ""}.</p>
+      {r.problems.length > 0 && <ul className="mt-2 list-disc pl-5">{r.problems.map((p) => <li key={p}>{p}</li>)}</ul>}
+    </div>
+  );
+}
+
+/** Add people by typing them in or uploading a CSV. They are ready to write to straight away, even while a campaign is running. */
+export function AddContacts({ onAdded }: { onAdded: () => void }) {
+  const qc = useQueryClient();
+  const lists = useLists();
+  const blank = { name: "", email: "", company: "", title: "", city: "", country: "" };
+  const [c, setC] = useState(blank);
+  const [list, setList] = useState("");
+  const [res, setRes] = useState<AddResult | null>(null);
+  const [fileErr, setFileErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const done = (r: AddResult) => { setRes(r); void qc.invalidateQueries({ queryKey: ["po-lists"] }); onAdded(); };
+  const add = useMutation({ mutationFn: () => call<AddResult>(`${BASE}/contacts`, "POST", { list_name: list, contacts: [c] }), onSuccess: (r) => { done(r); if (r.added) setC(blank); } });
+  const upload = async (file: File) => {
+    setBusy(true); setFileErr(""); setRes(null);
+    try {
+      const r = await fetch(`${import.meta.env.VITE_API_URL ?? ""}${BASE}/contacts/upload?list_name=${encodeURIComponent(list)}`, { method: "POST", headers: { "Content-Type": "text/csv", Authorization: `Bearer ${getToken() ?? ""}` }, body: await file.text() });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(typeof body.detail === "string" ? body.detail : "The upload failed. Please try again.");
+      done(body as AddResult);
+    } catch (e) { setFileErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+  };
+  const set = (k: keyof typeof blank) => (e: { target: { value: string } }) => setC({ ...c, [k]: e.target.value });
+  return (
+    <section className="rounded-xl border border-line bg-white p-4" aria-label="Add contacts">
+      <h3 className="font-bold">Add contacts</h3>
+      <p className="mt-1 text-sm text-muted">Type a person in, or upload a CSV. Put them in a list (for example “Tech editors, Nigeria”) so a campaign can be sent to just that list. A running campaign picks up new contacts by itself.</p>
+      <label className="mt-3 block text-xs font-semibold">List name
+        <input className={`${field} mt-1 block w-full sm:w-80`} list="po-list-names" placeholder="Added by the team" value={list} onChange={(e) => setList(e.target.value)} />
+        <datalist id="po-list-names">{(lists.data?.items ?? []).map((l) => <option key={l.name} value={l.name} />)}</datalist>
+      </label>
+      <form className="mt-3 grid gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
+        <label className="text-xs font-semibold">Name<input className={`${field} mt-1 block w-full`} value={c.name} onChange={set("name")} /></label>
+        <label className="text-xs font-semibold">Email<input type="email" required className={`${field} mt-1 block w-full`} value={c.email} onChange={set("email")} /></label>
+        <label className="text-xs font-semibold">Company<input className={`${field} mt-1 block w-full`} value={c.company} onChange={set("company")} /></label>
+        <label className="text-xs font-semibold">Job title<input className={`${field} mt-1 block w-full`} value={c.title} onChange={set("title")} /></label>
+        <label className="text-xs font-semibold">City<input className={`${field} mt-1 block w-full`} value={c.city} onChange={set("city")} /></label>
+        <label className="text-xs font-semibold">Country<input className={`${field} mt-1 block w-full`} value={c.country} onChange={set("country")} /></label>
+        <div className="sm:col-span-3"><Button type="submit" disabled={add.isPending}>{add.isPending ? "Adding…" : "Add contact"}</Button></div>
+      </form>
+      <div className="mt-4 border-t border-line pt-4">
+        <p className="text-sm font-semibold">Or upload a CSV</p>
+        <p className="mt-1 text-sm text-muted">The first row is a header. Only <code>email</code> is required. These are understood: name (or first name and last name), company, title, website, city, country.</p>
+        <div className="mt-2 flex flex-wrap items-center gap-3"><input type="file" accept=".csv,text/csv" aria-label="Contacts CSV file" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />{busy && <span aria-busy="true" className="text-sm text-muted">Uploading…</span>}</div>
+      </div>
+      <ErrorBox error={add.error} />
+      {fileErr && <p role="alert" className="mt-3 rounded-lg border-2 border-brand-red bg-red-tint p-3 text-sm">{fileErr}</p>}
+      {res && <AddResultNote r={res} />}
+    </section>
+  );
+}
+
+function Readiness({ r }: { r?: Readiness }) {
+  if (!r) return null;
+  return (
+    <div className="space-y-2">
+      {r.blocker ? <Notice tone="warn">{r.blocker}</Notice> : <Notice tone="ok">Sending from <strong>{r.mailbox}</strong>. {r.sent_today} of {r.daily_limit} emails used today.{r.paused ? " Outreach is paused in the settings, so nothing goes out." : ""}</Notice>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- templates
+function Editor({ t, tags, onDone }: { t: Template | null; tags: Readiness["tags"]; onDone: () => void }) {
+  const qc = useQueryClient();
+  const [name, setName] = useState(t?.name ?? "");
+  const [subject, setSubject] = useState(t?.subject ?? "");
+  const [body, setBody] = useState(t?.body ?? "");
+  const [brief, setBrief] = useState("");
+  const [seen, setSeen] = useState<{ subject: string; body: string } | null>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const save = useMutation({ mutationFn: () => call<Template>(t ? `${BASE}/templates/${t.id}` : `${BASE}/templates`, t ? "PUT" : "POST", { name, subject, body }), onSuccess: () => { void qc.invalidateQueries({ queryKey: ["po-templates"] }); onDone(); } });
+  const write = useMutation({ mutationFn: () => call<{ subject: string; body: string }>(`${BASE}/templates/draft`, "POST", { brief }), onSuccess: (d) => { setSubject(d.subject); setBody(d.body); setSeen(null); } });
+  const preview = useMutation({ mutationFn: () => call<{ subject: string; body: string }>(`${BASE}/preview`, "POST", { subject, body }), onSuccess: setSeen });
+  const test = useMutation({ mutationFn: () => call<{ sent_to: string }>(`${BASE}/test-send`, "POST", { subject, body }) });
+  const insert = (key: string) => {
+    const el = area.current; const tag = `{{${key}}}`;
+    if (!el) { setBody(body + tag); return; }
+    const a = el.selectionStart ?? body.length; const b = el.selectionEnd ?? a;
+    setBody(body.slice(0, a) + tag + body.slice(b));
+    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(a + tag.length, a + tag.length); });
+  };
+  return (
+    <div className="space-y-4 rounded-xl border-2 border-ink bg-white p-4">
+      <div className="rounded-lg bg-paper p-3">
+        <label className="text-xs font-semibold">Let the agent write the first version
+          <textarea className={`${field} mt-1 block w-full`} rows={2} placeholder="Who it is for, what we offer, and the one thing we want them to do. For example: founders of African startups; we turn their launch news into a news video and publish it on news sites; ask for a 10 minute call." value={brief} onChange={(e) => setBrief(e.target.value)} />
+        </label>
+        <div className="mt-2"><Button type="button" variant="secondary" disabled={write.isPending || brief.trim().length < 10} onClick={() => write.mutate()}>{write.isPending ? "Writing…" : "Write it for me"}</Button></div>
+        <ErrorBox error={write.error} />
+      </div>
+      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+        <label className="block text-xs font-semibold">Template name<input required maxLength={120} className={`${field} mt-1 block w-full`} value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label className="block text-xs font-semibold">Subject<input required maxLength={250} className={`${field} mt-1 block w-full`} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
+        <div>
+          <label className="block text-xs font-semibold" htmlFor="po-body">Email</label>
+          <textarea id="po-body" ref={area} required rows={10} maxLength={8000} className={`${field} mt-1 block w-full font-mono`} value={body} onChange={(e) => setBody(e.target.value)} />
+          <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Merge fields">
+            <span className="text-xs text-muted">Insert:</span>
+            {tags.map((g) => <button key={g.key} type="button" title={`${g.label}, for example “${g.example}”`} onClick={() => insert(g.key)} className="rounded-full border border-line bg-white px-2.5 py-1 text-xs font-semibold hover:border-ink">{`{{${g.key}}}`}</button>)}
+          </div>
+          <p className="mt-1 text-xs text-muted">Add a fallback after a bar for details that may be empty, like {"{{first_name|there}}"}. The unsubscribe line and your postal address are added to every email automatically.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : t ? "Save changes" : "Save template"}</Button>
+          <Button type="button" variant="secondary" disabled={preview.isPending || !subject || !body} onClick={() => preview.mutate()}>Preview</Button>
+          <Button type="button" variant="secondary" disabled={test.isPending || !subject || !body} onClick={() => test.mutate()}>{test.isPending ? "Sending…" : "Send a test to me"}</Button>
+          <Button type="button" variant="secondary" onClick={onDone}>Cancel</Button>
+          {test.isSuccess && <span role="status" className="text-sm">Test sent to {test.data.sent_to}.</span>}
+        </div>
+        <ErrorBox error={save.error ?? preview.error ?? test.error} />
+      </form>
+      {seen && <div className="rounded-lg border border-line bg-paper p-3 text-sm" aria-label="Preview"><p className="text-xs font-semibold uppercase tracking-wide text-muted">Preview with example details</p><p className="mt-1 font-bold">{seen.subject}</p><pre className="mt-2 whitespace-pre-wrap font-sans">{seen.body}</pre></div>}
+    </div>
+  );
+}
+
+export function TemplatesTab() {
+  const qc = useQueryClient();
+  const canEdit = useCan()("marketing.manage");
+  const ready = useReadiness();
+  const list = useQuery({ queryKey: ["po-templates"], queryFn: () => call<{ items: Template[] }>(`${BASE}/templates`) });
+  const [editing, setEditing] = useState<Template | "new" | null>(null);
+  const del = useMutation({ mutationFn: (id: string) => call(`${BASE}/templates/${id}`, "DELETE"), onSuccess: () => qc.invalidateQueries({ queryKey: ["po-templates"] }) });
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><h2 className="text-xl font-bold">Outreach templates</h2><p className="mt-1 text-sm text-muted">The emails we send to prospects. Write one yourself or let the agent draft it, and use merge fields so each person gets their own name and company.</p></div>
+        {canEdit && editing === null && <Button onClick={() => setEditing("new")}>New template</Button>}
+      </div>
+      {editing !== null && <Editor key={editing === "new" ? "new" : editing.id} t={editing === "new" ? null : editing} tags={ready.data?.tags ?? []} onDone={() => setEditing(null)} />}
+      <ErrorBox error={list.error ?? del.error} />
+      <ul className="space-y-2">
+        {(list.data?.items ?? []).map((t) => (
+          <li key={t.id} className="rounded-xl border border-line bg-white p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><strong>{t.name}</strong><p className="truncate text-sm text-muted">{t.subject}</p></div>{canEdit && <div className="flex gap-2"><Button variant="secondary" onClick={() => setEditing(t)}>Edit</Button><Button variant="danger" disabled={del.isPending} onClick={() => { if (window.confirm(`Delete “${t.name}”? Campaigns already made keep their words.`)) del.mutate(t.id); }}>Delete</Button></div>}</div>
+            <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap font-sans text-sm text-muted">{t.body}</pre>
+          </li>
+        ))}
+      </ul>
+      {!list.data?.items.length && !list.isLoading && editing === null && <p className="rounded-xl border border-dashed border-line bg-white p-8 text-center text-sm text-muted">No templates yet. Create one to start.</p>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- campaigns
+const TONE: Record<string, string> = { running: "bg-lime-tint", paused: "bg-brand-peach", draft: "border border-line bg-paper text-muted", stopped: "border border-line bg-paper text-muted", sent: "bg-lime-tint", replied: "bg-lilac", stopped_by_person: "bg-red-tint", failed: "bg-red-tint" };
+const SEND_LABEL: Record<string, string> = { sent: "Sent", replied: "Replied", stopped: "Asked to stop", failed: "Failed", skipped: "Skipped" };
+
+function NewCampaign({ onDone }: { onDone: () => void }) {
+  const qc = useQueryClient();
+  const templates = useQuery({ queryKey: ["po-templates"], queryFn: () => call<{ items: Template[] }>(`${BASE}/templates`) });
+  const lists = useLists();
+  const [f, setF] = useState({ name: "", template_id: "", source: "", daily_cap: 30, gap_minutes: 5 });
+  const create = useMutation({ mutationFn: () => call<Campaign>(`${BASE}/campaigns`, "POST", { ...f, template_id: f.template_id || null }), onSuccess: () => { void qc.invalidateQueries({ queryKey: ["po-campaigns"] }); onDone(); } });
+  const picked = lists.data?.items.find((l) => l.name === f.source);
+  const ready = f.source ? picked?.ready : lists.data?.items.reduce((n, l) => n + l.ready, 0);
+  return (
+    <form className="grid gap-3 rounded-xl border-2 border-ink bg-white p-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
+      <label className="text-xs font-semibold sm:col-span-2">Campaign name<input required className={`${field} mt-1 block w-full`} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+      <label className="text-xs font-semibold">Email to send<select required className={`${field} mt-1 block w-full`} value={f.template_id} onChange={(e) => setF({ ...f, template_id: e.target.value })}><option value="">Choose a template…</option>{(templates.data?.items ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+      <label className="text-xs font-semibold">Send to<select className={`${field} mt-1 block w-full`} value={f.source} onChange={(e) => setF({ ...f, source: e.target.value })}><option value="">Every ready contact</option>{(lists.data?.items ?? []).map((l) => <option key={l.name} value={l.name}>{l.name} ({l.ready} ready)</option>)}</select></label>
+      <label className="text-xs font-semibold">At most per day<input type="number" min={1} max={500} className={`${field} mt-1 block w-full`} value={f.daily_cap} onChange={(e) => setF({ ...f, daily_cap: Number(e.target.value) })} /></label>
+      <label className="text-xs font-semibold">Minutes between emails<input type="number" min={1} max={240} className={`${field} mt-1 block w-full`} value={f.gap_minutes} onChange={(e) => setF({ ...f, gap_minutes: Number(e.target.value) })} /></label>
+      <p className="text-sm text-muted sm:col-span-2">{ready ?? "…"} contacts are ready. At this pace that is about {ready ? Math.ceil(ready / Math.max(1, f.daily_cap)) : "…"} {ready === 1 ? "day" : "days"}. New contacts added to the list later are sent too. Start slowly: a new mailbox that sends too much too fast gets blocked.</p>
+      <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={create.isPending || !f.template_id}>{create.isPending ? "Creating…" : "Create campaign"}</Button><Button type="button" variant="secondary" onClick={onDone}>Cancel</Button></div>
+      <div className="sm:col-span-2"><ErrorBox error={create.error} /></div>
+    </form>
+  );
+}
+
+function Detail({ c }: { c: Campaign }) {
+  const [status, setStatus] = useState("");
+  const paged = usePaged(["po-sends", c.id, status], (limit, offset) => call<{ items: Send[]; total: number }>(`${BASE}/campaigns/${c.id}?limit=${limit}&offset=${offset}${status ? `&status=${status}` : ""}`), { size: 20 });
+  const next = useQuery({ queryKey: ["po-next", c.id, c.waiting, c.sent], queryFn: () => call<{ items: { id: string; company: string; email: string; contact_name: string }[] }>(`${BASE}/campaigns/${c.id}/next`) });
+  return (
+    <div className="space-y-3 border-t border-line p-4 text-sm">
+      <details><summary className="cursor-pointer font-semibold">The email ({c.subject})</summary><pre className="mt-2 whitespace-pre-wrap font-sans text-muted">{c.body}</pre></details>
+      {next.data && next.data.items.length > 0 && <div><p className="text-xs font-semibold uppercase tracking-wide text-muted">Next in line</p><p className="mt-1">{next.data.items.slice(0, 5).map((p) => p.contact_name ? `${p.contact_name} (${p.company})` : p.company).join(", ")}{c.waiting > 5 ? ` and ${c.waiting - 5} more` : ""}</p></div>}
+      <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5">{[["", "All"], ["sent", "Sent"], ["replied", "Replied"], ["stopped", "Asked to stop"], ["failed", "Failed"]].map(([k, l]) => <button key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k)} className={`min-h-9 rounded-full border px-3 text-sm font-semibold ${status === k ? "border-ink bg-brand-green" : "border-line bg-white hover:border-ink"}`}>{l}</button>)}</div>
+      <ErrorBox error={paged.query.error} />
+      <ul className="space-y-2">
+        {paged.items.map((s) => (
+          <li key={s.id} className="rounded-lg border border-line p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2"><span className="min-w-0"><strong>{s.contact_name || s.company}</strong> <span className="text-muted">{s.email}</span></span><span className="flex items-center gap-2"><span className="text-xs text-muted">{new Date(s.sent_at).toLocaleString()}</span><span className={`${chip} ${TONE[s.status === "stopped" ? "stopped_by_person" : s.status] ?? ""}`}>{SEND_LABEL[s.status] ?? s.status}</span></span></div>
+            {s.error && <p className="mt-1 text-brand-red">{s.error}</p>}
+            {s.reply && <p className="mt-2 rounded bg-paper p-2"><span className="font-semibold">Their reply:</span> {s.reply}</p>}
+          </li>
+        ))}
+      </ul>
+      {!paged.items.length && !paged.query.isLoading && <p className="text-muted">Nothing sent yet.</p>}
+      <Pager total={paged.total} page={paged.page} size={paged.size} onPage={paged.setPage} noun="emails" busy={paged.query.isFetching} />
+    </div>
+  );
+}
+
+function CampaignRow({ c, canEdit }: { c: Campaign; canEdit: boolean }) {
+  const qc = useQueryClient();
+  const act = useMutation({ mutationFn: (a: string) => call<Campaign>(`${BASE}/campaigns/${c.id}/${a}`, "POST"), onSuccess: () => { void qc.invalidateQueries({ queryKey: ["po-campaigns"] }); void qc.invalidateQueries({ queryKey: ["po-ready"] }); } });
+  const stats: [string, number][] = [["Sent", c.sent], ["Waiting", c.waiting], ["Replied", c.replied], ["Asked to stop", c.stopped], ["Failed", c.failed]];
+  return (
+    <li className="rounded-xl border border-line bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <div className="min-w-0"><strong>{c.name}</strong> <span className={`${chip} ${TONE[c.status] ?? ""}`}>{c.status[0].toUpperCase() + c.status.slice(1)}</span><p className="text-sm text-muted">{c.source || "Every ready contact"} · up to {c.daily_cap} a day, {c.gap_minutes} min apart · {c.sent_today} sent today</p></div>
+        {canEdit && <div className="flex flex-wrap gap-2">
+          {(c.status === "draft" || c.status === "paused") && <Button disabled={act.isPending} onClick={() => act.mutate(c.status === "draft" ? "start" : "resume")}>{c.status === "draft" ? "Start sending" : "Resume"}</Button>}
+          {c.status === "running" && <Button variant="secondary" disabled={act.isPending} onClick={() => act.mutate("pause")}>Pause</Button>}
+          {c.failed > 0 && c.status !== "stopped" && <Button variant="secondary" disabled={act.isPending} onClick={() => act.mutate("retry-failed")}>Try failed again</Button>}
+          {c.status !== "stopped" && <Button variant="danger" disabled={act.isPending} onClick={() => { if (window.confirm("Stop this campaign for good? Nobody else will be written to.")) act.mutate("stop"); }}>Stop</Button>}
+        </div>}
+      </div>
+      {c.paused_reason && <p className="px-4 pb-3 text-sm font-semibold text-brand-red">{c.paused_reason}</p>}
+      <dl className="grid grid-cols-3 gap-2 px-4 pb-4 text-center sm:grid-cols-5">{stats.map(([k, v]) => <div key={k} className="rounded-lg bg-paper p-2"><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">{k}</dt><dd className="text-xl font-bold tabular-nums">{v}</dd></div>)}</dl>
+      <div className="px-4 pb-3"><ErrorBox error={act.error} /></div>
+      <details><summary className="cursor-pointer border-t border-line px-4 py-3 text-sm font-semibold hover:bg-paper">Who was written to</summary><Detail c={c} /></details>
+    </li>
+  );
+}
+
+export function OutreachTab() {
+  const canEdit = useCan()("marketing.manage");
+  const ready = useReadiness();
+  const [creating, setCreating] = useState(false);
+  const list = useQuery({ queryKey: ["po-campaigns"], queryFn: () => call<{ items: Campaign[] }>(`${BASE}/campaigns`), refetchInterval: 30000 });
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><h2 className="text-xl font-bold">Outreach sends</h2><p className="mt-1 text-sm text-muted">Send a template to your contacts, a few at a time, from the connected Gmail. Replies come back to the same mailbox, and anyone who replies STOP is never written to again.</p></div>
+        {canEdit && !creating && <Button onClick={() => setCreating(true)}>New campaign</Button>}
+      </div>
+      <Readiness r={ready.data} />
+      {creating && <NewCampaign onDone={() => setCreating(false)} />}
+      <ErrorBox error={list.error ?? ready.error} />
+      <ul className="space-y-3">{(list.data?.items ?? []).map((c) => <CampaignRow key={c.id} c={c} canEdit={canEdit} />)}</ul>
+      {!list.data?.items.length && !list.isLoading && !creating && <p className="rounded-xl border border-dashed border-line bg-white p-8 text-center text-sm text-muted">No campaigns yet. Add contacts under Prospects, write a template, then create a campaign.</p>}
+    </div>
+  );
+}

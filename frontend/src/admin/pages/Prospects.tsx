@@ -6,6 +6,7 @@ import { usePaged } from "../../lib/usePaged";
 import { Button, ErrorBox } from "../components/ui";
 import { getToken } from "../lib/auth";
 import { useCan } from "../lib/can";
+import { AddContacts } from "./ProspectOutreach";
 
 const call = adminCall(getToken);
 type Prospect = { id: string; company: string; one_liner: string; website: string; domain: string; region: string; country: string; city: string; source: string; batch: string; source_page: string; contact_name: string; contact_title: string; email: string | null; email_kind: string; email_source: string; status: string; excluded_reason: string; flags: string[]; sources: Record<string, unknown>; notes: string };
@@ -111,9 +112,10 @@ export function ProspectsTab() {
     <div className="space-y-5">
       <div><h2 className="text-xl font-bold">Prospects</h2><p className="mt-1 text-sm text-muted">Startups and companies we may reach out to. Every company shows where it was found, and every email shows the page it is published on. Nothing is guessed.</p></div>
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">{tiles.map(([k, v, sub]) => <div key={k} className="rounded-xl border border-line bg-white p-4 shadow-sm"><dt className="text-xs font-semibold uppercase tracking-wide text-muted">{k}</dt><dd className="mt-1 text-3xl font-bold tabular-nums">{v ?? "…"}</dd><dd className="mt-0.5 text-xs text-muted">{sub}</dd></div>)}</dl>
+      {canEdit && <AddContacts onAdded={refresh} />}
       {canEdit && (
         <section className="rounded-xl border border-line bg-white p-4" aria-label="Import prospects">
-          <h3 className="font-bold">Import a list</h3>
+          <h3 className="font-bold">Import a list of startups</h3>
           <p className="mt-1 text-sm text-muted">Upload a CSV with columns such as startup, website, domain, accelerator, region, email, email_source_page and directory_page. Importing the same file again only adds what is new; it never overwrites your edits or touches anyone already contacted. Careers, jobs and support addresses are kept but never counted as contactable.</p>
           <div className="mt-3 flex flex-wrap items-center gap-3"><input type="file" accept=".csv,text/csv" aria-label="CSV file" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) void send(f); e.target.value = ""; }} />{busy && <span aria-busy="true" className="text-sm text-muted">Importing…</span>}</div>
           {result && <p role="status" className="mt-3 rounded-lg bg-lime-tint p-3 text-sm">Read {result.rows} rows: {result.created} added, {result.updated} updated, {result.unchanged} unchanged{result.skipped ? `, ${result.skipped} skipped (no name or website)` : ""}. {result.unusable_emails} careers/jobs/support-type addresses set aside{result.duplicate_emails_dropped ? `, ${result.duplicate_emails_dropped} duplicate addresses dropped` : ""}.</p>}

@@ -65,6 +65,7 @@ from app.models.newsletter import NewsletterIssue, NewsletterSubscriber
 from app.models.outreach import OutreachMessage, OutreachOptout, OutreachThread
 from app.models.planner import PlannerEvent
 from app.models.prospect import Prospect
+from app.models.prospect_outreach import ProspectCampaign, ProspectSend, ProspectTemplate
 from app.models.referral import ReferralLink, ReferralReward
 from app.models.support import SupportAttachment, SupportMessage, SupportTicket
 from app.models.transfer_review import PaymentProof, TransferMail, TransferReview
@@ -76,6 +77,9 @@ __all__ = [
     "SupportTicket",
     "CaseStudy",
     "Prospect",
+    "ProspectCampaign",
+    "ProspectSend",
+    "ProspectTemplate",
     "CaseStudyImage",
     "NewsletterIssue",
     "NewsletterSubscriber",
