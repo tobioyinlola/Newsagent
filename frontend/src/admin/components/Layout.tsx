@@ -64,6 +64,9 @@ function LayoutInner() {
   const loc = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [open, setOpen] = useState(false);
+  const [mkShut, setMkShut] = useState(false); // the Marketing dropdown, closed with its arrow
+  const inMarketing = loc.pathname.startsWith("/marketing");
+  useEffect(() => { if (!inMarketing) setMkShut(false); }, [inMarketing]);
   useEffect(() => {
     document.documentElement.classList.add("admin-backoffice-page");
     return () => document.documentElement.classList.remove("admin-backoffice-page");
@@ -122,6 +125,7 @@ function LayoutInner() {
               {rail && <div className="mx-2 border-t-2 border-stripe" aria-hidden />}
               {g.items.map(([to, label, icon]) => (
                 <Fragment key={to}>
+                <div className="relative">
                 <NavLink
                   to={to}
                   data-tour={`nav-${to === "/" ? "overview" : to.slice(1)}`}
@@ -133,7 +137,13 @@ function LayoutInner() {
                   <span className={rail ? "sr-only" : ""}>{label}</span>
                   {to === "/support" && waiting > 0 && <span className={`rounded-full bg-brand-red px-2 py-0.5 text-[11px] font-bold text-white ${rail ? "absolute" : "ml-auto"}`} role="img" aria-label={`${waiting} requests need a reply`}>{waiting}</span>}
                 </NavLink>
-                {to === "/marketing" && !rail && loc.pathname.startsWith("/marketing") && (
+                {to === "/marketing" && !rail && inMarketing && (
+                  <button type="button" aria-expanded={!mkShut} aria-label={mkShut ? "Show Marketing sections" : "Hide Marketing sections"} onClick={() => setMkShut(!mkShut)} className="absolute right-1 top-1/2 -translate-y-1/2 rounded-sm p-2 text-ink/70 hover:bg-black/10">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={mkShut ? "" : "rotate-180"}><path d="M6 9l6 6 6-6" /></svg>
+                  </button>
+                )}
+                </div>
+                {to === "/marketing" && !rail && inMarketing && !mkShut && (
                   <ul aria-label="Marketing sections" className="ml-5 space-y-0.5 border-l-2 border-stripe pl-2">
                     {MARKETING_NAV.filter((m) => m.to).map((m) => (
                       <li key={m.to}><NavLink end to={m.to ? `/marketing/${m.to}` : "/marketing"} title={m.hint} className={({ isActive }) => `block rounded-sm px-3 py-1.5 text-sm font-semibold ${isActive ? "bg-white/15 text-white" : "text-white/70 hover:bg-white/10 hover:text-white"}`}>{m.label}</NavLink></li>
