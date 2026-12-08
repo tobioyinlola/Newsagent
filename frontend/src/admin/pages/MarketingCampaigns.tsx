@@ -284,7 +284,7 @@ export function CampaignsTab({ engine }: { engine: string }) {
         title="Campaigns"
         how={["Pick a segment (who) and one of your emails (what).", "Check the audience and the email, and send yourself a test.", "Send it now or choose a time. It goes out a few every minute, and you can cancel while it’s going.", "Come back here to see how many opened it and clicked."]}
         actions={manage && <Button disabled={blocked} onClick={() => url.set({ new: "1" })}>New campaign</Button>}
-      >A campaign sends one email to one segment, once. Use it for announcements, or to nudge a group of people right now.</PageIntro>
+      >One email to one segment, once.</PageIntro>
       <ErrorBox error={list.error ?? segments.error ?? copies.error} />
       {list.isLoading ? <p aria-busy="true">Loading…</p> : blocked ? (
         <Card><EmptyState title="First, you need two things" actions={<>{noSegments && <Link className="rounded-lg border border-ink bg-brand-green px-4 py-2.5 text-sm font-semibold" to={`${MARKETING}/segments?edit=new`}>Make a segment</Link>}{noCopies && <Link className="rounded-lg border border-ink bg-brand-green px-4 py-2.5 text-sm font-semibold" to={`${MARKETING}/copies?edit=new`}>Write an email</Link>}</>}>

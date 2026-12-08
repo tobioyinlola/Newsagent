@@ -200,3 +200,18 @@ async def send_issue(issue_id: str, p: Principal = Depends(require("marketing.ma
     audit(db, p.user.email, "newsletter.send", target_type="newsletter_issue", target_id=row.id, detail={"audience": row.audience})
     await db.commit()
     return _issue(row)
+
+
+@router.post("/v1/admin/newsletter/segment")
+async def newsletter_segment(p: Principal = Depends(require("marketing.manage")), db: AsyncSession = Depends(get_session)) -> dict:
+    """The segment "Newsletter subscribers" (made on first use), so a campaign or workflow can be sent to the list like to any other group.
+    It reaches subscribers who have an account; visitors who only gave an email on the website get issues, not campaigns."""
+    from app.models import MarketingSegment
+
+    rules = {"match": "all", "conditions": [{"field": "on_newsletter", "op": "is", "value": True}]}
+    seg = (await db.execute(select(MarketingSegment).where(MarketingSegment.name == "Newsletter subscribers", MarketingSegment.archived_at.is_(None)).limit(1))).scalar_one_or_none()
+    if seg is None:
+        seg = MarketingSegment(name="Newsletter subscribers", description="Everyone with an account who is subscribed to the newsletter.", rules=rules, created_by=p.user.email)
+        db.add(seg)
+        await db.commit()
+    return {"id": seg.id, "name": seg.name}

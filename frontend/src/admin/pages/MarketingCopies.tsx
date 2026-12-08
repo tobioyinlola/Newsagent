@@ -191,7 +191,7 @@ export function CopiesTab() {
         title="Email copy"
         how={["Write the email once: a subject, a message and an optional button. Add details like the person’s name so each email feels personal.", "Check how it looks in the preview, and send a test to yourself.", "Use it in a campaign or a workflow. Every change is saved as a new version, so emails already scheduled keep the words they were set up with."]}
         actions={manage && <Button onClick={() => url.set({ edit: "new" })}>Write a new email</Button>}
-      >The emails you write, kept here to use again. Write one, then choose who gets it and when.</PageIntro>
+      >The emails you write. Use them anywhere.</PageIntro>
       <ErrorBox error={options.error ?? list.error ?? remove.error} />
       {list.isLoading ? <p aria-busy="true">Loading…</p> : paged.total === 0 && !paged.query.isLoading ? (
         <Card><EmptyState title="You haven’t written an email yet" actions={manage && <Button onClick={() => url.set({ edit: "new" })}>Write your first email</Button>}>It only takes a minute, and you can ask the AI for a first draft.</EmptyState></Card>

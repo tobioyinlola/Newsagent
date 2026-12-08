@@ -122,3 +122,18 @@ async def test_the_marketing_switch_still_governs_the_newsletter(client, workspa
     monkeypatch.setattr(get_settings(), "marketing_email", "dry_run")
     dry = await client.post(f"/v1/admin/newsletter/issues/{issue['id']}/send", headers=OPS)
     assert dry.status_code == 200 and dry.json()["status"] == "sent" and not registry.get_broadcast().broadcasts  # test mode: nothing leaves
+
+
+async def test_the_newsletter_is_a_segment_so_campaigns_and_workflows_can_reach_it(client, maker, workspace):
+    from app.models import User
+    from app.services import marketing_segments as segs
+
+    first = (await client.post("/v1/admin/newsletter/segment", headers=OPS)).json()
+    assert first["name"] == "Newsletter subscribers" and (await client.post("/v1/admin/newsletter/segment", headers=OPS)).json()["id"] == first["id"]  # made once
+    seg = (await client.get(f"/v1/admin/marketing/segments/{first['id']}", headers=OPS)).json()
+    async with maker() as s:
+        user = (await s.execute(select(User).where(User.role == "owner").limit(1))).scalar_one()
+        assert not await segs.matches(s, segs.validate(seg["rules"]), user.id)
+        s.add(NewsletterSubscriber(email=user.email, user_id=user.id, status="subscribed", token="t" * 40))
+        await s.commit()
+        assert await segs.matches(s, segs.validate(seg["rules"]), user.id)

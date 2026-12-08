@@ -5,6 +5,7 @@ import { Button, Card, ErrorBox } from "../components/ui";
 import { MARKETING, ToastProvider, useToast } from "../components/marketingUi";
 import { num } from "../lib/format";
 import { useCan } from "../lib/can";
+import { MARKETING_NAV } from "../lib/marketingNav";
 import { ActivityTab } from "./MarketingActivity";
 import { CampaignsTab } from "./MarketingCampaigns";
 import { CopiesTab } from "./MarketingCopies";
@@ -17,14 +18,7 @@ import { NewsletterTab } from "./MarketingNewsletter";
 
 export type Status = { engine: "off" | "on" | "dry_run"; config: { paused: boolean; min_gap_days: number; daily_cap: number; per_minute: number; track: boolean }; sent_today: number; opted_out: number; suppressed: number; bounce_events: boolean };
 
-// The sections, in the order you'd use them: look around, build, send, then check how it went.
-const NAV: { group: string | null; items: { to: string; label: string; hint: string }[] }[] = [
-  { group: null, items: [{ to: "", label: "Start here", hint: "Where to begin, and what to do next" }] },
-  { group: "Build", items: [{ to: "segments", label: "Segments", hint: "Saved groups of people to email" }, { to: "copies", label: "Email copy", hint: "The emails you write" }] },
-  { group: "Send", items: [{ to: "campaigns", label: "Campaigns", hint: "Send one email to a segment, once" }, { to: "workflows", label: "Workflows", hint: "Emails sent over time, automatically" }, { to: "newsletter", label: "Newsletter", hint: "Your subscriber list and the issues you send" }, { to: "announcements", label: "Announcements", hint: "A pop-up for customers after sign-in, and an email to everyone" }] },
-  { group: "Review", items: [{ to: "activity", label: "Activity", hint: "Every email sent or held back, and why" }, { to: "optouts", label: "Unsubscribed", hint: "People and addresses we never email" }] },
-];
-const TABS = new Set(NAV.flatMap((g) => g.items.map((i) => i.to)));
+const TABS = new Set(MARKETING_NAV.map((i) => i.to));
 
 // Is email going out? Said in plain words. Full on the Start here page; a slim one-line bar everywhere else, so the page itself stays in view.
 function StatusBanner({ s, full }: { s: Status; full: boolean }) {
@@ -87,18 +81,11 @@ export function MarketingAdmin() {
   return (
     <ToastProvider>
       <div className="space-y-5">
-        <div><h1 className="text-2xl font-bold">Marketing</h1><p className="mt-1 text-sm text-muted">Email your customers and tell them what’s new: who to reach, what to say, and when.</p></div>
+        <div><h1 className="text-2xl font-bold">Marketing</h1><p className="mt-1 text-sm text-muted">Pick who, write what, send.</p></div>
         <ErrorBox error={status.error} />
         {s ? <StatusBanner s={s} full={tab === ""} /> : !status.error && <Card><p aria-busy="true" className="text-sm text-muted">Loading…</p></Card>}
-        <nav aria-label="Marketing sections" className="sticky top-0 z-10 -mx-1 flex gap-x-5 gap-y-2 overflow-x-auto border-b border-line bg-paper/95 px-1 py-2 backdrop-blur [scrollbar-width:thin]">
-          {NAV.map((g) => (
-            <div key={g.group ?? "start"} className="flex shrink-0 items-center gap-2">
-              {g.group && <span className="text-[11px] font-bold uppercase tracking-widest text-muted">{g.group}</span>}
-              {g.items.map((i) => (
-                <NavLink key={i.to} end to={i.to ? `${MARKETING}/${i.to}` : MARKETING} title={i.hint} className={({ isActive }) => `whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-semibold ${isActive ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink"}`}>{i.label}</NavLink>
-              ))}
-            </div>
-          ))}
+        <nav aria-label="Marketing sections" className="-mx-1 flex gap-2 overflow-x-auto border-b border-line px-1 pb-2 md:hidden">
+          {MARKETING_NAV.map((i) => <NavLink key={i.to} end to={i.to ? `${MARKETING}/${i.to}` : MARKETING} className={({ isActive }) => `whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-semibold ${isActive ? "border-ink bg-ink text-white" : "border-line bg-white"}`}>{i.label}</NavLink>)}
         </nav>
         <main className="space-y-5" aria-live="polite">
           {tab === "" && <OverviewTab status={s} />}

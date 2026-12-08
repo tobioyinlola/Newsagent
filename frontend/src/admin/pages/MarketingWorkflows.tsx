@@ -90,7 +90,8 @@ function Builder({ wf, segments, copies, onDone }: { wf: Workflow | null; segmen
   const qc = useQueryClient();
   const toast = useToast();
   const [name, setName] = useState(wf?.name ?? "");
-  const [trigger, setTrigger] = useState(wf?.trigger_segment_id ?? "");
+  const preset = useUrlState().get("segment") ?? "";
+  const [trigger, setTrigger] = useState(wf?.trigger_segment_id ?? preset);
   const [goal, setGoal] = useState(wf?.goal_segment_id ?? "");
   const [hours, setHours] = useState<Hours>(wf?.hours && "start" in wf.hours ? wf.hours : DEFAULT_HOURS);
   const [steps, setSteps] = useState<Step[]>(wf?.steps ?? [{ type: "email", copy_id: "" }]);
@@ -296,7 +297,7 @@ export function WorkflowsTab({ engine }: { engine: string }) {
         title="Workflows"
         how={["Choose who gets in: anyone who matches a segment joins, now or later.", "Add the steps: send an email, wait a few days, send another. You can send different emails to different people with a branch.", "Optionally set a goal (like “bought credits”). Anyone who reaches it leaves, so nobody keeps getting emails they no longer need.", "Turn it on. It runs by itself, inside the sending hours, and you can pause it any time."]}
         actions={manage && <Button variant="secondary" disabled={noSetup} onClick={() => url.set({ new: "1" })}>New workflow</Button>}
-      >A workflow emails people over time, on its own. For example: a welcome today, a nudge in 3 days if they haven’t made a video, and a reminder after a week.</PageIntro>
+      >Emails and waits, sent automatically.</PageIntro>
       <ErrorBox error={list.error ?? segments.error ?? copies.error ?? starter.error} />
       {list.isLoading ? <p aria-busy="true">Loading…</p> : paged.total === 0 && !paged.query.isLoading ? (
         <Card>

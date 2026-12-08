@@ -18204,6 +18204,58 @@
         ]
       }
     },
+    "/v1/admin/newsletter/segment": {
+      "post": {
+        "description": "The segment \"Newsletter subscribers\" (made on first use), so a campaign or workflow can be sent to the list like to any other group.\nIt reaches subscribers who have an account; visitors who only gave an email on the website get issues, not campaigns.",
+        "operationId": "newsletter_segment_v1_admin_newsletter_segment_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Newsletter Segment V1 Admin Newsletter Segment Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Newsletter Segment",
+        "tags": [
+          "newsletter"
+        ]
+      }
+    },
     "/v1/admin/newsletter/subscribers": {
       "get": {
         "operationId": "subscribers_v1_admin_newsletter_subscribers_get",
