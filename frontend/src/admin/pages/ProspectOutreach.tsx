@@ -311,18 +311,23 @@ export function ProspectOutreachAdmin() {
 }
 
 // ---------------------------------------------------------------- research
-type Run = { id: string; name: string; mode: "sites" | "directory" | "search" | "coverage"; seeds: string[]; country: string; max_sites: number; list_name: string; status: string; error: string; sites_total: number; sites_done: number; sites_blocked: number; articles_read: number; companies_found: number; days: number; created_by: string; pending: number; found: number };
+type Run = { id: string; name: string; mode: "sites" | "directory" | "search" | "coverage"; seeds: string[]; country: string; max_sites: number; list_name: string; status: string; error: string; sites_total: number; sites_done: number; sites_blocked: number; articles_read: number; companies_found: number; days: number; auto: boolean; watch: string; created_by: string; pending: number; found: number };
 type Finding = { id: string; domain: string; outlet: string; website: string; country: string; city: string; email: string | null; email_kind: string; contact_name: string; contact_title: string; email_source: string; name_source: string; evidence: string; note: string; status: string; article_url: string; article_title: string; one_liner: string; announced: string };
+type Watch = { id: string; name: string; mode: Run["mode"]; seeds: string[]; every_hours: number; auto_approve: boolean; enabled: boolean; last_run_at: string | null; list_name: string };
 const RESEARCH = `${BASE}/research`;
+const REPEATS: [number, string][] = [[0, "Just once"], [24, "Every day"], [168, "Every week"]];
 const RUN_TONE: Record<string, string> = { queued: "bg-brand-peach", running: "bg-lime-tint", done: "bg-brand-green", failed: "bg-red-tint", cancelled: "border border-line bg-paper text-muted" };
 const MODES: [Run["mode"], string, string][] = [["coverage", "Tech platforms", "Give a news site or its startups section. It reads the articles it published recently, picks the companies they announce, then researches each one for a contact."], ["sites", "Websites I give", "A list of outlet or blog websites, one per line."], ["directory", "A page that lists outlets", "A directory, ranking or Wikipedia list: it reads the outlets that page links to."], ["search", "Search words", "It searches the web for outlets. Needs a search key on the server."]];
 
 function NewResearch({ searchOk, onDone }: { searchOk: boolean; onDone: () => void }) {
   const qc = useQueryClient();
-  const [f, setF] = useState({ name: "", mode: "coverage" as Run["mode"], text: "", country: "", max_sites: 25, list_name: "", days: 30 });
+  const [f, setF] = useState({ name: "", mode: "coverage" as Run["mode"], text: "", country: "", max_sites: 25, list_name: "", days: 30, repeat: 24, auto: true });
   const create = useMutation({
-    mutationFn: () => call<Run>(`${RESEARCH}/runs`, "POST", { name: f.name, mode: f.mode, seeds: f.mode === "sites" || f.mode === "coverage" ? f.text.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean) : [f.text.trim()], country: f.country, max_sites: f.max_sites, list_name: f.list_name, days: f.days }),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["po-research"] }); onDone(); },
+    mutationFn: () => {
+      const body = { name: f.name, mode: f.mode, seeds: f.mode === "sites" || f.mode === "coverage" ? f.text.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean) : [f.text.trim()], country: f.country, max_sites: f.max_sites, list_name: f.list_name, days: f.days, auto: f.auto };
+      return f.repeat ? call<unknown>(`${RESEARCH}/watches`, "POST", { ...body, every_hours: f.repeat }) : call<unknown>(`${RESEARCH}/runs`, "POST", body);
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["po-research"] }); void qc.invalidateQueries({ queryKey: ["po-watches"] }); onDone(); },
   });
   return (
     <form className="grid gap-3 rounded-xl border-2 border-ink bg-white p-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
@@ -338,7 +343,11 @@ function NewResearch({ searchOk, onDone }: { searchOk: boolean; onDone: () => vo
       <label className="text-xs font-semibold">Country (optional)<input maxLength={100} className={`${field} mt-1 block w-full`} value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} /></label>
       <label className="text-xs font-semibold">{f.mode === "coverage" ? "Most companies to research" : "Most websites to read"}<input type="number" min={1} max={100} className={`${field} mt-1 block w-full`} value={f.max_sites} onChange={(e) => setF({ ...f, max_sites: Number(e.target.value) })} /></label>
       <label className="text-xs font-semibold sm:col-span-2">List the approved contacts go into<input maxLength={200} placeholder={f.name || "Same as the name"} className={`${field} mt-1 block w-full`} value={f.list_name} onChange={(e) => setF({ ...f, list_name: e.target.value })} /></label>
-      <p className="text-sm text-muted sm:col-span-2">It reads each site’s public contact, about, team and advertising pages like a polite visitor: it obeys robots.txt, reads only a few pages per site, and never guesses an email. Nothing it finds can be emailed until you approve it.</p>
+      <fieldset className="rounded-lg border border-line p-3 sm:col-span-2"><legend className="px-1 text-xs font-semibold">Automation</legend>
+        <label className="text-xs font-semibold">Repeat<select className={`${field} mt-1 block w-full sm:w-64`} value={f.repeat} onChange={(e) => setF({ ...f, repeat: Number(e.target.value) })}>{REPEATS.map(([h, l]) => <option key={h} value={h}>{l}</option>)}</select></label>
+        <label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={f.auto} onChange={(e) => setF({ ...f, auto: e.target.checked })} /><span><b>Add contacts to my list automatically</b><span className="block text-xs text-muted">Only those with an email the company published itself. Leads with no address wait for you. Adding a contact never sends an email; a running campaign on this list sends within its daily limit.</span></span></label>
+      </fieldset>
+      <p className="text-sm text-muted sm:col-span-2">It reads each site’s public contact, about, team and advertising pages like a polite visitor: it obeys robots.txt, reads only a few pages per site, and never guesses an email. {f.auto ? "Contacts it is sure of are added to your list on their own." : "Nothing it finds can be emailed until you approve it."}</p>
       <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={create.isPending}>{create.isPending ? "Starting…" : "Start research"}</Button><Button type="button" variant="secondary" onClick={onDone}>Cancel</Button></div>
       <div className="sm:col-span-2"><ErrorBox error={create.error} /></div>
     </form>
@@ -412,7 +421,7 @@ function RunRow({ run, canEdit }: { run: Run; canEdit: boolean }) {
     <li className="rounded-xl border border-line bg-white">
       <div className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="min-w-0"><strong>{run.name}</strong> <span className={`${chip} ${RUN_TONE[run.status] ?? ""}`}>{run.status[0].toUpperCase() + run.status.slice(1)}</span>
-          <p className="text-sm text-muted">{MODES.find((m) => m[0] === run.mode)?.[1]} · {run.mode === "sites" || run.mode === "coverage" ? `${run.seeds.length} ${run.seeds.length === 1 ? (run.mode === "sites" ? "website" : "platform") : (run.mode === "sites" ? "websites" : "platforms")}` : run.seeds[0]} · into “{run.list_name}”</p></div>
+          <p className="text-sm text-muted">{MODES.find((m) => m[0] === run.mode)?.[1]}{run.watch ? " · automatic" : ""} · {run.mode === "sites" || run.mode === "coverage" ? `${run.seeds.length} ${run.seeds.length === 1 ? (run.mode === "sites" ? "website" : "platform") : (run.mode === "sites" ? "websites" : "platforms")}` : run.seeds[0]} · into “{run.list_name}”</p></div>
         <div className="flex flex-wrap gap-2">
           <Button variant={run.pending ? "primary" : "secondary"} onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Hide" : run.pending ? `Review ${run.pending}` : "Open"}</Button>
           {canEdit && active && <Button variant="danger" disabled={cancel.isPending} onClick={() => cancel.mutate()}>Cancel</Button>}
@@ -429,6 +438,25 @@ function RunRow({ run, canEdit }: { run: Run; canEdit: boolean }) {
   );
 }
 
+function Watches({ canEdit }: { canEdit: boolean }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["po-watches"], queryFn: () => call<{ items: Watch[] }>(`${RESEARCH}/watches`) });
+  const toggle = useMutation({ mutationFn: (w: Watch) => call<Watch>(`${RESEARCH}/watches/${w.id}`, "PATCH", { enabled: !w.enabled }), onSuccess: () => qc.invalidateQueries({ queryKey: ["po-watches"] }) });
+  const del = useMutation({ mutationFn: (w: Watch) => call(`${RESEARCH}/watches/${w.id}`, "DELETE"), onSuccess: () => qc.invalidateQueries({ queryKey: ["po-watches"] }) });
+  const items = q.data?.items ?? [];
+  if (!items.length) return null;
+  return (
+    <section className="space-y-2"><h3 className="text-sm font-bold">Running on its own</h3>
+      <ul className="space-y-2">{items.map((w) => <li key={w.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-white p-3 text-sm">
+        <div className="min-w-0"><strong>{w.name}</strong> <span className={`${chip} ${w.enabled ? "bg-brand-green" : "border border-line bg-paper text-muted"}`}>{w.enabled ? "On" : "Paused"}</span>
+          <p className="text-muted">{REPEATS.find((x) => x[0] === w.every_hours)?.[1] ?? `Every ${w.every_hours} hours`} · {w.auto_approve ? "adds contacts automatically" : "waits for your review"} · into “{w.list_name}”{w.last_run_at ? ` · last started ${new Date(w.last_run_at).toLocaleString()}` : ""}</p></div>
+        {canEdit && <div className="flex gap-2"><Button variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(w)}>{w.enabled ? "Pause" : "Resume"}</Button><Button variant="danger" disabled={del.isPending} onClick={() => { if (window.confirm(`Stop and delete “${w.name}”? Contacts it already added stay.`)) del.mutate(w); }}>Delete</Button></div>}
+      </li>)}</ul>
+      <ErrorBox error={toggle.error ?? del.error} />
+    </section>
+  );
+}
+
 export function ResearchTab() {
   const canEdit = useCan()("marketing.manage");
   const [creating, setCreating] = useState(false);
@@ -441,6 +469,7 @@ export function ResearchTab() {
         {canEdit && !creating && <Button onClick={() => setCreating(true)}>New research</Button>}
       </div>
       {creating && <NewResearch searchOk={ready.data?.search_available ?? false} onDone={() => setCreating(false)} />}
+      <Watches canEdit={canEdit} />
       <ErrorBox error={list.error ?? ready.error} />
       <ul className="space-y-3">{(list.data?.items ?? []).map((r) => <RunRow key={r.id} run={r} canEdit={canEdit} />)}</ul>
       {!list.data?.items.length && !list.isLoading && !creating && <p className="rounded-xl border border-dashed border-line bg-white p-8 text-center text-sm text-muted">No research yet. Start one from a list of websites, a directory page, or search words.</p>}

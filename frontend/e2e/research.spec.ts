@@ -18,6 +18,8 @@ test("the team starts research from websites, and search is refused until it is 
   await page.getByLabel("Platform addresses (one per line)").fill("https://techplat.example");
   await page.getByRole("button", { name: "Start research" }).click();
   await expect(page.getByText("1 platform").first()).toBeVisible();
+  await expect(page.getByText("Running on its own")).toBeVisible(); // repeating every day, adding contacts by itself
+  await expect(page.getByText(/Every day · adds contacts automatically/).first()).toBeVisible();
 
   await page.getByRole("button", { name: "New research" }).click();
   await page.getByLabel("Name this research").fill("Searching");
@@ -28,7 +30,7 @@ test("the team starts research from websites, and search is refused until it is 
 });
 
 test("the team reviews what research found, with where each thing came from, and approves only some", async ({ page }) => {
-  const run = { id: "r1", name: "Nigerian tech blogs", mode: "sites", seeds: ["dailytech.example"], country: "Nigeria", max_sites: 25, list_name: "Nigerian tech blogs", status: "running", error: "", sites_total: 4, sites_done: 2, sites_blocked: 1, articles_read: 0, companies_found: 0, days: 30, created_by: "ops@example.com", pending: 3, found: 3 };
+  const run = { id: "r1", name: "Nigerian tech blogs", mode: "sites", seeds: ["dailytech.example"], country: "Nigeria", max_sites: 25, list_name: "Nigerian tech blogs", status: "running", error: "", sites_total: 4, sites_done: 2, sites_blocked: 1, articles_read: 0, companies_found: 0, days: 30, auto: false, watch: "", created_by: "ops@example.com", pending: 3, found: 3 };
   const f = (id: string, extra: object) => ({ id, domain: "dailytech.example", outlet: "Daily Tech", website: "https://dailytech.example", country: "Nigeria", city: "Lagos", email: null, email_kind: "", contact_name: "", contact_title: "", email_source: "", name_source: "", evidence: "", note: "", status: "pending", ...extra });
   const items = [
     f("f1", { email: "ada@dailytech.example", email_kind: "person", contact_name: "Ada Okafor", contact_title: "Editor in Chief", email_source: "https://dailytech.example/about", name_source: "https://dailytech.example/about", evidence: "Ada Okafor - Editor in Chief. Reach her at ada@dailytech.example" }),

@@ -2637,6 +2637,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/prospect-outreach/research/watches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Watches */
+        get: operations["watches_v1_admin_prospect_outreach_research_watches_get"];
+        put?: never;
+        /**
+         * Create Watch
+         * @description Keep researching these sources on a schedule. The first run starts now.
+         */
+        post: operations["create_watch_v1_admin_prospect_outreach_research_watches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/prospect-outreach/research/watches/{wid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Watch */
+        delete: operations["delete_watch_v1_admin_prospect_outreach_research_watches__wid__delete"];
+        options?: never;
+        head?: never;
+        /** Patch Watch */
+        patch: operations["patch_watch_v1_admin_prospect_outreach_research_watches__wid__patch"];
+        trace?: never;
+    };
     "/v1/admin/prospect-outreach/templates": {
         parameters: {
             query?: never;
@@ -8821,6 +8860,11 @@ export interface components {
         /** RunIn */
         RunIn: {
             /**
+             * Auto
+             * @default false
+             */
+            auto: boolean;
+            /**
              * Country
              * @default
              */
@@ -9712,6 +9756,53 @@ export interface components {
             used: string;
             /** Wallets */
             wallets: number;
+        };
+        /** WatchIn */
+        WatchIn: {
+            /**
+             * Auto
+             * @default false
+             */
+            auto: boolean;
+            /**
+             * Country
+             * @default
+             */
+            country: string;
+            /**
+             * Days
+             * @default 30
+             */
+            days: number;
+            /**
+             * Every Hours
+             * @default 24
+             */
+            every_hours: number;
+            /**
+             * List Name
+             * @default
+             */
+            list_name: string;
+            /**
+             * Max Sites
+             * @default 25
+             */
+            max_sites: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "sites" | "directory" | "search" | "coverage";
+            /** Name */
+            name: string;
+            /** Seeds */
+            seeds: string[];
+        };
+        /** WatchPatch */
+        WatchPatch: {
+            /** Enabled */
+            enabled: boolean;
         };
         /** WordingIn */
         WordingIn: {
@@ -16591,6 +16682,150 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PickIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    watches_v1_admin_prospect_outreach_research_watches_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_watch_v1_admin_prospect_outreach_research_watches_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_watch_v1_admin_prospect_outreach_research_watches__wid__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_watch_v1_admin_prospect_outreach_research_watches__wid__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchPatch"];
             };
         };
         responses: {

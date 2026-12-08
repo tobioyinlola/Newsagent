@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from app.integrations.llm.mock import MockScriptLLM
 from app.models import MarketingSuppression, Prospect, ResearchFinding
+from app.models.base import utcnow
 from app.services import research as svc
 from tests.conftest import OPS
 
@@ -444,3 +445,55 @@ async def test_a_platform_without_a_feed_is_read_from_its_article_links_and_an_u
     assert [r.url for r in await svc.read_platform(PLAT + "/", days=30, fetcher=home_only, feeder=no_feed)] == [ART_A]
     with pytest.raises(svc.Unreadable, match="No recent articles"):
         await svc.read_platform(PLAT + "/", days=30, fetcher=plat_fetch, feeder=no_feed)
+
+
+# ---------- automatic: repeat on a schedule, add what is certain ----------
+async def test_an_automatic_run_adds_only_findings_with_a_published_email_and_the_schedule_repeats_it(
+    client, maker, workspace, coverage
+):
+    r = await client.post(
+        f"{R}/watches",
+        headers=OPS,
+        json={
+            "name": "Africa tech news",
+            "mode": "coverage",
+            "seeds": [PLAT],
+            "days": 30,
+            "max_sites": 10,
+            "every_hours": 24,
+            "auto": True,
+        },
+    )
+    assert r.status_code == 200, r.text
+    wid = r.json()["id"]
+    for _ in range(12):
+        await svc.tick(fetcher=plat_fetch, feeder=plat_feed)
+    runs = (await client.get(f"{R}/runs", headers=OPS)).json()["items"]
+    assert len(runs) == 1 and runs[0]["status"] == "done" and runs[0]["auto"] is True and runs[0]["watch"] == wid
+    async with maker() as s:
+        rows = {
+            p.company: p
+            for p in (await s.execute(select(Prospect).where(Prospect.source == "Africa tech news"))).scalars()
+        }
+    assert (
+        rows["Farmly"].status == "ready" and rows["Farmly"].email == "hello@farmly.example"
+    )  # published on its own contact page
+    assert "NoSite Labs" not in rows  # no address: left for a person, nothing invented
+    assert await svc.autopilot() == 0  # not due again yet
+    assert (await client.patch(f"{R}/watches/{wid}", headers=OPS, json={"enabled": False})).json()["enabled"] is False
+    async with maker() as s:
+        w = await s.get(svc.ResearchWatch, wid)
+        w.last_run_at = utcnow() - timedelta(hours=30)
+        w.enabled = True
+        await s.commit()
+    assert await svc.autopilot() == 1  # due: a fresh run starts by itself
+    assert len((await client.get(f"{R}/runs", headers=OPS)).json()["items"]) == 2
+    assert (await client.delete(f"{R}/watches/{wid}", headers=OPS)).json() == {"deleted": True}
+    assert (await client.get(f"{R}/watches", headers=OPS)).json()["items"] == []
+
+
+async def test_a_manual_run_still_waits_for_review(client, maker, workspace, coverage):
+    _, got = await _run_coverage(client)
+    assert got["run"]["auto"] is False and any(f["email"] for f in got["items"])
+    async with maker() as s:
+        assert not (await s.execute(select(Prospect).where(Prospect.source == "Africa tech news"))).scalars().all()

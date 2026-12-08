@@ -23,7 +23,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.models import MarketingSuppression, OutreachOptout, Prospect, ResearchFinding, ResearchRun
+from app.models import MarketingSuppression, OutreachOptout, Prospect, ResearchFinding, ResearchRun, ResearchWatch
 from app.models.base import utcnow
 from app.services import brand
 from app.services import prospects as plist
@@ -36,15 +36,51 @@ SITE_SECONDS = 90
 DELAY_S = 1.0
 SITES_PER_TICK = 2
 MAX_ACTIVE_RUNS = 3
-CANDIDATE_PATHS = ["/contact", "/contact-us", "/about", "/about-us", "/team", "/our-team", "/staff", "/advertise", "/advertising", "/write-for-us", "/editorial", "/press"]
-LINK_WORDS = ("contact", "about", "team", "advertis", "write-for", "writeforus", "editor", "staff", "submit", "press", "partner", "tips", "masthead")
+CANDIDATE_PATHS = [
+    "/contact",
+    "/contact-us",
+    "/about",
+    "/about-us",
+    "/team",
+    "/our-team",
+    "/staff",
+    "/advertise",
+    "/advertising",
+    "/write-for-us",
+    "/editorial",
+    "/press",
+]
+LINK_WORDS = (
+    "contact",
+    "about",
+    "team",
+    "advertis",
+    "write-for",
+    "writeforus",
+    "editor",
+    "staff",
+    "submit",
+    "press",
+    "partner",
+    "tips",
+    "masthead",
+)
 # sites that are never the outlet itself
 SKIP_DOMAINS = {
     "facebook.com", "twitter.com", "x.com", "instagram.com", "linkedin.com", "youtube.com", "youtu.be", "tiktok.com", "pinterest.com", "reddit.com",
     "wikipedia.org", "wikimedia.org", "google.com", "bing.com", "apple.com", "amazon.com", "github.com", "medium.com", "t.me", "wa.me", "whatsapp.com",
     "feedspot.com", "w3.org", "schema.org", "cloudflare.com", "wordpress.com", "blogspot.com", "wix.com", "squarespace.com", "archive.org",
 }  # fmt: skip
-NOISE_EMAIL_DOMAINS = {"example.com", "domain.com", "email.com", "yourdomain.com", "sentry.io", "wixpress.com", "sentry-next.wixpress.com", "godaddy.com"}
+NOISE_EMAIL_DOMAINS = {
+    "example.com",
+    "domain.com",
+    "email.com",
+    "yourdomain.com",
+    "sentry.io",
+    "wixpress.com",
+    "sentry-next.wixpress.com",
+    "godaddy.com",
+}
 FILE_TLDS = {"png", "jpg", "jpeg", "gif", "svg", "webp", "css", "js", "ico", "woff", "woff2", "pdf", "mp4"}
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+")
 
@@ -74,7 +110,12 @@ class _Page(HTMLParser):
             self._skip += 1
         elif tag == "title":
             self._title = True
-        elif tag == "link" and a.get("href") and "alternate" in a.get("rel", "").lower() and any(x in a.get("type", "").lower() for x in ("rss", "atom")):
+        elif (
+            tag == "link"
+            and a.get("href")
+            and "alternate" in a.get("rel", "").lower()
+            and any(x in a.get("type", "").lower() for x in ("rss", "atom"))
+        ):
             self.feeds.append(a["href"].strip())
         elif tag == "meta" and (a.get("property") or a.get("name")):
             self.meta[(a.get("property") or a.get("name")).lower()] = a.get("content", "")
@@ -84,11 +125,45 @@ class _Page(HTMLParser):
                 self.mailtos.append(href[7:].split("?")[0].strip())
             else:
                 self._href, self._anchor = href, []
-        if tag in ("p", "div", "br", "li", "h1", "h2", "h3", "h4", "tr", "section", "td", "th", "address", "footer", "header"):
+        if tag in (
+            "p",
+            "div",
+            "br",
+            "li",
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "tr",
+            "section",
+            "td",
+            "th",
+            "address",
+            "footer",
+            "header",
+        ):
             self.text.append("\n")
 
     def handle_endtag(self, tag):
-        if tag in ("p", "div", "li", "h1", "h2", "h3", "h4", "tr", "section", "td", "th", "ul", "ol", "table", "address", "footer", "header"):
+        if tag in (
+            "p",
+            "div",
+            "li",
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "tr",
+            "section",
+            "td",
+            "th",
+            "ul",
+            "ol",
+            "table",
+            "address",
+            "footer",
+            "header",
+        ):
             self.text.append("\n")  # so the end of one paragraph is never glued to the next word
         if tag in ("script", "style", "noscript", "svg") and self._skip:
             self._skip -= 1
@@ -145,7 +220,13 @@ async def _get(url: str, want: str = "html") -> tuple[str, str]:
     body is capped. Returns (final address, text)."""
     start = host_of(url)
     current = url
-    async with httpx.AsyncClient(timeout=10, headers={"User-Agent": UA, "Accept": "text/html,application/xhtml+xml,application/rss+xml,application/atom+xml,application/xml"}) as client:
+    async with httpx.AsyncClient(
+        timeout=10,
+        headers={
+            "User-Agent": UA,
+            "Accept": "text/html,application/xhtml+xml,application/rss+xml,application/atom+xml,application/xml",
+        },
+    ) as client:
         for _ in range(4):
             try:
                 ip = await asyncio.to_thread(brand.resolve_public, current)
@@ -153,7 +234,9 @@ async def _get(url: str, want: str = "html") -> tuple[str, str]:
                 raise Unreadable(str(e)) from e
             target, host_header, ext = brand.pin_to_ip(current, ip)
             try:
-                async with client.stream("GET", target, headers=host_header, extensions=ext, follow_redirects=False) as r:
+                async with client.stream(
+                    "GET", target, headers=host_header, extensions=ext, follow_redirects=False
+                ) as r:
                     if r.is_redirect:
                         current = urljoin(current, r.headers.get("location", ""))
                         if not same_site(host_of(current), start):
@@ -162,7 +245,9 @@ async def _get(url: str, want: str = "html") -> tuple[str, str]:
                     if r.status_code >= 400:
                         raise Unreadable(f"The page answered {r.status_code}.")
                     kind = r.headers.get("content-type", "text/html").lower()
-                    if (want == "html" and "html" not in kind) or (want == "xml" and not any(x in kind for x in ("xml", "rss", "atom"))):
+                    if (want == "html" and "html" not in kind) or (
+                        want == "xml" and not any(x in kind for x in ("xml", "rss", "atom"))
+                    ):
                         raise Unreadable("Not what was expected.")
                     body = b""
                     async for chunk in r.aiter_bytes():
@@ -231,7 +316,11 @@ def pick_pages(home: Page, base: str) -> list[str]:
     out: list[str] = []
     for href, words in home.links:
         u = urlparse(href)
-        if u.scheme in ("http", "https") and same_site(host_of(href), host) and any(k in (u.path + " " + words).lower() for k in LINK_WORDS):
+        if (
+            u.scheme in ("http", "https")
+            and same_site(host_of(href), host)
+            and any(k in (u.path + " " + words).lower() for k in LINK_WORDS)
+        ):
             clean = href.split("#")[0]
             if clean not in out and clean.rstrip("/") != home.url.rstrip("/"):
                 out.append(clean)
@@ -252,7 +341,12 @@ def grounded(text: str, value: str) -> bool:
 
 def clean_name(n: str) -> str:
     n = " ".join(n.split())
-    return n if 2 <= len(n.split()) <= 5 and re.fullmatch(r"[^\W\d_][^\W\d_.'’\- ]*(?:[ .'’\-]+[^\W\d_][^\W\d_.'’\-]*)+\.?", n) else ""
+    return (
+        n
+        if 2 <= len(n.split()) <= 5
+        and re.fullmatch(r"[^\W\d_][^\W\d_.'’\- ]*(?:[ .'’\-]+[^\W\d_][^\W\d_.'’\-]*)+\.?", n)
+        else ""
+    )
 
 
 @dataclass
@@ -296,7 +390,10 @@ async def read_site(site: str, country_hint: str = "", fetcher=None) -> SiteResu
     country = city = ""
     if any(p.text for p in pages):
         try:
-            got = await asyncio.wait_for(registry.get_llm().extract_contacts(base, [{"url": p.url, "text": p.text} for p in pages if p.text]), timeout=60)
+            got = await asyncio.wait_for(
+                registry.get_llm().extract_contacts(base, [{"url": p.url, "text": p.text} for p in pages if p.text]),
+                timeout=60,
+            )
         except Exception:  # noqa: BLE001  the emails written on the pages are still kept
             log.warning("research: could not read people from %s", host, exc_info=True)
             got = {}
@@ -308,22 +405,76 @@ async def read_site(site: str, country_hint: str = "", fetcher=None) -> SiteResu
                 continue
             title = str(x.get("title") or "").strip()[:200]
             email = str(x.get("email") or "").strip().lower()
-            people.append({"name": name, "title": title if grounded(page.text, title) else "", "email": email if email in all_emails else "", "url": page.url})
+            people.append(
+                {
+                    "name": name,
+                    "title": title if grounded(page.text, title) else "",
+                    "email": email if email in all_emails else "",
+                    "url": page.url,
+                }
+            )
     findings: list[dict] = []
-    base_row = {"domain": host, "outlet": outlet[:300], "website": base, "country": country or country_hint[:100], "city": city}
+    base_row = {
+        "domain": host,
+        "outlet": outlet[:300],
+        "website": base,
+        "country": country or country_hint[:100],
+        "city": city,
+    }
     used: set[str] = set()
     for pe in people:
         if pe["email"]:
             used.add(pe["email"])
             src, words = all_emails[pe["email"]]
-            findings.append({**base_row, "email": pe["email"], "contact_name": pe["name"], "contact_title": pe["title"], "email_source": src, "name_source": pe["url"], "evidence": words})
+            findings.append(
+                {
+                    **base_row,
+                    "email": pe["email"],
+                    "contact_name": pe["name"],
+                    "contact_title": pe["title"],
+                    "email_source": src,
+                    "name_source": pe["url"],
+                    "evidence": words,
+                }
+            )
         else:
-            findings.append({**base_row, "email": None, "contact_name": pe["name"], "contact_title": pe["title"], "email_source": "", "name_source": pe["url"], "evidence": ""})
+            findings.append(
+                {
+                    **base_row,
+                    "email": None,
+                    "contact_name": pe["name"],
+                    "contact_title": pe["title"],
+                    "email_source": "",
+                    "name_source": pe["url"],
+                    "evidence": "",
+                }
+            )
     for e, (src, words) in all_emails.items():
         if e not in used:
-            findings.append({**base_row, "email": e, "contact_name": "", "contact_title": "", "email_source": src, "name_source": "", "evidence": words})
+            findings.append(
+                {
+                    **base_row,
+                    "email": e,
+                    "contact_name": "",
+                    "contact_title": "",
+                    "email_source": src,
+                    "name_source": "",
+                    "evidence": words,
+                }
+            )
     if not findings:
-        findings.append({**base_row, "email": None, "contact_name": "", "contact_title": "", "email_source": "", "name_source": "", "evidence": "", "note": "No published contact found"})
+        findings.append(
+            {
+                **base_row,
+                "email": None,
+                "contact_name": "",
+                "contact_title": "",
+                "email_source": "",
+                "name_source": "",
+                "evidence": "",
+                "note": "No published contact found",
+            }
+        )
     return SiteResult(findings, len(pages))
 
 
@@ -362,14 +513,25 @@ async def sites_from_directory(url: str, limit: int, fetcher=None) -> list[str]:
 async def sites_from_search(query: str, country: str, limit: int, searcher=None) -> list[str]:
     key = get_settings().research_search_api_key
     if not key and searcher is None:
-        raise Unreadable("Search is not set up. Add a Brave Search API key (RESEARCH_SEARCH_API_KEY), or give it websites or a directory page instead.")
+        raise Unreadable(
+            "Search is not set up. Add a Brave Search API key (RESEARCH_SEARCH_API_KEY), or give it websites or a directory page instead."
+        )
     out: list[str] = []
     for offset in range(0, 3):  # up to three pages of results
         if searcher is not None:
             urls = await searcher(query, offset)
         else:
             async with httpx.AsyncClient(timeout=15) as client:
-                r = await client.get("https://api.search.brave.com/res/v1/web/search", params={"q": query, "count": 20, "offset": offset, **({"country": country[:2].upper()} if len(country) == 2 else {})}, headers={"X-Subscription-Token": key, "Accept": "application/json"})
+                r = await client.get(
+                    "https://api.search.brave.com/res/v1/web/search",
+                    params={
+                        "q": query,
+                        "count": 20,
+                        "offset": offset,
+                        **({"country": country[:2].upper()} if len(country) == 2 else {}),
+                    },
+                    headers={"X-Subscription-Token": key, "Accept": "application/json"},
+                )
             if r.status_code != 200:
                 raise Unreadable(f"The search service answered {r.status_code}.")
             urls = [x.get("url", "") for x in (r.json().get("web") or {}).get("results", [])]
@@ -383,7 +545,28 @@ async def sites_from_search(query: str, country: str, limit: int, searcher=None)
 ARTICLES_PER_PLATFORM = 20
 COMPANIES_PER_ARTICLE = 4
 FEED_PATHS = ["/feed", "/feed/", "/rss", "/rss.xml", "/atom.xml", "/feed.xml"]
-NOT_ARTICLE = ("/tag/", "/tags/", "/category/", "/categories/", "/author/", "/page/", "/topic/", "/topics/", "/search", "/about", "/contact", "/privacy", "/terms", "/advertise", "/jobs", "/careers", "/events", "/newsletter", "/login", "/subscribe")
+NOT_ARTICLE = (
+    "/tag/",
+    "/tags/",
+    "/category/",
+    "/categories/",
+    "/author/",
+    "/page/",
+    "/topic/",
+    "/topics/",
+    "/search",
+    "/about",
+    "/contact",
+    "/privacy",
+    "/terms",
+    "/advertise",
+    "/jobs",
+    "/careers",
+    "/events",
+    "/newsletter",
+    "/login",
+    "/subscribe",
+)
 
 
 @dataclass
@@ -425,7 +608,18 @@ def parse_feed(text: str) -> list[ArticleRef]:
             h = re.search(r"<link\b[^>]*\bhref=[\"']([^\"']+)[\"']", block, re.I)
             link = h.group(1) if h else ""
         if link.startswith(("http://", "https://")):
-            out.append(ArticleRef(link, _tag(block, "title")[:400], _when(_tag(block, "pubDate") or _tag(block, "published") or _tag(block, "updated") or _tag(block, "dc:date"))))
+            out.append(
+                ArticleRef(
+                    link,
+                    _tag(block, "title")[:400],
+                    _when(
+                        _tag(block, "pubDate")
+                        or _tag(block, "published")
+                        or _tag(block, "updated")
+                        or _tag(block, "dc:date")
+                    ),
+                )
+            )
         if len(out) >= 60:
             break
     return out
@@ -439,7 +633,11 @@ def article_links(page: Page) -> list[ArticleRef]:
     for href, words in page.links:
         u = urlparse(href)
         path = u.path.lower()
-        if u.scheme not in ("http", "https") or not same_site(host_of(href), host) or any(x in path for x in NOT_ARTICLE):
+        if (
+            u.scheme not in ("http", "https")
+            or not same_site(host_of(href), host)
+            or any(x in path for x in NOT_ARTICLE)
+        ):
             continue
         slug = path.rstrip("/").rsplit("/", 1)[-1]
         if (len(slug) >= 20 and slug.count("-") >= 3) or re.search(r"/20\d\d/\d\d?/", path):
@@ -468,7 +666,11 @@ async def read_platform(url: str, *, days: int, fetcher=None, feeder=None) -> li
     except Unreadable as e:
         if is_home:
             raise Unreadable(str(e)) from e
-    guesses = ([url.rstrip("/") + "/feed"] if not is_home else []) + (page.feeds if page else []) + [urljoin(base, x) for x in FEED_PATHS]
+    guesses = (
+        ([url.rstrip("/") + "/feed"] if not is_home else [])
+        + (page.feeds if page else [])
+        + [urljoin(base, x) for x in FEED_PATHS]
+    )
     refs: list[ArticleRef] = []
     for feed in dict.fromkeys(guesses):
         if live and not rp.can_fetch(UA, feed):
@@ -495,7 +697,11 @@ def _slug(name: str) -> str:
 
 def company_site(name: str, platform_host: str, links: list[tuple[str, str]], said: str = "") -> str:
     """The company's own website, taken only from the article's links: the one the writer pointed to, or a link whose address is the company's name."""
-    candidates = [(h, t) for h, t in links if urlparse(h).scheme in ("http", "https") and not same_site(host_of(h), platform_host) and normalise_site(h)]
+    candidates = [
+        (h, t)
+        for h, t in links
+        if urlparse(h).scheme in ("http", "https") and not same_site(host_of(h), platform_host) and normalise_site(h)
+    ]
     hosts = {host_of(h): h for h, _ in candidates}
     if said and host_of(said) in hosts:
         return normalise_site(said)
@@ -516,7 +722,12 @@ async def read_article(ref: ArticleRef, platform_host: str, fetcher=None) -> lis
     title = page.title or ref.title
     ext = [(h, t) for h, t in page.links if not same_site(host_of(h), platform_host)]
     try:
-        got = await asyncio.wait_for(registry.get_llm().extract_companies(platform_host, title, page.text, [{"text": t, "url": h} for h, t in ext[:40]]), timeout=60)
+        got = await asyncio.wait_for(
+            registry.get_llm().extract_companies(
+                platform_host, title, page.text, [{"text": t, "url": h} for h, t in ext[:40]]
+            ),
+            timeout=60,
+        )
     except Exception:  # noqa: BLE001
         log.warning("research: could not read companies from %s", ref.url, exc_info=True)
         return []
@@ -525,7 +736,16 @@ async def read_article(ref: ArticleRef, platform_host: str, fetcher=None) -> lis
         name = " ".join(str(c.get("name") or "").split())[:200]
         if not name or not grounded(page.text, name) or _slug(name) == _slug(platform_host.split(".")[0]):
             continue
-        out.append({"name": name, "what": " ".join(str(c.get("what") or "").split())[:300], "event": " ".join(str(c.get("event") or "").split())[:300], "site": company_site(name, platform_host, ext, str(c.get("website") or "")), "title": title[:400], "url": ref.url})
+        out.append(
+            {
+                "name": name,
+                "what": " ".join(str(c.get("what") or "").split())[:300],
+                "event": " ".join(str(c.get("event") or "").split())[:300],
+                "site": company_site(name, platform_host, ext, str(c.get("website") or "")),
+                "title": title[:400],
+                "url": ref.url,
+            }
+        )
     return out
 
 
@@ -547,14 +767,39 @@ def normalise_page(raw: str) -> str:
     return f"{u.scheme}://{u.netloc.lower()}{u.path.rstrip('/')}"
 
 
-async def create_run(db: AsyncSession, by: str, *, name: str, mode: str, seeds: list[str], country: str, max_sites: int, list_name: str, days: int = 30) -> ResearchRun:
-    active = len((await db.execute(select(ResearchRun.id).where(ResearchRun.status.in_(["queued", "running"])))).scalars().all())
+async def create_run(
+    db: AsyncSession,
+    by: str,
+    *,
+    name: str,
+    mode: str,
+    seeds: list[str],
+    country: str,
+    max_sites: int,
+    list_name: str,
+    days: int = 30,
+    auto: bool = False,
+    watch: str = "",
+) -> ResearchRun:
+    active = len(
+        (await db.execute(select(ResearchRun.id).where(ResearchRun.status.in_(["queued", "running"])))).scalars().all()
+    )
     if active >= MAX_ACTIVE_RUNS:
         raise ValueError(f"{MAX_ACTIVE_RUNS} researches are already running. Wait for one to finish, or cancel one.")
     seeds = [s.strip() for s in seeds if s.strip()][:500]
     if not seeds:
         raise ValueError("Give it something to start from.")
-    run = ResearchRun(name=name.strip(), mode=mode, seeds=seeds, country=country.strip(), max_sites=max_sites, list_name=list_name.strip() or name.strip(), created_by=by, queue=[], options={"days": days})
+    run = ResearchRun(
+        name=name.strip(),
+        mode=mode,
+        seeds=seeds,
+        country=country.strip(),
+        max_sites=max_sites,
+        list_name=list_name.strip() or name.strip(),
+        created_by=by,
+        queue=[],
+        options={"days": days, "auto": auto, "watch": watch},
+    )
     db.add(run)
     await db.flush()
     return run
@@ -568,7 +813,12 @@ async def _expand(run: ResearchRun, fetcher=None, searcher=None) -> list:
         return [{"k": "platform", "url": u} for u in pages]
     if run.mode == "directory":
         return await sites_from_directory(run.seeds[0], run.max_sites, fetcher)
-    return await sites_from_search(" ".join(run.seeds) if not run.country else f"{run.seeds[0]} {run.country}", run.country, run.max_sites, searcher)
+    return await sites_from_search(
+        " ".join(run.seeds) if not run.country else f"{run.seeds[0]} {run.country}",
+        run.country,
+        run.max_sites,
+        searcher,
+    )
 
 
 async def _known_emails(db: AsyncSession) -> set[str]:
@@ -596,7 +846,17 @@ def _store(db: AsyncSession, run: ResearchRun, findings: list[dict], known: set[
             note = "A personal mailbox the outlet published"
         if meta.get("outlet"):
             f = {**f, "outlet": meta["outlet"]}  # a company the article named, under the name the article used
-        db.add(ResearchFinding(run_id=run.id, email_kind=kind, article_url=meta.get("article_url", ""), article_title=meta.get("article_title", ""), one_liner=meta.get("one_liner", ""), announced=meta.get("announced", ""), **{**f, "note": note}))
+        db.add(
+            ResearchFinding(
+                run_id=run.id,
+                email_kind=kind,
+                article_url=meta.get("article_url", ""),
+                article_title=meta.get("article_title", ""),
+                one_liner=meta.get("one_liner", ""),
+                announced=meta.get("announced", ""),
+                **{**f, "note": note},
+            )
+        )
 
 
 async def _do_site(db: AsyncSession, run: ResearchRun, item: dict, fetcher, known: set[str]) -> None:
@@ -607,23 +867,64 @@ async def _do_site(db: AsyncSession, run: ResearchRun, item: dict, fetcher, know
         run.sites_blocked += 1
         why = ("Could not be read: " + str(e or "took too long"))[:200]
         if meta:  # a company an article named is still a lead, even when its website cannot be read
-            _store(db, run, [{"domain": host_of(site), "outlet": meta.get("outlet", host_of(site)), "website": site, "country": run.country, "city": "", "email": None, "contact_name": "", "contact_title": "", "email_source": "", "name_source": "", "evidence": "", "note": why + " Add a contact by hand."}], known, meta)
+            _store(
+                db,
+                run,
+                [
+                    {
+                        "domain": host_of(site),
+                        "outlet": meta.get("outlet", host_of(site)),
+                        "website": site,
+                        "country": run.country,
+                        "city": "",
+                        "email": None,
+                        "contact_name": "",
+                        "contact_title": "",
+                        "email_source": "",
+                        "name_source": "",
+                        "evidence": "",
+                        "note": why + " Add a contact by hand.",
+                    }
+                ],
+                known,
+                meta,
+            )
         else:
-            db.add(ResearchFinding(run_id=run.id, domain=host_of(site), outlet=host_of(site), website=site, note=why, status="rejected"))
+            db.add(
+                ResearchFinding(
+                    run_id=run.id, domain=host_of(site), outlet=host_of(site), website=site, note=why, status="rejected"
+                )
+            )
     except Exception:  # noqa: BLE001  one broken site never stops the research
         log.exception("research failed on %s", site)
         run.sites_blocked += 1
     else:
-        findings = [{**f, "note": f.get("note") or item.get("note", "")} for f in res.findings] if item.get("note") else res.findings
+        findings = (
+            [{**f, "note": f.get("note") or item.get("note", "")} for f in res.findings]
+            if item.get("note")
+            else res.findings
+        )
         _store(db, run, findings, known, meta)
 
 
 async def _do_platform(db: AsyncSession, run: ResearchRun, item: dict, fetcher, feeder) -> None:
     try:
-        refs = await asyncio.wait_for(read_platform(item["url"], days=int((run.options or {}).get("days", 30)), fetcher=fetcher, feeder=feeder), timeout=SITE_SECONDS)
+        refs = await asyncio.wait_for(
+            read_platform(item["url"], days=int((run.options or {}).get("days", 30)), fetcher=fetcher, feeder=feeder),
+            timeout=SITE_SECONDS,
+        )
     except (Unreadable, TimeoutError) as e:
         run.sites_blocked += 1
-        db.add(ResearchFinding(run_id=run.id, domain=host_of(item["url"]), outlet=host_of(item["url"]), website=item["url"], note=("Could not be read: " + str(e or "took too long"))[:200], status="rejected"))
+        db.add(
+            ResearchFinding(
+                run_id=run.id,
+                domain=host_of(item["url"]),
+                outlet=host_of(item["url"]),
+                website=item["url"],
+                note=("Could not be read: " + str(e or "took too long"))[:200],
+                status="rejected",
+            )
+        )
         return
     seen = set(run.seen or [])
     fresh = [r for r in refs if r.url not in seen]
@@ -633,9 +934,13 @@ async def _do_platform(db: AsyncSession, run: ResearchRun, item: dict, fetcher, 
     run.sites_total += len(fresh)
 
 
-async def _do_article(db: AsyncSession, run: ResearchRun, item: dict, fetcher, known_domains: set[str], known: set[str]) -> None:
+async def _do_article(
+    db: AsyncSession, run: ResearchRun, item: dict, fetcher, known_domains: set[str], known: set[str]
+) -> None:
     try:
-        companies = await read_article(ArticleRef(item["url"], item.get("title", "")), item.get("platform", host_of(item["url"])), fetcher)
+        companies = await read_article(
+            ArticleRef(item["url"], item.get("title", "")), item.get("platform", host_of(item["url"])), fetcher
+        )
     except (Unreadable, TimeoutError):
         return  # an article that cannot be read is not worth a mention
     run.articles_read += 1
@@ -661,17 +966,52 @@ async def _do_article(db: AsyncSession, run: ResearchRun, item: dict, fetcher, k
             continue
         seen.add(key)
         run.companies_found += 1
-        meta = {"outlet": c["name"], "article_url": c["url"], "article_title": c["title"], "one_liner": c["what"], "announced": c["event"]}
+        meta = {
+            "outlet": c["name"],
+            "article_url": c["url"],
+            "article_title": c["title"],
+            "one_liner": c["what"],
+            "announced": c["event"],
+        }
         if site:
             new_items.append({"k": "site", "url": site, "meta": meta, "note": note})
         else:  # no website to read: the company is still a lead
-            _store(db, run, [{"domain": "", "outlet": c["name"], "website": "", "country": run.country, "city": "", "email": None, "contact_name": "", "contact_title": "", "email_source": "", "name_source": "", "evidence": "", "note": "The article gave no website link. Add the company's website or a contact by hand."}], known, meta)
+            _store(
+                db,
+                run,
+                [
+                    {
+                        "domain": "",
+                        "outlet": c["name"],
+                        "website": "",
+                        "country": run.country,
+                        "city": "",
+                        "email": None,
+                        "contact_name": "",
+                        "contact_title": "",
+                        "email_source": "",
+                        "name_source": "",
+                        "evidence": "",
+                        "note": "The article gave no website link. Add the company's website or a contact by hand.",
+                    }
+                ],
+                known,
+                meta,
+            )
     run.seen = list(seen)
     run.queue = [*run.queue, *new_items]
     run.sites_total += len(new_items)
 
 
-async def advance(db: AsyncSession, run: ResearchRun, *, fetcher=None, searcher=None, feeder=None, sites_per_tick: int = ITEMS_PER_TICK) -> str:
+async def advance(
+    db: AsyncSession,
+    run: ResearchRun,
+    *,
+    fetcher=None,
+    searcher=None,
+    feeder=None,
+    sites_per_tick: int = ITEMS_PER_TICK,
+) -> str:
     """Do the next piece of a run. Returns its state afterwards."""
     now = utcnow()
     if run.status == "queued":
@@ -707,6 +1047,8 @@ async def advance(db: AsyncSession, run: ResearchRun, *, fetcher=None, searcher=
         await db.commit()
     if not run.queue and run.status == "running":
         run.status, run.finished_at = "done", utcnow()
+    if (run.options or {}).get("auto"):
+        await approve_confident(db, run)
     await db.commit()
     return run.status
 
@@ -716,12 +1058,24 @@ async def tick(fetcher=None, searcher=None, feeder=None) -> int:
     from app.db import session_maker
 
     async with session_maker()() as db:
-        ids = list((await db.execute(select(ResearchRun.id).where(ResearchRun.status.in_(["queued", "running"])).order_by(ResearchRun.created_at))).scalars())
+        ids = list(
+            (
+                await db.execute(
+                    select(ResearchRun.id)
+                    .where(ResearchRun.status.in_(["queued", "running"]))
+                    .order_by(ResearchRun.created_at)
+                )
+            ).scalars()
+        )
     worked = 0
     for rid in ids:
         async with session_maker()() as db:
             claimed = await db.execute(
-                update(ResearchRun).where(ResearchRun.id == rid, (ResearchRun.leased_until.is_(None)) | (ResearchRun.leased_until < utcnow())).values(leased_until=utcnow() + timedelta(minutes=6))
+                update(ResearchRun)
+                .where(
+                    ResearchRun.id == rid, (ResearchRun.leased_until.is_(None)) | (ResearchRun.leased_until < utcnow())
+                )
+                .values(leased_until=utcnow() + timedelta(minutes=6))
             )
             await db.commit()
             if not getattr(claimed, "rowcount", 0):
@@ -736,7 +1090,11 @@ async def tick(fetcher=None, searcher=None, feeder=None) -> int:
                 await db.rollback()
                 run = await db.get(ResearchRun, rid)
                 if run:
-                    run.status, run.error, run.finished_at = "failed", ("Stopped by an error: " + type(e).__name__)[:300], utcnow()
+                    run.status, run.error, run.finished_at = (
+                        "failed",
+                        ("Stopped by an error: " + type(e).__name__)[:300],
+                        utcnow(),
+                    )
             finally:
                 if run:
                     run.leased_until = None
@@ -777,7 +1135,13 @@ async def approve(db: AsyncSession, run: ResearchRun, ids: list[str] | None, by:
                 out["already_had"] += 1
                 continue
         status, reason = plist._status(True, email, f.email_kind, suppressed, customers, f.domain)
-        said = f"Featured on {host_of(f.article_url)}: {f.article_title}" + (f" ({f.announced})" if f.announced else "") + f". {f.article_url}" if f.article_url else ""
+        said = (
+            f"Featured on {host_of(f.article_url)}: {f.article_title}"
+            + (f" ({f.announced})" if f.announced else "")
+            + f". {f.article_url}"
+            if f.article_url
+            else ""
+        )
         p = Prospect(
             key=key, company=(f.outlet or f.domain)[:300], website=f.website, domain=f.domain, country=f.country, city=f.city, source=run.list_name,
             source_page=f.article_url or f.website, one_liner=f.one_liner, notes=said[:1000], contact_name=f.contact_name, contact_title=f.contact_title,
@@ -792,3 +1156,66 @@ async def approve(db: AsyncSession, run: ResearchRun, ids: list[str] | None, by:
             taken.add(email)
         out["contacts_added"] += 1
     return out
+
+
+CONFIDENT_KINDS = ("person", "role", "general")
+
+
+async def approve_confident(db: AsyncSession, run: ResearchRun) -> dict:
+    """Automatic approval: only findings that came with an email the company itself published (never guessed, never a careers or support box).
+    Everything else (leads with no address, anything unusable) stays for a person to look at, and nothing here sends an email."""
+    ids = list(
+        (
+            await db.execute(
+                select(ResearchFinding.id).where(
+                    ResearchFinding.run_id == run.id,
+                    ResearchFinding.status == "pending",
+                    ResearchFinding.email.is_not(None),
+                    ResearchFinding.email_kind.in_(CONFIDENT_KINDS),
+                    ResearchFinding.email_source != "",
+                )
+            )
+        ).scalars()
+    )
+    if not ids:
+        return {"approved": 0, "contacts_added": 0, "already_had": 0, "blocked": 0}
+    return await approve(db, run, ids, "research autopilot")
+
+
+async def autopilot(now=None) -> int:
+    """Run every few minutes: start a new run for each watch that is due. Returns how many were started."""
+    from app.db import session_maker
+
+    now = now or utcnow()
+    started = 0
+    async with session_maker()() as db:
+        watches = list((await db.execute(select(ResearchWatch).where(ResearchWatch.enabled.is_(True)))).scalars())
+        for w in watches:
+            last = w.last_run_at.replace(tzinfo=UTC) if w.last_run_at and w.last_run_at.tzinfo is None else w.last_run_at
+            if last and last > now - timedelta(hours=w.every_hours):
+                continue
+            try:
+                await start_watch(db, w)
+            except ValueError:
+                break  # too many runs going: try again next time
+            started += 1
+        await db.commit()
+    return started
+
+
+async def start_watch(db: AsyncSession, w: ResearchWatch) -> ResearchRun:
+    run = await create_run(
+        db,
+        "research autopilot",
+        name=f"{w.name} · {utcnow():%d %b}",
+        mode=w.mode,
+        seeds=list(w.seeds),
+        country=w.country,
+        max_sites=w.max_sites,
+        list_name=w.list_name or w.name,
+        days=w.days,
+        auto=w.auto_approve,
+        watch=w.id,
+    )
+    w.last_run_at = utcnow()
+    return run

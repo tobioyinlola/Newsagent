@@ -67,7 +67,7 @@ from app.models.planner import PlannerEvent
 from app.models.prospect import Prospect
 from app.models.prospect_outreach import ProspectCampaign, ProspectSend, ProspectTemplate
 from app.models.referral import ReferralLink, ReferralReward
-from app.models.research import ResearchFinding, ResearchRun
+from app.models.research import ResearchFinding, ResearchRun, ResearchWatch
 from app.models.support import SupportAttachment, SupportMessage, SupportTicket
 from app.models.transfer_review import PaymentProof, TransferMail, TransferReview
 from app.models.work_queue import WorkItem
@@ -83,6 +83,7 @@ __all__ = [
     "ProspectTemplate",
     "ResearchFinding",
     "ResearchRun",
+    "ResearchWatch",
     "CaseStudyImage",
     "NewsletterIssue",
     "NewsletterSubscriber",

@@ -60,6 +60,10 @@ celery_app.conf.beat_schedule = {
         "task": "research.tick",
         "schedule": 60.0,
     },  # reads the next few outlets of each running research (does nothing when none is running)
+    "research-autopilot": {
+        "task": "research.autopilot",
+        "schedule": 900.0,
+    },  # starts a new run for each repeating research that is due
     "marketing-deliver": {
         "task": "marketing.deliver",
         "schedule": 60.0,
@@ -175,6 +179,16 @@ def research_tick() -> int:
 
     async def go() -> dict:  # gives each queued or running research its next few sites
         return {"n": await research.tick()}
+
+    return int(_run(go)["n"])
+
+
+@celery_app.task(name="research.autopilot", ignore_result=True)
+def research_autopilot() -> int:
+    from app.services import research
+
+    async def go() -> dict:
+        return {"n": await research.autopilot()}
 
     return int(_run(go)["n"])
 
