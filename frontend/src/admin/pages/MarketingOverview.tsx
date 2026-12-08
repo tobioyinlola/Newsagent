@@ -46,7 +46,7 @@ export function OverviewTab({ status }: { status: Status | undefined }) {
   const nextStep = steps.find((x) => !x.done);
   return (
     <div className="space-y-6">
-      <PageIntro title="Start here">New to this? Marketing works in three steps. Do them in order and you’ll have sent your first email in a few minutes.</PageIntro>
+      <PageIntro title="Start here">Pick who. Write what. Send.</PageIntro>
       {status && (
         <section aria-label="Where things stand">
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">

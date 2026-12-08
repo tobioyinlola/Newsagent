@@ -122,3 +122,28 @@ async def test_the_marketing_switch_still_governs_the_newsletter(client, workspa
     monkeypatch.setattr(get_settings(), "marketing_email", "dry_run")
     dry = await client.post(f"/v1/admin/newsletter/issues/{issue['id']}/send", headers=OPS)
     assert dry.status_code == 200 and dry.json()["status"] == "sent" and not registry.get_broadcast().broadcasts  # test mode: nothing leaves
+
+
+async def test_the_newsletter_is_a_segment_so_campaigns_and_workflows_can_reach_it(client, maker, workspace):
+    from app.models import User
+    from app.services import marketing_segments as segs
+
+    first = (await client.post("/v1/admin/newsletter/segment", headers=OPS)).json()
+    assert first["name"] == "Newsletter subscribers" and (await client.post("/v1/admin/newsletter/segment", headers=OPS)).json()["id"] == first["id"]  # made once
+    seg = (await client.get(f"/v1/admin/marketing/segments/{first['id']}", headers=OPS)).json()
+    async with maker() as s:
+        user = (await s.execute(select(User).where(User.role == "owner").limit(1))).scalar_one()
+        assert not await segs.matches(s, segs.validate(seg["rules"]), user.id)
+        s.add(NewsletterSubscriber(email=user.email, user_id=user.id, status="subscribed", token="t" * 40))
+        await s.commit()
+        assert await segs.matches(s, segs.validate(seg["rules"]), user.id)
+
+
+async def test_one_written_email_can_go_to_everyone_on_the_newsletter_and_to_everyone_on_the_platform(client, workspace):
+    seg = (await client.post("/v1/admin/marketing/segments/everyone", headers=OPS)).json()
+    assert seg["name"] == "Everyone on the platform" and (await client.post("/v1/admin/marketing/segments/everyone", headers=OPS)).json()["id"] == seg["id"]
+    copy = await client.post("/v1/admin/marketing/copies", headers=OPS, json={"name": "News", "category": "product", "subject": "Hi {{first_name|there}}", "preheader": "", "body": "Hello {{first_name|there}},\n\nBig news.", "button_label": "Read", "button_url": "/latest-stories"})
+    assert copy.status_code in (200, 201), copy.text
+    issue = (await client.post("/v1/admin/newsletter/issues/from-copy", headers=OPS, json={"copy_id": copy.json()["id"]})).json()
+    assert issue["status"] == "draft" and issue["subject"] == "Hi there" and "Hello there," in issue["body"] and issue["button_label"] == "Read"
+    assert (await client.post("/v1/admin/newsletter/issues/from-copy", headers=OPS, json={"copy_id": "nope"})).status_code == 404

@@ -19,6 +19,7 @@ from app.models import (
     DistributionRequest,
     MarketingPref,
     MarketingSuppression,
+    NewsletterSubscriber,
     Project,
     ReferralReward,
     User,
@@ -220,6 +221,10 @@ def _brand(op: str, value: Any, now: datetime) -> ColumnElement[bool]:
     return _bool(value, Workspace.brand_kit_id.is_not(None))
 
 
+def _on_newsletter(op: str, value: Any, now: datetime) -> ColumnElement[bool]:
+    return _bool(value, exists().where(NewsletterSubscriber.user_id == User.id, NewsletterSubscriber.status == "subscribed").correlate(User))
+
+
 def _did(name: str) -> Build:
     def build(op: str, value: Any, now: datetime) -> ColumnElement[bool]:
         return _bool(value, exists().where(UserEvent.user_id == User.id, UserEvent.name == name).correlate(User))
@@ -254,6 +259,7 @@ FIELDS: tuple[Field_, ...] = (
     Field_("has_used_credits", "Has spent credits on a video", "Activity", "bool", ("is",), _used_credits),
     Field_("distribution_paid", "Distribution requests paid", "Activity", "number", NUM, _distribution, "requests"),
     Field_("has_referred", "Has referred someone", "Activity", "bool", ("is",), _referred),
+    Field_("on_newsletter", "Is on the newsletter", "Newsletter", "bool", ("is",), _on_newsletter),
     Field_("has_brand_kit", "Has set up their brand kit", "Activity", "bool", ("is",), _brand),
     Field_("has_bought_credits", "Has bought credits", "Money", "bool", ("is",), _bought),
     Field_("credits_left", "Credits left", "Money", "number", NUM, _balance, "credits"),

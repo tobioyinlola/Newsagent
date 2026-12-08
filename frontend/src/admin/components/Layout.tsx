@@ -1,7 +1,8 @@
 import { AdminToolbar } from "./AdminToolbar";
 import { BackButton } from "../../components/BackButton";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { MARKETING_NAV } from "../lib/marketingNav";
 import { api } from "../api/client";
 import { signOut } from "../lib/auth";
 import { CFSymbol, SecondaryLogo } from "./Logo";
@@ -120,8 +121,8 @@ function LayoutInner() {
               {!rail && <p className="px-3 pt-2 font-mono text-[11px] font-bold uppercase tracking-widest text-brand-green">{g.title}</p>}
               {rail && <div className="mx-2 border-t-2 border-stripe" aria-hidden />}
               {g.items.map(([to, label, icon]) => (
+                <Fragment key={to}>
                 <NavLink
-                  key={to}
                   to={to}
                   data-tour={`nav-${to === "/" ? "overview" : to.slice(1)}`}
                   end={to === "/"}
@@ -132,6 +133,14 @@ function LayoutInner() {
                   <span className={rail ? "sr-only" : ""}>{label}</span>
                   {to === "/support" && waiting > 0 && <span className={`rounded-full bg-brand-red px-2 py-0.5 text-[11px] font-bold text-white ${rail ? "absolute" : "ml-auto"}`} role="img" aria-label={`${waiting} requests need a reply`}>{waiting}</span>}
                 </NavLink>
+                {to === "/marketing" && !rail && loc.pathname.startsWith("/marketing") && (
+                  <ul aria-label="Marketing sections" className="ml-5 space-y-0.5 border-l-2 border-stripe pl-2">
+                    {MARKETING_NAV.map((m) => (
+                      <li key={m.to}><NavLink end to={m.to ? `/marketing/${m.to}` : "/marketing"} title={m.hint} className={({ isActive }) => `block rounded-sm px-3 py-1.5 text-sm font-semibold ${isActive ? "bg-white/15 text-white" : "text-white/70 hover:bg-white/10 hover:text-white"}`}>{m.label}</NavLink></li>
+                    ))}
+                  </ul>
+                )}
+                </Fragment>
               ))}
             </div>
           ))}

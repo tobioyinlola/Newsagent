@@ -5,6 +5,8 @@ import { Button, Card, ErrorBox, Notice } from "../components/ui";
 import { PageIntro, useToast } from "../components/marketingUi";
 import { useCan } from "../lib/can";
 import { getToken } from "../lib/auth";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { MARKETING } from "../components/marketingUi";
 
 type Summary = { subscribed: number; pending: number; unsubscribed: number; sources: Record<string, number>; contact_limit: number };
 type Sub = { id: string; email: string; name: string; source: string; status: string; joined_at: string; synced: boolean };
@@ -49,48 +51,55 @@ export function NewsletterTab() {
   });
   const remove = useMutation({ mutationFn: (id: string) => call(`/issues/${id}`, "DELETE"), onSuccess: async () => { await refresh(); setForm(BLANK); setEditing(null); toast("Draft deleted."); } });
   const addCustomers = useMutation({ mutationFn: () => call<{ added: number }>("/add-customers", "POST"), onSuccess: async (r) => { await refresh(); toast(r.added ? `Added ${r.added} customers to the newsletter.` : "Every customer is already on the list."); } });
+  const nav = useNavigate();
+  const toSegment = useMutation({ mutationFn: () => call<{ id: string }>("/segment", "POST"), onSuccess: (s) => nav(`${MARKETING}/workflows?new=1&segment=${s.id}`) });
+  const [params, setParams] = useSearchParams();
   const sum = summary.data;
   const current = issues.data?.items.find((i) => i.id === editing);
   const locked = !!current && ["sending", "sent"].includes(current.status);
   const ready = form.subject.trim() && form.body.trim();
   const set = (k: keyof typeof BLANK) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const wanted = params.get("issue");
+  const found = issues.data?.items.find((i) => i.id === wanted);
+  if (found && editing !== found.id) { queueMicrotask(() => { open(found); setParams({}, { replace: true }); }); }
   const open = (i: Issue) => { setEditing(i.id); setForm({ subject: i.subject, preheader: i.preheader, body: i.body, button_label: i.button_label, button_url: i.button_url }); window.scrollTo({ top: 0, behavior: "smooth" }); };
   return (
     <div className="space-y-6">
-      <PageIntro title="Newsletter" how={["Everyone who signs up is added automatically, and visitors can subscribe from the footer of the website (they confirm by email).", "Write an issue below, send yourself a test, then send it. It goes out through Resend to everyone on the list.", "Every issue has an unsubscribe link. People who leave are taken off the list for good."]}>Your list, and the issues you send to it.</PageIntro>
+      <PageIntro title="Newsletter" how={["Sign-ups and website visitors join the list.", "Write an issue, test it, send it.", "Everyone can unsubscribe."]} actions={manage && <><Button variant="secondary" onClick={() => nav(`${MARKETING}/campaigns?new=1&audience=newsletter`)}>Send an email to them</Button><Button variant="secondary" disabled={toSegment.isPending} onClick={() => toSegment.mutate()}>Start a workflow for them</Button></>}>Subscribers and issues.</PageIntro>
+      <ErrorBox error={toSegment.error} />
       <ErrorBox error={summary.error ?? subs.error ?? issues.error} />
       {sum && (
         <section aria-label="Newsletter list">
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[["Subscribed", sum.subscribed.toLocaleString(), `of ${sum.contact_limit.toLocaleString()} on the Resend plan`], ["Waiting to confirm", String(sum.pending), "clicked subscribe, not yet confirmed"], ["Unsubscribed", String(sum.unsubscribed), "never emailed again"], ["Where they came from", "", Object.entries(sum.sources).map(([k, v]) => `${SOURCE[k] ?? k}: ${v}`).join(" · ") || "no one yet"]].map(([k, v, sub]) => (
+            {[["Subscribed", sum.subscribed.toLocaleString(), `of ${sum.contact_limit.toLocaleString()} allowed`], ["Waiting to confirm", String(sum.pending), "not confirmed yet"], ["Unsubscribed", String(sum.unsubscribed), "won’t be emailed"], ["From", "", Object.entries(sum.sources).map(([k, v]) => `${SOURCE[k] ?? k}: ${v}`).join(" · ") || "no one yet"]].map(([k, v, sub]) => (
               <div key={k} className="rounded-xl border border-line bg-white p-4 shadow-sm"><dt className="text-xs font-semibold uppercase tracking-wide text-muted">{k}</dt>{v !== "" && <dd className="mt-1 text-3xl font-bold tabular-nums">{v}</dd>}<dd className="mt-1 text-xs text-muted">{sub}</dd></div>
             ))}
           </dl>
           {sum.subscribed > sum.contact_limit * 0.9 && <div className="mt-3"><Notice tone="warn">The list is close to what your Resend plan holds ({sum.contact_limit.toLocaleString()} contacts). Upgrade the plan before it passes that, or sending will stop.</Notice></div>}
         </section>
       )}
-      <Card title={editing ? "Edit issue" : "Write a new issue"}>
+      <Card title={editing ? "Edit issue" : "New issue"}>
         <ErrorBox error={save.error ?? test.error ?? send.error ?? remove.error} />
-        {locked && <Notice tone="ok">This issue has been sent and can’t be changed. Start a new one below.</Notice>}
+        {locked && <Notice tone="ok">Sent. Start a new issue to write another.</Notice>}
         <div className="mt-2 grid gap-4 lg:grid-cols-2">
           <label className="block text-sm font-semibold">Subject<input className={field} maxLength={200} value={form.subject} onChange={set("subject")} disabled={locked} /></label>
-          <label className="block text-sm font-semibold">Preview text <span className="font-normal text-muted">(shown beside the subject in the inbox)</span><input className={field} maxLength={200} value={form.preheader} onChange={set("preheader")} disabled={locked} /></label>
+          <label className="block text-sm font-semibold">Preview <input className={field} maxLength={200} value={form.preheader} onChange={set("preheader")} disabled={locked} /></label>
         </div>
-        <label className="mt-4 block text-sm font-semibold">Message <span className="font-normal text-muted">(leave a blank line between paragraphs)</span><textarea className={field} rows={10} maxLength={20000} value={form.body} onChange={set("body")} disabled={locked} /></label>
+        <label className="mt-4 block text-sm font-semibold">Message <textarea className={field} rows={10} maxLength={20000} value={form.body} onChange={set("body")} disabled={locked} /></label>
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <label className="block text-sm font-semibold">Button text <span className="font-normal text-muted">(optional)</span><input className={field} maxLength={60} value={form.button_label} onChange={set("button_label")} disabled={locked} /></label>
-          <label className="block text-sm font-semibold">Button address <span className="font-normal text-muted">(https://… or /latest-stories)</span><input className={field} maxLength={500} value={form.button_url} onChange={set("button_url")} disabled={locked} /></label>
+          <label className="block text-sm font-semibold">Button link <input className={field} maxLength={500} value={form.button_url} onChange={set("button_url")} disabled={locked} /></label>
         </div>
         {manage && <div className="mt-5 flex flex-wrap items-center gap-3">
           <Button disabled={!ready || locked || save.isPending} onClick={() => save.mutate()}>{save.isPending ? "Saving…" : "Save draft"}</Button>
           <Button variant="secondary" disabled={!editing || locked || test.isPending} onClick={() => editing && test.mutate(editing)}>{test.isPending ? "Sending…" : "Send a test to me"}</Button>
           <Button disabled={!editing || locked || !ready || send.isPending || !sum?.subscribed} onClick={() => { if (editing && window.confirm(`Send “${form.subject}” to ${sum?.subscribed.toLocaleString()} subscribers now? This can’t be undone.`)) send.mutate(editing); }}>{send.isPending ? "Sending…" : `Send to ${sum?.subscribed.toLocaleString() ?? "…"} subscribers`}</Button>
           {editing && <><button type="button" className="text-sm underline" onClick={() => { setEditing(null); setForm(BLANK); }}>Start a new issue</button>{!locked && <button type="button" className="text-sm text-brand-red underline" onClick={() => editing && window.confirm("Delete this draft?") && remove.mutate(editing)}>Delete draft</button>}</>}
-          {!editing && <p className="text-xs text-muted">Save the draft first to send a test or send it.</p>}
+          {!editing && <p className="text-xs text-muted">Save first.</p>}
         </div>}
       </Card>
       <Card title="Issues">
-        {issues.data?.items.length ? <ul className="divide-y divide-line">{issues.data.items.map((i) => <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate font-semibold">{i.subject || "Untitled issue"}</p><p className="mt-0.5 text-xs text-muted">{badge(i.status)} <span className="ml-2">{i.sent_at ? `Sent ${new Date(i.sent_at).toLocaleString()} to ${i.audience.toLocaleString()}` : `Created ${new Date(i.created_at).toLocaleDateString()}`}</span>{i.error && <span className="ml-2 text-brand-red">{i.error}</span>}</p></div><button type="button" className="text-sm font-semibold underline" onClick={() => open(i)}>{["sent", "sending"].includes(i.status) ? "View" : "Edit"}</button></li>)}</ul> : <p className="text-sm text-muted">No issues yet. Write the first one above.</p>}
+        {issues.data?.items.length ? <ul className="divide-y divide-line">{issues.data.items.map((i) => <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate font-semibold">{i.subject || "Untitled issue"}</p><p className="mt-0.5 text-xs text-muted">{badge(i.status)} <span className="ml-2">{i.sent_at ? `Sent ${new Date(i.sent_at).toLocaleString()} to ${i.audience.toLocaleString()}` : `Created ${new Date(i.created_at).toLocaleDateString()}`}</span>{i.error && <span className="ml-2 text-brand-red">{i.error}</span>}</p></div><button type="button" className="text-sm font-semibold underline" onClick={() => open(i)}>{["sent", "sending"].includes(i.status) ? "View" : "Edit"}</button></li>)}</ul> : <p className="text-sm text-muted">No issues yet.</p>}
       </Card>
       <Card title="Subscribers" actions={manage ? <Button variant="secondary" disabled={addCustomers.isPending} onClick={() => { if (window.confirm("Add every customer who hasn’t opted out of marketing email to the newsletter?")) addCustomers.mutate(); }}>{addCustomers.isPending ? "Adding…" : "Add existing customers"}</Button> : undefined}>
         <ErrorBox error={addCustomers.error} />

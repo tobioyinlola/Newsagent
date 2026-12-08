@@ -200,3 +200,41 @@ async def send_issue(issue_id: str, p: Principal = Depends(require("marketing.ma
     audit(db, p.user.email, "newsletter.send", target_type="newsletter_issue", target_id=row.id, detail={"audience": row.audience})
     await db.commit()
     return _issue(row)
+
+
+@router.post("/v1/admin/newsletter/segment")
+async def newsletter_segment(p: Principal = Depends(require("marketing.manage")), db: AsyncSession = Depends(get_session)) -> dict:
+    """The segment "Newsletter subscribers" (made on first use), so a campaign or workflow can be sent to the list like to any other group.
+    It reaches subscribers who have an account; visitors who only gave an email on the website get issues, not campaigns."""
+    from app.models import MarketingSegment
+
+    rules = {"match": "all", "conditions": [{"field": "on_newsletter", "op": "is", "value": True}]}
+    seg = (await db.execute(select(MarketingSegment).where(MarketingSegment.name == "Newsletter subscribers", MarketingSegment.archived_at.is_(None)).limit(1))).scalar_one_or_none()
+    if seg is None:
+        seg = MarketingSegment(name="Newsletter subscribers", description="Everyone with an account who is subscribed to the newsletter.", rules=rules, created_by=p.user.email)
+        db.add(seg)
+        await db.commit()
+    return {"id": seg.id, "name": seg.name}
+
+
+class FromCopy(BaseModel):
+    copy_id: str
+
+
+@router.post("/v1/admin/newsletter/issues/from-copy")
+async def issue_from_copy(body: FromCopy, p: Principal = Depends(require("marketing.manage")), db: AsyncSession = Depends(get_session)) -> dict:
+    """A newsletter issue (a draft) from one of the emails written under Emails, so the same words can go to everyone on the newsletter,
+    website visitors included. Personal tags can't be filled for people we have no account for, so each shows its fallback ("there")."""
+    from app.models import MarketingCopy, MarketingCopyVersion
+    from app.services import marketing_copy as mc
+
+    copy = await db.get(MarketingCopy, body.copy_id)
+    v = (await db.execute(select(MarketingCopyVersion).where(MarketingCopyVersion.copy_id == body.copy_id, MarketingCopyVersion.version == copy.current_version))).scalar_one_or_none() if copy else None
+    if copy is None or v is None:
+        raise HTTPException(404, "No such email.")
+    f = mc.fields_for(v, {})
+    button = f.get("button")
+    row = NewsletterIssue(subject=f["subject"][:200], preheader=f["preheader"][:200], body=f["body"], button_label=(button[0] if button else "")[:60], button_url=(button[1] if button else "")[:500], created_by=p.user.email)
+    db.add(row)
+    await db.commit()
+    return _issue(row)

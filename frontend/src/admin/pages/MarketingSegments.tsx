@@ -184,7 +184,7 @@ export function SegmentsTab() {
         title="Segments"
         how={["Add rules, like “joined in the last 7 days” or “has made no video”. Rules can be combined with all/any, and grouped.", "You’ll see how many people the rules pick, and who, before you save.", "Use a saved segment in a campaign (send once) or a workflow (emails over time). The people in it are worked out fresh each time, so it stays up to date."]}
         actions={manage && <Button onClick={() => url.set({ edit: "new", example: null })}>New segment</Button>}
-      >A segment is a saved group of people you want to email, picked by rules. Make the group first, then choose what to send to it.</PageIntro>
+      >Saved groups of people, picked by rules.</PageIntro>
       <ErrorBox error={fields.error ?? list.error ?? remove.error} />
       {list.isLoading ? <p aria-busy="true">Loading…</p> : paged.total === 0 && !paged.query.isLoading ? (
         <Card>

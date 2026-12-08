@@ -1230,6 +1230,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/marketing/segments/everyone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Everyone Segment
+         * @description The segment "Everyone on the platform" (made on first use): every account that can be emailed. People who unsubscribed are still left out.
+         */
+        post: operations["everyone_segment_v1_admin_marketing_segments_everyone_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/marketing/segments/preview": {
         parameters: {
             query?: never;
@@ -1585,6 +1605,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/newsletter/issues/from-copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue From Copy
+         * @description A newsletter issue (a draft) from one of the emails written under Emails, so the same words can go to everyone on the newsletter,
+         *     website visitors included. Personal tags can't be filled for people we have no account for, so each shows its fallback ("there").
+         */
+        post: operations["issue_from_copy_v1_admin_newsletter_issues_from_copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/newsletter/issues/{issue_id}": {
         parameters: {
             query?: never;
@@ -1631,6 +1672,27 @@ export interface paths {
         put?: never;
         /** Test Issue */
         post: operations["test_issue_v1_admin_newsletter_issues__issue_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/newsletter/segment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Newsletter Segment
+         * @description The segment "Newsletter subscribers" (made on first use), so a campaign or workflow can be sent to the list like to any other group.
+         *     It reaches subscribers who have an account; visitors who only gave an email on the website get issues, not campaigns.
+         */
+        post: operations["newsletter_segment_v1_admin_newsletter_segment_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7140,6 +7202,11 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /** FromCopy */
+        FromCopy: {
+            /** Copy Id */
+            copy_id: string;
         };
         /** Funnel */
         Funnel: {
@@ -13254,6 +13321,39 @@ export interface operations {
             };
         };
     };
+    everyone_segment_v1_admin_marketing_segments_everyone_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     preview_rules_v1_admin_marketing_segments_preview_post: {
         parameters: {
             query?: never;
@@ -14291,6 +14391,43 @@ export interface operations {
             };
         };
     };
+    issue_from_copy_v1_admin_newsletter_issues_from_copy_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FromCopy"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_issue_v1_admin_newsletter_issues__issue_id__put: {
         parameters: {
             query?: never;
@@ -14409,6 +14546,39 @@ export interface operations {
             path: {
                 issue_id: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    newsletter_segment_v1_admin_newsletter_segment_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
