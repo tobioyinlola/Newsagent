@@ -232,22 +232,33 @@ function NewCampaign({ segments, copies, fields }: { segments: SegmentPick[]; co
   const [name, setName] = useState("");
   const seg = segments.find((s) => s.id === segment_id);
   const cp = copies.find((c) => c.id === copy_id);
+  const [issueId, setIssueId] = useState("");
+  const nlCall = async <T,>(path: string, method = "GET", data?: unknown): Promise<T> => {
+    const resp = await fetch(`${import.meta.env.VITE_API_URL ?? ""}/v1/admin/newsletter${path}`, { method, headers: { Authorization: `Bearer ${getToken() ?? ""}`, "Content-Type": "application/json" }, ...(data === undefined ? {} : { body: JSON.stringify(data) }) });
+    const b = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(typeof b.detail === "string" ? b.detail : "Something went wrong. Please try again.");
+    return b as T;
+  };
+  const ensureIssue = async () => {
+    if (issueId) return issueId;
+    const i = await nlCall<{ id: string }>("/issues/from-copy", "POST", { copy_id });
+    setIssueId(i.id);
+    return i.id;
+  };
+  const subs = useQuery({ queryKey: ["nl-summary"], enabled: audience === "newsletter", queryFn: () => nlCall<{ subscribed: number }>("/summary") });
+  const nTest = useMutation({ mutationFn: async () => nlCall<{ sent_to: string }>(`/issues/${await ensureIssue()}/test`, "POST"), onSuccess: (x) => toast(`Test sent to ${x.sent_to}.`) });
+  const nSend = useMutation({
+    mutationFn: async () => nlCall<{ audience: number }>(`/issues/${await ensureIssue()}/send`, "POST"),
+    onSuccess: (x) => { toast(`Sent to ${x.audience.toLocaleString()} subscribers.`); nav(`${MARKETING}/newsletter`); },
+  });
   const to = audience === "everyone" ? "everyone" : audience === "newsletter" ? "the newsletter" : seg?.name;
   const suggested = to && cp ? `${cp.name} to ${to}` : "";
   const create = useMutation({
     mutationFn: async () => {
-      if (audience === "newsletter") { // goes out as a newsletter issue, so website visitors on the list get it too
-        const r = await fetch(`${import.meta.env.VITE_API_URL ?? ""}/v1/admin/newsletter/issues/from-copy`, { method: "POST", headers: { Authorization: `Bearer ${getToken() ?? ""}`, "Content-Type": "application/json" }, body: JSON.stringify({ copy_id }) });
-        const b = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(typeof b.detail === "string" ? b.detail : "Something went wrong. Please try again.");
-        return { newsletterIssue: b.id as string };
-      }
       const sid = audience === "everyone" ? ((await unwrap(api.POST("/v1/admin/marketing/segments/everyone"))) as unknown as { id: string }).id : segment_id;
       return unwrap(api.POST("/v1/admin/marketing/campaigns", { body: { name: name.trim() || suggested, segment_id: sid, copy_id, ab_mode: "split", test_percent: 20, wait_hours: 4, metric: "opens" } }));
     },
     onSuccess: async (c) => {
-      const issue = (c as { newsletterIssue?: string }).newsletterIssue;
-      if (issue) { toast("Draft ready. Test it, then send."); nav(`${MARKETING}/newsletter?issue=${issue}`); return; }
       await qc.invalidateQueries({ queryKey: ["campaigns"] }); toast("Draft created. Check it over, then send it."); url.set({ new: null, segment: null, copy: null, audience: null, open: (c as unknown as Campaign).id });
     },
   });
@@ -265,17 +276,20 @@ function NewCampaign({ segments, copies, fields }: { segments: SegmentPick[]; co
             {audience === "segment" && <Link className="text-sm font-semibold underline" to={`${MARKETING}/segments?edit=new`}>Make a new segment</Link>}
           </Step>
           <Step n={2} title="What do they get?" hint="">
-            <label className="block text-sm font-semibold">Email<select className={inputCls} value={copy_id} onChange={(e) => setCopy(e.target.value)}><option value="">Choose an email…</option>{copies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+            <label className="block text-sm font-semibold">Email<select className={inputCls} value={copy_id} onChange={(e) => { setCopy(e.target.value); setIssueId(""); }}><option value="">Choose an email…</option>{copies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
             <Link className="text-sm font-semibold underline" to={`${MARKETING}/copies?edit=new`}>Write a new email</Link>
           </Step>
           {audience !== "newsletter" && <Step n={3} title="Name it" hint="">
             <label className="block text-sm font-semibold">Name<input className={inputCls} value={name} maxLength={120} placeholder={suggested || "e.g. Welcome nudge"} onChange={(e) => setName(e.target.value)} /></label>
           </Step>}
-          <ErrorBox error={create.error} />
+          <ErrorBox error={create.error ?? nTest.error ?? nSend.error} />
           <div className="flex flex-wrap items-center gap-2">
-            <Button disabled={(audience === "segment" && !segment_id) || !copy_id || (audience !== "newsletter" && !name.trim() && !suggested) || create.isPending} onClick={() => create.mutate()}>{create.isPending ? "Creating…" : "Create draft"}</Button>
+            {audience === "newsletter" ? <>
+              <Button variant="secondary" disabled={!copy_id || nTest.isPending || nSend.isPending} onClick={() => nTest.mutate()}>{nTest.isPending ? "Sending…" : "Send a test to me"}</Button>
+              <Button disabled={!copy_id || !subs.data?.subscribed || nSend.isPending} onClick={() => { if (window.confirm(`Send “${cp?.name}” to ${subs.data?.subscribed.toLocaleString()} newsletter subscribers now? This can’t be undone.`)) nSend.mutate(); }}>{nSend.isPending ? "Sending…" : `Send to ${subs.data?.subscribed.toLocaleString() ?? "…"} subscribers`}</Button>
+            </> : <Button disabled={(audience === "segment" && !segment_id) || !copy_id || (!name.trim() && !suggested) || create.isPending} onClick={() => create.mutate()}>{create.isPending ? "Creating…" : "Create draft"}</Button>}
             <Button variant="secondary" onClick={() => url.set({ new: null, segment: null, copy: null, audience: null })}>Cancel</Button>
-            <span className="text-xs text-muted">{audience === "newsletter" ? "Goes out as a newsletter issue, to everyone on the list." : "Nothing is sent yet."}</span>
+            <span className="text-xs text-muted">{audience === "newsletter" ? "To everyone on the list, website visitors too." : "Nothing is sent yet."}</span>
           </div>
         </div>
       </Card>

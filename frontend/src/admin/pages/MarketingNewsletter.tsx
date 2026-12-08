@@ -5,12 +5,11 @@ import { Button, Card, ErrorBox, Notice } from "../components/ui";
 import { PageIntro, useToast } from "../components/marketingUi";
 import { useCan } from "../lib/can";
 import { getToken } from "../lib/auth";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { MARKETING } from "../components/marketingUi";
 
 type Summary = { subscribed: number; pending: number; unsubscribed: number; sources: Record<string, number>; contact_limit: number; who: { key: string; label: string; count: number }[] };
 type Sub = { id: string; email: string; name: string; source: string; status: string; who: string; who_label: string; joined_at: string; synced: boolean };
-type Issue = { id: string; subject: string; preheader: string; body: string; button_label: string; button_url: string; status: string; audience: number; error: string; sent_at: string | null; created_at: string; sent_by: string };
 type Page<T> = { items: T[]; total: number };
 
 async function call<T>(path: string, method = "GET", data?: unknown): Promise<T> {
@@ -21,16 +20,12 @@ async function call<T>(path: string, method = "GET", data?: unknown): Promise<T>
 }
 
 const SOURCE: Record<string, string> = { signup: "Signed up", website: "Website form", customers: "Added from customers", admin: "Added by team" };
-const BLANK = { subject: "", preheader: "", body: "", button_label: "", button_url: "" };
-const field = "mt-1.5 min-h-11 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm focus:border-ink";
 const badge = (status: string) => <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${status === "sent" || status === "subscribed" ? "bg-brand-green" : status === "failed" || status === "unsubscribed" ? "bg-red-tint" : "border border-line bg-paper text-muted"}`}>{status}</span>;
 
 export function NewsletterTab() {
   const qc = useQueryClient();
   const toast = useToast();
   const manage = useCan()("marketing.manage");
-  const [form, setForm] = useState(BLANK);
-  const [editing, setEditing] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [who, setWho] = useState("");
@@ -38,37 +33,16 @@ export function NewsletterTab() {
   const SIZE = 10;
   const summary = useQuery({ queryKey: ["nl-summary"], queryFn: () => call<Summary>("/summary") });
   const subs = useQuery({ queryKey: ["nl-subs", q, status, who, page], queryFn: () => call<Page<Sub>>(`/subscribers?limit=${SIZE}&offset=${page * SIZE}&q=${encodeURIComponent(q)}&status=${status}&who=${who}`) });
-  const issues = useQuery({ queryKey: ["nl-issues"], queryFn: () => call<Page<Issue>>("/issues?limit=25&offset=0") });
-  const refresh = () => Promise.all(["nl-summary", "nl-subs", "nl-issues"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
-  const save = useMutation({
-    mutationFn: () => editing ? call<Issue>(`/issues/${editing}`, "PUT", form) : call<Issue>("/issues", "POST", form),
-    onSuccess: async (i) => { setEditing(i.id); await refresh(); toast("Draft saved."); },
-  });
-  const test = useMutation({ mutationFn: (id: string) => call<{ sent_to: string }>(`/issues/${id}/test`, "POST"), onSuccess: (r) => toast(`Test sent to ${r.sent_to}.`) });
-  const send = useMutation({
-    mutationFn: (id: string) => call<Issue>(`/issues/${id}/send`, "POST"),
-    onSuccess: async (i) => { await refresh(); setForm(BLANK); setEditing(null); toast(`Sent to ${i.audience.toLocaleString()} subscribers.`); },
-    onError: () => void refresh(),
-  });
-  const remove = useMutation({ mutationFn: (id: string) => call(`/issues/${id}`, "DELETE"), onSuccess: async () => { await refresh(); setForm(BLANK); setEditing(null); toast("Draft deleted."); } });
+  const refresh = () => Promise.all(["nl-summary", "nl-subs"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
   const addCustomers = useMutation({ mutationFn: () => call<{ added: number }>("/add-customers", "POST"), onSuccess: async (r) => { await refresh(); toast(r.added ? `Added ${r.added} customers to the newsletter.` : "Every customer is already on the list."); } });
   const nav = useNavigate();
   const toSegment = useMutation({ mutationFn: () => call<{ id: string }>("/segment", "POST"), onSuccess: (s) => nav(`${MARKETING}/workflows?new=1&segment=${s.id}`) });
-  const [params, setParams] = useSearchParams();
   const sum = summary.data;
-  const current = issues.data?.items.find((i) => i.id === editing);
-  const locked = !!current && ["sending", "sent"].includes(current.status);
-  const ready = form.subject.trim() && form.body.trim();
-  const set = (k: keyof typeof BLANK) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  const wanted = params.get("issue");
-  const found = issues.data?.items.find((i) => i.id === wanted);
-  if (found && editing !== found.id) { queueMicrotask(() => { open(found); setParams({}, { replace: true }); }); }
-  const open = (i: Issue) => { setEditing(i.id); setForm({ subject: i.subject, preheader: i.preheader, body: i.body, button_label: i.button_label, button_url: i.button_url }); window.scrollTo({ top: 0, behavior: "smooth" }); };
   return (
     <div className="space-y-6">
-      <PageIntro title="Newsletter" how={["Sign-ups and website visitors join the list.", "Write an issue, test it, send it.", "Everyone can unsubscribe."]} actions={manage && <><Button variant="secondary" onClick={() => nav(`${MARKETING}/campaigns?new=1&audience=newsletter`)}>Send an email to them</Button><Button variant="secondary" disabled={toSegment.isPending} onClick={() => toSegment.mutate()}>Start a workflow for them</Button></>}>Subscribers and issues.</PageIntro>
+      <PageIntro title="Newsletter" how={["Sign-ups and website visitors join the list.", "Send them an email from Campaigns.", "Everyone can unsubscribe."]} actions={manage && <><Button variant="secondary" onClick={() => nav(`${MARKETING}/campaigns?new=1&audience=newsletter`)}>Send an email to them</Button><Button variant="secondary" disabled={toSegment.isPending} onClick={() => toSegment.mutate()}>Start a workflow for them</Button></>}>Subscribers and issues.</PageIntro>
       <ErrorBox error={toSegment.error} />
-      <ErrorBox error={summary.error ?? subs.error ?? issues.error} />
+      <ErrorBox error={summary.error ?? subs.error} />
       {sum && (
         <section aria-label="Newsletter list">
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -82,26 +56,6 @@ export function NewsletterTab() {
           {sum.subscribed > sum.contact_limit * 0.9 && <div className="mt-3"><Notice tone="warn">The list is close to what your Resend plan holds ({sum.contact_limit.toLocaleString()} contacts). Upgrade the plan before it passes that, or sending will stop.</Notice></div>}
         </section>
       )}
-      <Card title={editing ? "Edit issue" : "New issue"}>
-        <ErrorBox error={save.error ?? test.error ?? send.error ?? remove.error} />
-        {locked && <Notice tone="ok">Sent. Start a new issue to write another.</Notice>}
-        <div className="mt-2 grid gap-4 lg:grid-cols-2">
-          <label className="block text-sm font-semibold">Subject<input className={field} maxLength={200} value={form.subject} onChange={set("subject")} disabled={locked} /></label>
-          <label className="block text-sm font-semibold">Preview <input className={field} maxLength={200} value={form.preheader} onChange={set("preheader")} disabled={locked} /></label>
-        </div>
-        <label className="mt-4 block text-sm font-semibold">Message <textarea className={field} rows={10} maxLength={20000} value={form.body} onChange={set("body")} disabled={locked} /></label>
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          <label className="block text-sm font-semibold">Button text <span className="font-normal text-muted">(optional)</span><input className={field} maxLength={60} value={form.button_label} onChange={set("button_label")} disabled={locked} /></label>
-          <label className="block text-sm font-semibold">Button link <input className={field} maxLength={500} value={form.button_url} onChange={set("button_url")} disabled={locked} /></label>
-        </div>
-        {manage && <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Button disabled={!ready || locked || save.isPending} onClick={() => save.mutate()}>{save.isPending ? "Saving…" : "Save draft"}</Button>
-          <Button variant="secondary" disabled={!editing || locked || test.isPending} onClick={() => editing && test.mutate(editing)}>{test.isPending ? "Sending…" : "Send a test to me"}</Button>
-          <Button disabled={!editing || locked || !ready || send.isPending || !sum?.subscribed} onClick={() => { if (editing && window.confirm(`Send “${form.subject}” to ${sum?.subscribed.toLocaleString()} subscribers now? This can’t be undone.`)) send.mutate(editing); }}>{send.isPending ? "Sending…" : `Send to ${sum?.subscribed.toLocaleString() ?? "…"} subscribers`}</Button>
-          {editing && <><button type="button" className="text-sm underline" onClick={() => { setEditing(null); setForm(BLANK); }}>Start a new issue</button>{!locked && <button type="button" className="text-sm text-brand-red underline" onClick={() => editing && window.confirm("Delete this draft?") && remove.mutate(editing)}>Delete draft</button>}</>}
-          {!editing && <p className="text-xs text-muted">Save first.</p>}
-        </div>}
-      </Card>
       <Card title="Subscribers" actions={manage ? <Button variant="secondary" disabled={addCustomers.isPending} onClick={() => { if (window.confirm("Add every customer who hasn’t opted out of marketing email to the newsletter?")) addCustomers.mutate(); }}>{addCustomers.isPending ? "Adding…" : "Add existing customers"}</Button> : undefined}>
         <ErrorBox error={addCustomers.error} />
         <div className="flex flex-wrap items-center gap-3">

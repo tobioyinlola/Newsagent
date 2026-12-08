@@ -14,10 +14,10 @@ test("a campaign can go to everyone, a segment, or the newsletter list", async (
   await page.getByRole("combobox", { name: "Email" }).selectOption({ label: name });
   await page.screenshot({ path: `${SHOT}/campaign-audience.png`, fullPage: true });
   await page.getByRole("radio", { name: /Newsletter/ }).check();
-  await expect(page.getByText("Goes out as a newsletter issue")).toBeVisible();
-  await page.getByRole("button", { name: "Create draft" }).click();
-  await expect(page.getByLabel("Subject")).toHaveValue("Hello there"); // opened as an issue, ready to test and send
-  await expect(page.getByRole("button", { name: "Send a test to me" })).toBeEnabled();
+  await expect(page.getByText("To everyone on the list")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send a test to me" })).toBeEnabled(); // the newsletter is sent from here, with a test first
+  await expect(page.getByRole("button", { name: /^Send to .* subscribers$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create draft" })).toHaveCount(0);
   await page.goto("/admin/marketing/campaigns?new=1");
   await page.getByRole("combobox", { name: "Email" }).selectOption({ label: name });
   await page.getByRole("button", { name: "Create draft" }).click();
