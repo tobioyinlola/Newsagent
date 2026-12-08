@@ -1,0 +1,146 @@
+"""Back office: research that finds outlets and the contacts they publish, held for review before anything becomes a contact."""
+
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.auth import Principal, require
+from app.config import get_settings
+from app.db import get_session
+from app.models import ResearchFinding, ResearchRun
+from app.models.base import utcnow
+from app.services import paging
+from app.services import research as svc
+from app.services.audit import audit
+from app.services.ratelimit import limit
+
+router = APIRouter(prefix="/v1/admin/prospect-outreach/research", tags=["research"])
+VIEW, MANAGE = "marketing.view", "marketing.manage"
+
+
+def rcard(r: ResearchRun, pending: int = 0, found: int = 0) -> dict:
+    return {
+        "id": r.id, "name": r.name, "mode": r.mode, "seeds": r.seeds, "country": r.country, "max_sites": r.max_sites, "list_name": r.list_name,
+        "status": r.status, "error": r.error, "sites_total": r.sites_total, "sites_done": r.sites_done, "sites_blocked": r.sites_blocked,
+        "created_by": r.created_by, "created_at": r.created_at, "finished_at": r.finished_at, "pending": pending, "found": found,
+    }  # fmt: skip
+
+
+def fcard(f: ResearchFinding) -> dict:
+    return {
+        "id": f.id, "domain": f.domain, "outlet": f.outlet, "website": f.website, "country": f.country, "city": f.city, "email": f.email,
+        "email_kind": f.email_kind, "contact_name": f.contact_name, "contact_title": f.contact_title, "email_source": f.email_source,
+        "name_source": f.name_source, "evidence": f.evidence, "note": f.note, "status": f.status,
+    }  # fmt: skip
+
+
+async def _counts(db: AsyncSession, rid: str) -> tuple[int, int]:
+    rows = dict((await db.execute(select(ResearchFinding.status, func.count()).where(ResearchFinding.run_id == rid, ResearchFinding.email.is_not(None) | (ResearchFinding.contact_name != "") | (ResearchFinding.note == "No published contact found")).group_by(ResearchFinding.status))).all())
+    return int(rows.get("pending", 0)), int(sum(rows.values()))
+
+
+@router.get("/readiness")
+async def readiness(p: Principal = Depends(require(VIEW))) -> dict:
+    return {"search_available": bool(get_settings().research_search_api_key), "user_agent": svc.UA, "max_sites": 100, "pages_per_site": svc.PAGES_PER_SITE}
+
+
+class RunIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    mode: Literal["sites", "directory", "search"]
+    seeds: list[str] = Field(min_length=1, max_length=500)  # websites, one directory page, or the search words
+    country: str = Field(default="", max_length=100)
+    max_sites: int = Field(default=25, ge=1, le=100)
+    list_name: str = Field(default="", max_length=200)
+
+
+@router.post("/runs", dependencies=[Depends(limit("research-run", 10, 60))])
+async def create_run(body: RunIn, p: Principal = Depends(require(MANAGE)), db: AsyncSession = Depends(get_session)) -> dict:
+    if body.mode == "directory" and not svc.normalise_site(body.seeds[0]):
+        raise HTTPException(422, "Give the address of a page that lists outlets, for example https://example.com/top-news-blogs.")
+    if body.mode == "search" and not get_settings().research_search_api_key:
+        raise HTTPException(409, "Search is not set up. Add a Brave Search API key (RESEARCH_SEARCH_API_KEY) on the server, or start from websites or a directory page.")
+    if body.mode == "sites" and not svc.sites_from(body.seeds, 1):
+        raise HTTPException(422, "None of those look like an outlet's website.")
+    try:
+        run = await svc.create_run(db, p.user.email, name=body.name, mode=body.mode, seeds=body.seeds if body.mode != "directory" else [body.seeds[0].strip()], country=body.country, max_sites=body.max_sites, list_name=body.list_name)
+    except ValueError as e:
+        raise HTTPException(409, str(e)) from e
+    audit(db, p.user.email, "research.started", target_type="research_run", target_id=run.id, detail={"mode": body.mode})
+    await db.commit()
+    return rcard(run)
+
+
+@router.get("/runs")
+async def runs(p: Principal = Depends(require(VIEW)), db: AsyncSession = Depends(get_session)) -> dict:
+    rows = (await db.execute(select(ResearchRun).order_by(ResearchRun.created_at.desc()).limit(50))).scalars().all()
+    out = []
+    for r in rows:
+        pending, found = await _counts(db, r.id)
+        out.append(rcard(r, pending, found))
+    return {"items": out}
+
+
+async def _run(db: AsyncSession, rid: str) -> ResearchRun:
+    r = await db.get(ResearchRun, rid)
+    if r is None:
+        raise HTTPException(404, "Research not found.")
+    return r
+
+
+@router.get("/runs/{rid}")
+async def run_detail(
+    rid: str, status: str = "pending", q: str = "", pg: paging.Page = Depends(paging.page(25, 100)), p: Principal = Depends(require(VIEW)), db: AsyncSession = Depends(get_session)
+) -> dict:
+    r = await _run(db, rid)
+    base = select(ResearchFinding).where(ResearchFinding.run_id == rid)
+    if status:
+        base = base.where(ResearchFinding.status == status)
+    if q.strip():
+        like = f"%{q.strip().lower()}%"
+        base = base.where(or_(ResearchFinding.outlet.ilike(like), ResearchFinding.domain.ilike(like), ResearchFinding.email.ilike(like), ResearchFinding.contact_name.ilike(like)))
+    total = await paging.count(db, base)
+    rows = (await db.execute(paging.window(base.order_by(ResearchFinding.domain, ResearchFinding.email, ResearchFinding.id), pg))).scalars().all()
+    pending, found = await _counts(db, rid)
+    return {"run": rcard(r, pending, found), "items": [fcard(f) for f in rows], **paging.meta(pg, total)}
+
+
+@router.post("/runs/{rid}/cancel")
+async def cancel(rid: str, p: Principal = Depends(require(MANAGE)), db: AsyncSession = Depends(get_session)) -> dict:
+    r = await _run(db, rid)
+    if r.status in ("queued", "running"):
+        r.status, r.finished_at = "cancelled", utcnow()
+        audit(db, p.user.email, "research.cancelled", target_type="research_run", target_id=rid)
+        await db.commit()
+    pending, found = await _counts(db, rid)
+    return rcard(r, pending, found)
+
+
+class PickIn(BaseModel):
+    ids: list[str] | None = Field(default=None, max_length=2000)  # None = every finding still waiting for review
+
+
+@router.post("/runs/{rid}/approve")
+async def approve(rid: str, body: PickIn, p: Principal = Depends(require(MANAGE)), db: AsyncSession = Depends(get_session)) -> dict:
+    """Approved findings become contacts in the run's list (never emailed by this). Returns how many were added."""
+    r = await _run(db, rid)
+    out = await svc.approve(db, r, body.ids, p.user.email)
+    audit(db, p.user.email, "research.approved", target_type="research_run", target_id=rid, detail=out)
+    await db.commit()
+    return {**out, "list_name": r.list_name}
+
+
+@router.post("/runs/{rid}/reject")
+async def reject(rid: str, body: PickIn, p: Principal = Depends(require(MANAGE)), db: AsyncSession = Depends(get_session)) -> dict:
+    await _run(db, rid)
+    q = select(ResearchFinding).where(ResearchFinding.run_id == rid, ResearchFinding.status == "pending")
+    if body.ids is not None:
+        q = q.where(ResearchFinding.id.in_(body.ids))
+    rows = list((await db.execute(q)).scalars())
+    for f in rows:
+        f.status = "rejected"
+    audit(db, p.user.email, "research.rejected", target_type="research_run", target_id=rid, detail={"count": len(rows)})
+    await db.commit()
+    return {"rejected": len(rows)}

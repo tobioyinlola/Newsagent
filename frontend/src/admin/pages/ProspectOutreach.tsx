@@ -287,7 +287,7 @@ export function OutreachTab() {
 
 // A section of its own, apart from the conversations with outlets: who to write to, what to say, and the sending.
 export const PROSPECT_OUTREACH = "/prospect-outreach";
-const SECTIONS: [string, string, string][] = [["contacts", "Contacts", "Companies and people to write to: add them by typing or CSV"], ["templates", "Templates", "The emails sent to them, written by you or the agent"], ["sends", "Sends", "Send a template to your contacts from Gmail, a few at a time"]];
+const SECTIONS: [string, string, string][] = [["contacts", "Contacts", "Companies and people to write to: add them by typing or CSV"], ["research", "Research", "Find outlets, blogs and news sites and the contacts they publish, for your review"], ["templates", "Templates", "The emails sent to them, written by you or the agent"], ["sends", "Sends", "Send a template to your contacts from Gmail, a few at a time"]];
 
 export function ProspectOutreachAdmin() {
   const tab = useParams()["*"] ?? "";
@@ -302,9 +302,145 @@ export function ProspectOutreachAdmin() {
       </nav>
       <main className="space-y-5">
         {tab === "contacts" && <ProspectsTab />}
+        {tab === "research" && <ResearchTab />}
         {tab === "templates" && <TemplatesTab />}
         {tab === "sends" && <OutreachTab />}
       </main>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- research
+type Run = { id: string; name: string; mode: "sites" | "directory" | "search"; seeds: string[]; country: string; max_sites: number; list_name: string; status: string; error: string; sites_total: number; sites_done: number; sites_blocked: number; created_by: string; pending: number; found: number };
+type Finding = { id: string; domain: string; outlet: string; website: string; country: string; city: string; email: string | null; email_kind: string; contact_name: string; contact_title: string; email_source: string; name_source: string; evidence: string; note: string; status: string };
+const RESEARCH = `${BASE}/research`;
+const RUN_TONE: Record<string, string> = { queued: "bg-brand-peach", running: "bg-lime-tint", done: "bg-brand-green", failed: "bg-red-tint", cancelled: "border border-line bg-paper text-muted" };
+const MODES: [Run["mode"], string, string][] = [["sites", "Websites I give", "A list of outlet or blog websites, one per line."], ["directory", "A page that lists outlets", "A directory, ranking or Wikipedia list: it reads the outlets that page links to."], ["search", "Search words", "It searches the web for outlets. Needs a search key on the server."]];
+
+function NewResearch({ searchOk, onDone }: { searchOk: boolean; onDone: () => void }) {
+  const qc = useQueryClient();
+  const [f, setF] = useState({ name: "", mode: "sites" as Run["mode"], text: "", country: "", max_sites: 25, list_name: "" });
+  const create = useMutation({
+    mutationFn: () => call<Run>(`${RESEARCH}/runs`, "POST", { name: f.name, mode: f.mode, seeds: f.mode === "sites" ? f.text.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean) : [f.text.trim()], country: f.country, max_sites: f.max_sites, list_name: f.list_name }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["po-research"] }); onDone(); },
+  });
+  return (
+    <form className="grid gap-3 rounded-xl border-2 border-ink bg-white p-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
+      <label className="text-xs font-semibold sm:col-span-2">Name this research<input required maxLength={120} placeholder="For example: Nigerian tech blogs" className={`${field} mt-1 block w-full`} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+      <fieldset className="sm:col-span-2"><legend className="text-xs font-semibold">Where should it look?</legend>
+        <div className="mt-1 grid gap-2 sm:grid-cols-3">{MODES.map(([k, label, hint]) => <label key={k} className={`cursor-pointer rounded-lg border p-3 text-sm ${f.mode === k ? "border-ink bg-brand-green" : "border-line hover:border-ink"} ${k === "search" && !searchOk ? "opacity-60" : ""}`}><input type="radio" name="research-mode" className="mr-2" checked={f.mode === k} onChange={() => setF({ ...f, mode: k, text: "" })} /><b>{label}</b><span className="mt-1 block text-xs text-muted">{hint}{k === "search" && !searchOk ? " Not set up yet." : ""}</span></label>)}</div>
+      </fieldset>
+      {f.mode === "sites" && <label className="text-xs font-semibold sm:col-span-2">Websites (one per line)<textarea required rows={5} className={`${field} mt-1 block w-full font-mono`} placeholder={"techcabal.com\nexample-blog.com"} value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} /></label>}
+      {f.mode === "directory" && <label className="text-xs font-semibold sm:col-span-2">Address of the page<input required type="url" className={`${field} mt-1 block w-full`} placeholder="https://…" value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} /></label>}
+      {f.mode === "search" && <label className="text-xs font-semibold sm:col-span-2">Search words<input required className={`${field} mt-1 block w-full`} placeholder="technology news blogs in Kenya" value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} /></label>}
+      <label className="text-xs font-semibold">Country (optional)<input maxLength={100} className={`${field} mt-1 block w-full`} value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} /></label>
+      <label className="text-xs font-semibold">Most websites to read<input type="number" min={1} max={100} className={`${field} mt-1 block w-full`} value={f.max_sites} onChange={(e) => setF({ ...f, max_sites: Number(e.target.value) })} /></label>
+      <label className="text-xs font-semibold sm:col-span-2">List the approved contacts go into<input maxLength={200} placeholder={f.name || "Same as the name"} className={`${field} mt-1 block w-full`} value={f.list_name} onChange={(e) => setF({ ...f, list_name: e.target.value })} /></label>
+      <p className="text-sm text-muted sm:col-span-2">It reads each site’s public contact, about, team and advertising pages like a polite visitor: it obeys robots.txt, reads only a few pages per site, and never guesses an email. Nothing it finds can be emailed until you approve it.</p>
+      <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={create.isPending}>{create.isPending ? "Starting…" : "Start research"}</Button><Button type="button" variant="secondary" onClick={onDone}>Cancel</Button></div>
+      <div className="sm:col-span-2"><ErrorBox error={create.error} /></div>
+    </form>
+  );
+}
+
+function FindingRow({ f, checked, onCheck }: { f: Finding; checked: boolean; onCheck: (on: boolean) => void }) {
+  const pending = f.status === "pending";
+  return (
+    <li className="rounded-lg border border-line bg-white p-3 text-sm">
+      <div className="flex items-start gap-3">
+        {pending && <input type="checkbox" className="mt-1" aria-label={`Select ${f.contact_name || f.email || f.outlet}`} checked={checked} onChange={(e) => onCheck(e.target.checked)} />}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="min-w-0"><strong>{f.outlet || f.domain}</strong> <span className="text-muted">{f.domain}{f.country ? ` · ${f.country}` : ""}{f.city ? `, ${f.city}` : ""}</span></span>
+            <span className={`${chip} ${f.status === "approved" ? "bg-brand-green" : f.status === "rejected" ? "border border-line bg-paper text-muted" : "bg-lime-tint"}`}>{f.status === "pending" ? "Needs review" : f.status[0].toUpperCase() + f.status.slice(1)}</span>
+          </div>
+          <p className="mt-1">{f.contact_name ? <b>{f.contact_name}</b> : <span className="text-muted">No person named</span>}{f.contact_title ? `, ${f.contact_title}` : ""}{f.email ? <> · <span className={`${chip} bg-paper`}>{f.email}</span></> : <span className="text-muted"> · no email published</span>}</p>
+          {f.note && <p className="mt-1 font-semibold text-muted">{f.note}</p>}
+          <p className="mt-1 text-xs text-muted">{f.email_source && <>Email found on <a className="break-all underline" href={f.email_source} target="_blank" rel="noreferrer">{f.email_source}</a>. </>}{f.name_source && f.name_source !== f.email_source && <>Named on <a className="break-all underline" href={f.name_source} target="_blank" rel="noreferrer">{f.name_source}</a>.</>}</p>
+          {f.evidence && <p className="mt-1 rounded bg-paper p-2 text-xs text-muted">“…{f.evidence}…”</p>}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function Review({ run }: { run: Run }) {
+  const qc = useQueryClient();
+  const [status, setStatus] = useState("pending");
+  const [search, setSearch] = useState("");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const qs = `status=${status}${search.trim() ? `&q=${encodeURIComponent(search.trim())}` : ""}`;
+  const paged = usePaged(["po-findings", run.id, qs, run.pending], (limit, offset) => call<{ items: Finding[]; total: number }>(`${RESEARCH}/runs/${run.id}?${qs}&limit=${limit}&offset=${offset}`), { size: 25 });
+  const done = () => { setPicked(new Set()); for (const k of ["po-research", "po-findings", "po-lists", "prospects", "prospects-summary"]) void qc.invalidateQueries({ queryKey: [k] }); };
+  const approve = useMutation({ mutationFn: (ids: string[] | null) => call<{ contacts_added: number; already_had: number; blocked: number; list_name: string }>(`${RESEARCH}/runs/${run.id}/approve`, "POST", { ids }), onSuccess: done });
+  const reject = useMutation({ mutationFn: (ids: string[] | null) => call<{ rejected: number }>(`${RESEARCH}/runs/${run.id}/reject`, "POST", { ids }), onSuccess: done });
+  const ids = [...picked];
+  const toggle = (id: string, on: boolean) => setPicked((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; });
+  return (
+    <div className="space-y-3 border-t border-line p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5">{[["pending", "Needs review"], ["approved", "Approved"], ["rejected", "Rejected"], ["", "All"]].map(([k, l]) => <button key={k} type="button" aria-pressed={status === k} onClick={() => { setStatus(k); setPicked(new Set()); }} className={`min-h-9 rounded-full border px-3 text-sm font-semibold ${status === k ? "border-ink bg-brand-green" : "border-line bg-white hover:border-ink"}`}>{l}</button>)}</div>
+        <input type="search" aria-label="Search findings" placeholder="Search outlet, email or name…" value={search} onChange={(e) => setSearch(e.target.value)} className={`${field} min-w-0 flex-1`} />
+      </div>
+      {status === "pending" && paged.items.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button disabled={approve.isPending || !ids.length} onClick={() => approve.mutate(ids)}>Approve {ids.length ? `${ids.length} selected` : "selected"}</Button>
+          <Button variant="secondary" disabled={approve.isPending || !run.pending} onClick={() => { if (window.confirm(`Approve all ${run.pending} waiting findings? They become contacts in “${run.list_name}”. Nothing is emailed.`)) approve.mutate(null); }}>Approve all {run.pending}</Button>
+          <Button variant="secondary" disabled={reject.isPending || !ids.length} onClick={() => reject.mutate(ids)}>Reject selected</Button>
+          <button type="button" className="text-sm font-semibold underline" onClick={() => setPicked(new Set(paged.items.map((f) => f.id)))}>Select this page</button>
+        </div>
+      )}
+      {approve.data && <p role="status" className="rounded-lg bg-lime-tint p-3 text-sm">{approve.data.contacts_added} added to “{approve.data.list_name}”{approve.data.already_had ? `, ${approve.data.already_had} already in your list` : ""}{approve.data.blocked ? `, ${approve.data.blocked} left out (on the do-not-email list)` : ""}. They are ready to write to under <b>Sends</b>; nothing has been emailed.</p>}
+      <ErrorBox error={paged.query.error ?? approve.error ?? reject.error} />
+      <ul className="space-y-2">{paged.items.map((f) => <FindingRow key={f.id} f={f} checked={picked.has(f.id)} onCheck={(on) => toggle(f.id, on)} />)}</ul>
+      {!paged.items.length && !paged.query.isLoading && <p className="text-sm text-muted">{status === "pending" ? (run.status === "running" || run.status === "queued" ? "Nothing to review yet. Findings appear here as each site is read." : "Nothing waiting for review.") : "Nothing here."}</p>}
+      <Pager total={paged.total} page={paged.page} size={paged.size} onPage={paged.setPage} noun="findings" busy={paged.query.isFetching} />
+    </div>
+  );
+}
+
+function RunRow({ run, canEdit }: { run: Run; canEdit: boolean }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const cancel = useMutation({ mutationFn: () => call<Run>(`${RESEARCH}/runs/${run.id}/cancel`, "POST"), onSuccess: () => qc.invalidateQueries({ queryKey: ["po-research"] }) });
+  const active = run.status === "queued" || run.status === "running";
+  const pct = run.sites_total ? Math.round((run.sites_done / run.sites_total) * 100) : 0;
+  return (
+    <li className="rounded-xl border border-line bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <div className="min-w-0"><strong>{run.name}</strong> <span className={`${chip} ${RUN_TONE[run.status] ?? ""}`}>{run.status[0].toUpperCase() + run.status.slice(1)}</span>
+          <p className="text-sm text-muted">{MODES.find((m) => m[0] === run.mode)?.[1]} · {run.mode === "sites" ? `${run.seeds.length} ${run.seeds.length === 1 ? "website" : "websites"}` : run.seeds[0]} · into “{run.list_name}”</p></div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant={run.pending ? "primary" : "secondary"} onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Hide" : run.pending ? `Review ${run.pending}` : "Open"}</Button>
+          {canEdit && active && <Button variant="danger" disabled={cancel.isPending} onClick={() => cancel.mutate()}>Cancel</Button>}
+        </div>
+      </div>
+      <div className="px-4 pb-4 text-sm">
+        {run.status !== "queued" && <div><div className="h-2 overflow-hidden rounded-full bg-paper" role="progressbar" aria-label="Websites read" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-brand-green" style={{ width: `${pct}%` }} /></div><p className="mt-1 text-muted">{run.sites_done} of {run.sites_total} websites read{run.sites_blocked ? ` · ${run.sites_blocked} could not be read` : ""} · {run.found} findings, {run.pending} waiting for review</p></div>}
+        {run.status === "queued" && <p className="text-muted">Waiting to start. It begins within a minute.</p>}
+        {run.error && <p className="mt-1 font-semibold text-brand-red">{run.error}</p>}
+      </div>
+      <ErrorBox error={cancel.error} />
+      {open && <Review run={run} />}
+    </li>
+  );
+}
+
+export function ResearchTab() {
+  const canEdit = useCan()("marketing.manage");
+  const [creating, setCreating] = useState(false);
+  const ready = useQuery({ queryKey: ["po-research-ready"], queryFn: () => call<{ search_available: boolean }>(`${RESEARCH}/readiness`) });
+  const list = useQuery({ queryKey: ["po-research"], queryFn: () => call<{ items: Run[] }>(`${RESEARCH}/runs`), refetchInterval: (q) => (q.state.data?.items.some((r) => r.status === "queued" || r.status === "running") ? 8000 : false) });
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><h2 className="text-xl font-bold">Research</h2><p className="mt-1 text-sm text-muted">Find outlets, blogs and news sites and the contacts they publish. It reads their public pages only, records the page each email and name came from, and holds everything for your review before it becomes a contact.</p></div>
+        {canEdit && !creating && <Button onClick={() => setCreating(true)}>New research</Button>}
+      </div>
+      {creating && <NewResearch searchOk={ready.data?.search_available ?? false} onDone={() => setCreating(false)} />}
+      <ErrorBox error={list.error ?? ready.error} />
+      <ul className="space-y-3">{(list.data?.items ?? []).map((r) => <RunRow key={r.id} run={r} canEdit={canEdit} />)}</ul>
+      {!list.data?.items.length && !list.isLoading && !creating && <p className="rounded-xl border border-dashed border-line bg-white p-8 text-center text-sm text-muted">No research yet. Start one from a list of websites, a directory page, or search words.</p>}
     </div>
   );
 }

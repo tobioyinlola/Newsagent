@@ -28,7 +28,8 @@ UNUSABLE = {
     "customerservice", "service", "abuse", "privacy", "legal", "security", "compliance", "dmca", "billing", "accounts", "accounting", "invoices",
     "noreply", "no-reply", "donotreply", "do-not-reply", "unsubscribe", "postmaster", "webmaster", "mailer-daemon", "bounce", "bounces", "notifications",
 }  # fmt: skip
-ROLE = {"founders", "founder", "ceo", "partnerships", "partners", "partnership", "marketing", "media", "press", "pr", "growth", "sales", "bd", "business"}
+ROLE = {"founders", "founder", "ceo", "partnerships", "partners", "partnership", "marketing", "media", "press", "pr", "growth", "sales", "bd", "business",
+        "editor", "editors", "editorial", "newsroom", "news", "tips", "submissions", "advertise", "advertising", "ads", "contributors", "writeforus", "desk"}  # fmt: skip
 GENERAL = {"info", "hello", "hi", "contact", "team", "hey", "mail", "office", "enquiries", "inquiries", "general", "welcome", "connect"}
 FREE_MAIL = {"gmail.com", "googlemail.com", "yahoo.com", "outlook.com", "hotmail.com", "icloud.com", "proton.me", "protonmail.com", "aol.com", "live.com", "msn.com"}
 OPEN = {"ready", "needs_contact", "excluded"}  # states an import may recompute; every later state belongs to the team

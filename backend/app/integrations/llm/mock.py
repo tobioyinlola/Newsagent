@@ -79,6 +79,9 @@ class MockScriptLLM(ScriptLLM):
         what = (facts.get("what_they_do") or facts.get("team_notes") or facts.get("sector") or "").strip().rstrip(".")
         return {"line": f"I noticed {facts.get('company', 'your company')}: {what}." if what else ""}
 
+    async def extract_contacts(self, site: str, pages: list[dict]) -> dict:
+        return {"outlet": "", "country": "", "city": "", "people": []}
+
     async def parse_brief(self, brief_text: str, website_url: str | None) -> dict:
         sentences = [x.strip() for x in re.split(r"(?<=[.!?])\s+|\n+", brief_text.strip()) if x.strip()]
         first = (sentences[0] if sentences else brief_text).rstrip(".!?")[:200]
