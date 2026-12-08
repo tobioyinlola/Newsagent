@@ -20,6 +20,7 @@ class NewsletterSubscriber(Base, TimestampMixin):
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     unsubscribed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     resend_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # in the Resend segment since
+    who: Mapped[str] = mapped_column(String(12), default="", server_default="", index=True)  # who they say they are (see WHO in services/newsletter.py); empty = not said
     confirm_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 

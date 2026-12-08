@@ -147,3 +147,14 @@ async def test_one_written_email_can_go_to_everyone_on_the_newsletter_and_to_eve
     issue = (await client.post("/v1/admin/newsletter/issues/from-copy", headers=OPS, json={"copy_id": copy.json()["id"]})).json()
     assert issue["status"] == "draft" and issue["subject"] == "Hi there" and "Hello there," in issue["body"] and issue["button_label"] == "Read"
     assert (await client.post("/v1/admin/newsletter/issues/from-copy", headers=OPS, json={"copy_id": "nope"})).status_code == 404
+
+
+async def test_a_visitor_says_who_they_are_and_the_team_sees_the_mix(client, workspace):
+    for email, who in (("a@founder.example", "founder"), ("b@founder.example", "founder"), ("c@acc.example", "accelerator"), ("d@x.example", "not-a-thing"), ("e@x.example", "")):
+        assert (await client.post("/v1/newsletter/subscribe", json={"name": "N", "email": email, "who": who})).status_code == 200
+    rows = (await client.get("/v1/admin/newsletter/subscribers?limit=50&who=founder", headers=OPS)).json()
+    assert rows["total"] == 2 and {r["who_label"] for r in rows["items"]} == {"Startup Founders"}
+    assert (await client.get("/v1/admin/newsletter/subscribers?who=none", headers=OPS)).json()["total"] == 2  # an unknown value is not stored
+    assert (await client.get("/v1/admin/newsletter/subscribers?who=accelerator", headers=OPS)).json()["total"] == 1
+    mix = {m["key"]: m["count"] for m in (await client.get("/v1/admin/newsletter/summary", headers=OPS)).json()["who"]}
+    assert set(mix) == {"founder", "smb", "growing", "established", "executive", "accelerator", "none"}  # counts are of confirmed subscribers: none have confirmed yet
