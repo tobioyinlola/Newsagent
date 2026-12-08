@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin, new_id, utcnow
@@ -33,6 +33,8 @@ class ProspectCampaign(Base, TimestampMixin):
     audience: Mapped[dict] = mapped_column(JSON, default=dict)  # {source, region}: who is picked, always only contacts that are "ready"
     daily_cap: Mapped[int] = mapped_column(Integer, default=30)
     gap_minutes: Mapped[int] = mapped_column(Integer, default=5)
+    personalise: Mapped[bool] = mapped_column(Boolean, default=False)  # the agent writes one personal line per contact, for {{personal_line}}
+    personal_brief: Mapped[str] = mapped_column(Text, default="")  # the angle to take, in the team's words
     status: Mapped[str] = mapped_column(String(10), default="draft", index=True)  # draft | running | paused | stopped
     paused_reason: Mapped[str] = mapped_column(String(300), default="")
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -55,6 +57,7 @@ class ProspectSend(Base):
     body: Mapped[str] = mapped_column(Text, default="")
     error: Mapped[str] = mapped_column(String(300), default="")
     message_id: Mapped[str] = mapped_column(String(300), default="")
+    personal_line: Mapped[str] = mapped_column(Text, default="")  # what the agent wrote for this person ("" when it had nothing real to say)
     reply: Mapped[str] = mapped_column(Text, default="")
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
     replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

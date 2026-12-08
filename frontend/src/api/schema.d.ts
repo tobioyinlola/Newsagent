@@ -2471,6 +2471,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/prospect-outreach/personal-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Personal Preview
+         * @description What the agent would write for one contact (the next ready one when none is named), so the team can judge it before a campaign runs.
+         */
+        post: operations["personal_preview_v1_admin_prospect_outreach_personal_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/prospect-outreach/preview": {
         parameters: {
             query?: never;
@@ -6345,6 +6365,16 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Personal Brief
+             * @default
+             */
+            personal_brief: string;
+            /**
+             * Personalise
+             * @default false
+             */
+            personalise: boolean;
+            /**
              * Region
              * @default
              */
@@ -8004,6 +8034,16 @@ export interface components {
             key: string;
             /** Label */
             label: string;
+        };
+        /** PersonalIn */
+        PersonalIn: {
+            /**
+             * Brief
+             * @default
+             */
+            brief: string;
+            /** Prospect Id */
+            prospect_id?: string | null;
         };
         /** PhotoConfirmIn */
         PhotoConfirmIn: {
@@ -9824,6 +9864,11 @@ export interface components {
              * @default
              */
             name: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
             /**
              * Title
              * @default
@@ -16040,6 +16085,43 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    personal_preview_v1_admin_prospect_outreach_personal_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonalIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

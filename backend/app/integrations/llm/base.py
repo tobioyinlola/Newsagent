@@ -117,6 +117,10 @@ class ScriptLLM(ABC):
         """Write a first-contact email to a company from the operator's brief: {"subject", "body"} using only the given merge tags."""
         raise NotImplementedError("Outreach drafting is not configured for this provider")
 
+    async def write_personal_line(self, facts: dict, brief: str) -> dict:
+        """One or two sentences about this contact for the opening of an email, from the given facts only: {"line"} ("" when the facts say nothing real)."""
+        raise NotImplementedError("Outreach drafting is not configured for this provider")
+
     async def write_news(self, source_text: str, source_name: str, feedback: str = "") -> NewsDraft:
         """`feedback`: why the last attempt was rejected (word counts, say), so the next one can fix exactly that."""
         raise NotImplementedError("News rewriting is not configured for this provider")

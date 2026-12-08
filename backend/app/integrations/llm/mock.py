@@ -75,6 +75,10 @@ class MockScriptLLM(ScriptLLM):
             "body": f"Hi {{{{first_name|there}}}},\n\n{topic}.\n\nWould it be useful to talk for 10 minutes?\n\nBest,\n{sender}",
         }
 
+    async def write_personal_line(self, facts: dict, brief: str) -> dict:
+        what = (facts.get("what_they_do") or facts.get("team_notes") or facts.get("sector") or "").strip().rstrip(".")
+        return {"line": f"I noticed {facts.get('company', 'your company')}: {what}." if what else ""}
+
     async def parse_brief(self, brief_text: str, website_url: str | None) -> dict:
         sentences = [x.strip() for x in re.split(r"(?<=[.!?])\s+|\n+", brief_text.strip()) if x.strip()]
         first = (sentences[0] if sentences else brief_text).rstrip(".!?")[:200]

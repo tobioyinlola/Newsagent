@@ -16,8 +16,8 @@ const chip = "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-b
 
 type Readiness = { mailbox: string; mailbox_ready: boolean; outreach_on: boolean; postal_address_set: boolean; paused: boolean; daily_limit: number; sent_today: number; blocker: string; sender_name: string; sender_title: string; tags: { key: string; label: string; example: string }[] };
 type Template = { id: string; name: string; subject: string; body: string };
-type Campaign = { id: string; name: string; status: string; paused_reason: string; template_id: string | null; subject: string; body: string; source: string; region: string; daily_cap: number; gap_minutes: number; waiting: number; sent: number; replied: number; stopped: number; failed: number; sent_today: number };
-type Send = { id: string; email: string; company: string; contact_name: string; status: string; subject: string; body: string; error: string; reply: string; sent_at: string };
+type Campaign = { id: string; name: string; status: string; paused_reason: string; template_id: string | null; subject: string; body: string; source: string; region: string; daily_cap: number; gap_minutes: number; personalise: boolean; personal_brief: string; waiting: number; sent: number; replied: number; stopped: number; failed: number; sent_today: number };
+type Send = { id: string; email: string; company: string; contact_name: string; status: string; subject: string; body: string; personal_line: string; error: string; reply: string; sent_at: string };
 type ListRow = { name: string; contacts: number; ready: number };
 type AddResult = { rows: number; added: number; already_had: number; invalid: number; blocked: number; unusable: number; problems: string[] };
 
@@ -37,7 +37,7 @@ function AddResultNote({ r }: { r: AddResult }) {
 export function AddContacts({ onAdded }: { onAdded: () => void }) {
   const qc = useQueryClient();
   const lists = useLists();
-  const blank = { name: "", email: "", company: "", title: "", city: "", country: "" };
+  const blank = { name: "", email: "", company: "", title: "", city: "", country: "", notes: "" };
   const [c, setC] = useState(blank);
   const [list, setList] = useState("");
   const [res, setRes] = useState<AddResult | null>(null);
@@ -70,11 +70,12 @@ export function AddContacts({ onAdded }: { onAdded: () => void }) {
         <label className="text-xs font-semibold">Job title<input className={`${field} mt-1 block w-full`} value={c.title} onChange={set("title")} /></label>
         <label className="text-xs font-semibold">City<input className={`${field} mt-1 block w-full`} value={c.city} onChange={set("city")} /></label>
         <label className="text-xs font-semibold">Country<input className={`${field} mt-1 block w-full`} value={c.country} onChange={set("country")} /></label>
+        <label className="text-xs font-semibold sm:col-span-3">Notes about them (optional)<textarea rows={2} maxLength={1000} placeholder="Anything true and useful, for example “Runs a weekly fintech newsletter in Lagos”. The agent may use it for a personal line." className={`${field} mt-1 block w-full`} value={c.notes} onChange={set("notes")} /></label>
         <div className="sm:col-span-3"><Button type="submit" disabled={add.isPending}>{add.isPending ? "Adding…" : "Add contact"}</Button></div>
       </form>
       <div className="mt-4 border-t border-line pt-4">
         <p className="text-sm font-semibold">Or upload a CSV</p>
-        <p className="mt-1 text-sm text-muted">The first row is a header. Only <code>email</code> is required. These are understood: name (or first name and last name), company, title, website, city, country.</p>
+        <p className="mt-1 text-sm text-muted">The first row is a header. Only <code>email</code> is required. These are understood: name (or first name and last name), company, title, website, city, country, and notes (anything true about them, used for personal lines).</p>
         <div className="mt-2 flex flex-wrap items-center gap-3"><input type="file" accept=".csv,text/csv" aria-label="Contacts CSV file" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />{busy && <span aria-busy="true" className="text-sm text-muted">Uploading…</span>}</div>
       </div>
       <ErrorBox error={add.error} />
@@ -184,7 +185,9 @@ function NewCampaign({ onDone }: { onDone: () => void }) {
   const qc = useQueryClient();
   const templates = useQuery({ queryKey: ["po-templates"], queryFn: () => call<{ items: Template[] }>(`${BASE}/templates`) });
   const lists = useLists();
-  const [f, setF] = useState({ name: "", template_id: "", source: "", daily_cap: 30, gap_minutes: 5 });
+  const [f, setF] = useState({ name: "", template_id: "", source: "", daily_cap: 30, gap_minutes: 5, personalise: false, personal_brief: "" });
+  const [tried, setTried] = useState<{ contact: string; company: string; line: string; nothing_to_say: boolean; facts_used: Record<string, string> } | null>(null);
+  const tryIt = useMutation({ mutationFn: () => call<NonNullable<typeof tried>>(`${BASE}/personal-preview`, "POST", { brief: f.personal_brief }), onSuccess: setTried });
   const create = useMutation({ mutationFn: () => call<Campaign>(`${BASE}/campaigns`, "POST", { ...f, template_id: f.template_id || null }), onSuccess: () => { void qc.invalidateQueries({ queryKey: ["po-campaigns"] }); onDone(); } });
   const picked = lists.data?.items.find((l) => l.name === f.source);
   const ready = f.source ? picked?.ready : lists.data?.items.reduce((n, l) => n + l.ready, 0);
@@ -195,6 +198,17 @@ function NewCampaign({ onDone }: { onDone: () => void }) {
       <label className="text-xs font-semibold">Send to<select className={`${field} mt-1 block w-full`} value={f.source} onChange={(e) => setF({ ...f, source: e.target.value })}><option value="">Every ready contact</option>{(lists.data?.items ?? []).map((l) => <option key={l.name} value={l.name}>{l.name} ({l.ready} ready)</option>)}</select></label>
       <label className="text-xs font-semibold">At most per day<input type="number" min={1} max={500} className={`${field} mt-1 block w-full`} value={f.daily_cap} onChange={(e) => setF({ ...f, daily_cap: Number(e.target.value) })} /></label>
       <label className="text-xs font-semibold">Minutes between emails<input type="number" min={1} max={240} className={`${field} mt-1 block w-full`} value={f.gap_minutes} onChange={(e) => setF({ ...f, gap_minutes: Number(e.target.value) })} /></label>
+      <div className="rounded-lg bg-paper p-3 sm:col-span-2">
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={f.personalise} onChange={(e) => setF({ ...f, personalise: e.target.checked })} /><span><b>Personalise each email with the agent.</b> It writes one short line per person for <code>{"{{personal_line}}"}</code> in your template, using only what is in your list about them (what they do, sector, city, role, your notes). It looks nothing up, and when there is nothing real to say it leaves the line out.</span></label>
+        {f.personalise && (
+          <div className="mt-3 space-y-2">
+            <label className="block text-xs font-semibold">The angle (optional)<input maxLength={600} className={`${field} mt-1 block w-full`} placeholder="For example: we turn launch news into a news video" value={f.personal_brief} onChange={(e) => setF({ ...f, personal_brief: e.target.value })} /></label>
+            <Button type="button" variant="secondary" disabled={tryIt.isPending} onClick={() => tryIt.mutate()}>{tryIt.isPending ? "Writing…" : "Try it on a contact"}</Button>
+            <ErrorBox error={tryIt.error} />
+            {tried && <div role="status" className="rounded-lg border border-line bg-white p-3 text-sm"><p className="text-xs font-semibold uppercase tracking-wide text-muted">For {tried.contact}{tried.contact !== tried.company ? ` (${tried.company})` : ""}</p>{tried.line ? <p className="mt-1">{tried.line}</p> : <p className="mt-1 text-muted">{tried.nothing_to_say ? "Nothing to go on for this contact (only a name and company), so the line would be left out. Add notes or a description to get one." : "The line would be left out."}</p>}</div>}
+          </div>
+        )}
+      </div>
       <p className="text-sm text-muted sm:col-span-2">{ready ?? "…"} contacts are ready. At this pace that is about {ready ? Math.ceil(ready / Math.max(1, f.daily_cap)) : "…"} {ready === 1 ? "day" : "days"}. New contacts added to the list later are sent too. Start slowly: a new mailbox that sends too much too fast gets blocked.</p>
       <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={create.isPending || !f.template_id}>{create.isPending ? "Creating…" : "Create campaign"}</Button><Button type="button" variant="secondary" onClick={onDone}>Cancel</Button></div>
       <div className="sm:col-span-2"><ErrorBox error={create.error} /></div>
@@ -216,6 +230,7 @@ function Detail({ c }: { c: Campaign }) {
         {paged.items.map((s) => (
           <li key={s.id} className="rounded-lg border border-line p-3">
             <div className="flex flex-wrap items-center justify-between gap-2"><span className="min-w-0"><strong>{s.contact_name || s.company}</strong> <span className="text-muted">{s.email}</span></span><span className="flex items-center gap-2"><span className="text-xs text-muted">{new Date(s.sent_at).toLocaleString()}</span><span className={`${chip} ${TONE[s.status === "stopped" ? "stopped_by_person" : s.status] ?? ""}`}>{SEND_LABEL[s.status] ?? s.status}</span></span></div>
+            {s.personal_line && <p className="mt-2 text-muted"><span className="font-semibold">Personal line:</span> {s.personal_line}</p>}
             {s.error && <p className="mt-1 text-brand-red">{s.error}</p>}
             {s.reply && <p className="mt-2 rounded bg-paper p-2"><span className="font-semibold">Their reply:</span> {s.reply}</p>}
           </li>
@@ -234,7 +249,7 @@ function CampaignRow({ c, canEdit }: { c: Campaign; canEdit: boolean }) {
   return (
     <li className="rounded-xl border border-line bg-white">
       <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <div className="min-w-0"><strong>{c.name}</strong> <span className={`${chip} ${TONE[c.status] ?? ""}`}>{c.status[0].toUpperCase() + c.status.slice(1)}</span><p className="text-sm text-muted">{c.source || "Every ready contact"} · up to {c.daily_cap} a day, {c.gap_minutes} min apart · {c.sent_today} sent today</p></div>
+        <div className="min-w-0"><strong>{c.name}</strong> <span className={`${chip} ${TONE[c.status] ?? ""}`}>{c.status[0].toUpperCase() + c.status.slice(1)}</span>{c.personalise && <span className={`${chip} ml-1 bg-lilac`}>Personalised</span>}<p className="text-sm text-muted">{c.source || "Every ready contact"} · up to {c.daily_cap} a day, {c.gap_minutes} min apart · {c.sent_today} sent today</p></div>
         {canEdit && <div className="flex flex-wrap gap-2">
           {(c.status === "draft" || c.status === "paused") && <Button disabled={act.isPending} onClick={() => act.mutate(c.status === "draft" ? "start" : "resume")}>{c.status === "draft" ? "Start sending" : "Resume"}</Button>}
           {c.status === "running" && <Button variant="secondary" disabled={act.isPending} onClick={() => act.mutate("pause")}>Pause</Button>}

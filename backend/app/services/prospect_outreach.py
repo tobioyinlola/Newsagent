@@ -7,6 +7,7 @@ Rules in code, not left to the writer of the email:
   * A campaign sends at most `daily_cap` a day, `gap_minutes` apart, and never more than the mailbox-wide daily limit.
   * A reply is matched to its email by the secret in the reply address; STOP ends all contact with that person."""
 
+import asyncio
 import csv
 import io
 import logging
@@ -34,6 +35,7 @@ TAGS: dict[str, tuple[str, str, str]] = {
     "country": ("Country", "Nigeria", ""),
     "sector": ("Sector", "Fintech", ""),
     "one_liner": ("What the company does", "Payments for small farms", ""),
+    "personal_line": ("A personal line the agent writes for each contact (campaigns with personalisation on)", "I liked what Acme Foods is doing to make payments simpler for small farms.", ""),
     "sender_name": ("Your name (from the outreach settings)", "The Cover Founder team", ""),
     "sender_title": ("Your title (from the outreach settings)", "Partnerships", ""),
 }
@@ -44,7 +46,9 @@ class Invalid(ValueError):
     """Shown to the operator as is."""
 
 
-def check_copy(subject: str, body: str) -> None:
+def check_copy(subject: str, body: str, *, personalised: bool = False) -> None:
+    if personalised and "{{personal_line" not in body:
+        raise Invalid("Add {{personal_line}} to the email, where the agent's personal line for each person should go (usually after the greeting).")
     if "\n" in subject or "\r" in subject:
         raise Invalid("The subject must be one line.")
     for what, text in (("subject", subject), ("email", body)):
@@ -71,20 +75,21 @@ def values_for(p: Prospect, cfg: outreach.OutreachConfig) -> dict[str, str]:
     name = (p.contact_name or "").strip()
     return {
         "first_name": name.split()[0] if name else "", "name": name, "company": p.company, "city": p.city, "country": p.country,
-        "sector": p.sector, "one_liner": p.one_liner, "sender_name": cfg.sender_name, "sender_title": cfg.sender_title,
+        "sector": p.sector, "one_liner": p.one_liner, "personal_line": "", "sender_name": cfg.sender_name, "sender_title": cfg.sender_title,
     }  # fmt: skip
 
 
 def compose(subject: str, body: str, values: dict[str, str], cfg: outreach.OutreachConfig) -> tuple[str, str]:
     subj = " ".join(fill(subject, values).split())[:300]
-    return subj, fill(body, values).rstrip() + "\n\n--\n" + outreach.footer(cfg)
+    text = re.sub(r"\n{3,}", "\n\n", fill(body, values))  # an empty personal line leaves no gap
+    return subj, text.rstrip() + "\n\n--\n" + outreach.footer(cfg)
 
 
 async def draft(brief: str, cfg: outreach.OutreachConfig) -> dict:
     """The agent writes a template from a short brief: {subject, body}. Checked like copy a person wrote."""
     from app.integrations import registry
 
-    tags = [f"{{{{{k}|{v[2]}}}}}" if v[2] else f"{{{{{k}}}}}" for k, v in TAGS.items() if k not in ("sender_name", "sender_title", "name")]
+    tags = [f"{{{{{k}|{v[2]}}}}}" if v[2] else f"{{{{{k}}}}}" for k, v in TAGS.items() if k not in ("sender_name", "sender_title", "name", "personal_line")]
     try:
         raw = await registry.get_llm().draft_cold_email(brief, tags, "{{sender_name}}")
     except Exception:  # noqa: BLE001
@@ -99,6 +104,41 @@ async def draft(brief: str, cfg: outreach.OutreachConfig) -> dict:
         out = {k: TAG.sub(lambda m: m.group(0) if m.group(1) in TAGS else "", v) for k, v in out.items()}
         check_copy(out["subject"], out["body"])
     return out
+
+
+# ---------- one personal line per contact ----------
+LINE_MAX = 240
+
+
+def facts_for(p: Prospect) -> dict:
+    """What the agent may know about a contact: only what is in our own list. Nothing is looked up."""
+    return {"company": p.company, "what_they_do": p.one_liner, "sector": p.sector, "city": p.city, "country": p.country, "their_role": p.contact_title, "team_notes": p.notes}
+
+
+def enough_to_say(p: Prospect) -> bool:
+    """With only a name and a company there is nothing real to say, so the agent is not asked and the line stays empty."""
+    return any((p.one_liner or "", p.sector or "", p.notes or ""))
+
+
+def clean_line(raw: object) -> str:
+    """The line as it may go out, or "" when it breaks a rule: one paragraph, short, no links or addresses, no numbers (nothing invented)."""
+    t = " ".join(str(raw or "").split()).strip().strip('"')
+    if not t or len(t) > LINE_MAX or re.search(r"https?:|www\.|@|\d|\{\{|\}\}|!", t):
+        return ""
+    return t
+
+
+async def personal_line(p: Prospect, brief: str) -> str:
+    from app.integrations import registry
+
+    if not enough_to_say(p):
+        return ""
+    try:
+        raw = await asyncio.wait_for(registry.get_llm().write_personal_line(facts_for(p), brief), timeout=40)
+    except Exception:  # noqa: BLE001  the email still goes, just without the line
+        log.warning("personal line failed", exc_info=True)
+        return ""
+    return clean_line(raw.get("line") if isinstance(raw, dict) else "")
 
 
 # ---------- contacts: typed or from a CSV ----------
@@ -144,7 +184,7 @@ async def add_contacts(db: AsyncSession, rows: list[dict], list_name: str, by: s
         db.add(Prospect(
             key=key, company=company[:300], website=website[:500], domain=domain[:253], one_liner=str(r.get("one_liner") or "").strip(),
             sector=str(r.get("sector") or "").strip()[:200], city=str(r.get("city") or "").strip()[:100],
-            country=str(r.get("country") or "").strip()[:100], source=list_name, contact_name=name[:200],
+            country=str(r.get("country") or "").strip()[:100], source=list_name, contact_name=name[:200], notes=str(r.get("notes") or r.get("about") or "").strip()[:1000],
             contact_title=str(r.get("title") or r.get("contact_title") or "").strip()[:200], email=email, email_kind=kind,
             email_source="Provided by the team", status=status, excluded_reason=reason, updated_by=by,
             sources={"email": "Provided by the team", "list": list_name},
@@ -163,7 +203,7 @@ def read_csv(text: str) -> list[dict]:
     alias = {
         "e-mail": "email", "email address": "email", "mail": "email", "full name": "name", "contact name": "name", "contact": "name",
         "person": "name", "first name": "first", "last name": "last", "company name": "company", "organization": "company",
-        "organisation": "company", "startup": "company", "job title": "title", "role": "title", "position": "title", "url": "website",
+        "organisation": "company", "startup": "company", "about": "notes", "note": "notes", "description": "notes", "job title": "title", "role": "title", "position": "title", "url": "website",
         "domain": "website", "location": "city", "town": "city",
     }  # fmt: skip
     rows = []
@@ -248,7 +288,10 @@ async def send_next(db: AsyncSession, c: ProspectCampaign, cfg: outreach.Outreac
         db.add(send)
         await db.commit()
         return "failed"
-    send.subject, send.body = compose(c.subject, c.body, values_for(p, cfg), cfg)
+    values = values_for(p, cfg)
+    if c.personalise:
+        send.personal_line = values["personal_line"] = await personal_line(p, c.personal_brief)
+    send.subject, send.body = compose(c.subject, c.body, values, cfg)
     send.message_id = outreach.new_message_id(box)
     headers = {"Message-ID": send.message_id, "X-Auto-Response-Suppress": "OOF, AutoReply"}
     if box:

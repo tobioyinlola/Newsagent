@@ -141,6 +141,26 @@ async def preview(body: CopyIn, p: Principal = Depends(require(VIEW)), db: Async
     return {"subject": subject, "body": text, "to": pr.email if pr else "", "sample": pr is None}
 
 
+class PersonalIn(BaseModel):
+    brief: str = Field(default="", max_length=600)
+    prospect_id: str | None = None
+
+
+@router.post("/personal-preview", dependencies=[Depends(limit("prospect-personal", 30, 60))])
+async def personal_preview(body: PersonalIn, p: Principal = Depends(require(MANAGE)), db: AsyncSession = Depends(get_session)) -> dict:
+    """What the agent would write for one contact (the next ready one when none is named), so the team can judge it before a campaign runs."""
+    pr = await db.get(Prospect, body.prospect_id) if body.prospect_id else None
+    if pr is None:  # prefer someone the agent has something real on, so the team sees what it can do
+        known = (Prospect.one_liner != "") | (Prospect.sector != "") | (Prospect.notes != "")
+        ready = select(Prospect).where(Prospect.status == "ready")
+        pr = (await db.execute(ready.where(known).order_by(Prospect.created_at.desc()).limit(1))).scalar_one_or_none()
+        pr = pr or (await db.execute(ready.order_by(Prospect.created_at.desc()).limit(1))).scalar_one_or_none()
+    if pr is None:
+        raise HTTPException(404, "There are no ready contacts to try it on. Add a contact first.")
+    line = await svc.personal_line(pr, body.brief)
+    return {"contact": pr.contact_name or pr.company, "company": pr.company, "line": line, "facts_used": {k: v for k, v in svc.facts_for(pr).items() if v}, "nothing_to_say": not svc.enough_to_say(pr)}
+
+
 @router.post("/test-send", dependencies=[Depends(limit("prospect-test", 10, 60))])
 async def test_send(body: CopyIn, p: Principal = Depends(require(MANAGE)), db: AsyncSession = Depends(get_session)) -> dict:
     """Send the email, with sample details, to the signed-in person's own address, to see how it lands in a real inbox."""
@@ -167,6 +187,7 @@ class ContactIn(BaseModel):
     website: str = Field(default="", max_length=500)
     city: str = Field(default="", max_length=100)
     country: str = Field(default="", max_length=100)
+    notes: str = Field(default="", max_length=1000)  # anything true and useful about them: the agent may use it for the personal line
 
 
 class ContactsIn(BaseModel):
@@ -229,6 +250,8 @@ class CampaignIn(BaseModel):
     region: str = Field(default="", max_length=20)
     daily_cap: int = Field(default=30, ge=1, le=500)
     gap_minutes: int = Field(default=5, ge=1, le=240)
+    personalise: bool = False
+    personal_brief: str = Field(default="", max_length=600)
 
 
 async def ccard(db: AsyncSession, c: ProspectCampaign) -> dict:
@@ -238,7 +261,7 @@ async def ccard(db: AsyncSession, c: ProspectCampaign) -> dict:
     return {
         "id": c.id, "name": c.name, "status": c.status, "paused_reason": c.paused_reason, "template_id": c.template_id, "subject": c.subject,
         "body": c.body, "source": (c.audience or {}).get("source", ""), "region": (c.audience or {}).get("region", ""), "daily_cap": c.daily_cap,
-        "gap_minutes": c.gap_minutes, "started_at": c.started_at, "created_at": c.created_at, "created_by": c.created_by,
+        "gap_minutes": c.gap_minutes, "personalise": c.personalise, "personal_brief": c.personal_brief, "started_at": c.started_at, "created_at": c.created_at, "created_by": c.created_by,
         "waiting": await svc.waiting(db, c), "sent": sum(int(v) for k, v in counts.items() if k not in ("failed", "skipped")),
         "replied": replied, "stopped": stopped, "failed": int(counts.get("failed", 0)), "sent_today": await svc.sent_today(db, c.id),
     }  # fmt: skip
@@ -268,11 +291,12 @@ async def create_campaign(body: CampaignIn, p: Principal = Depends(require(MANAG
     if not subject or not text:
         raise HTTPException(422, "Pick a template, or write the subject and the email.")
     try:
-        svc.check_copy(subject, text)
+        svc.check_copy(subject, text, personalised=body.personalise)
     except svc.Invalid as e:
         raise _bad(e) from e
     c = ProspectCampaign(
         name=body.name.strip(), template_id=tid, subject=subject, body=text, daily_cap=body.daily_cap, gap_minutes=body.gap_minutes,
+        personalise=body.personalise, personal_brief=body.personal_brief.strip(),
         audience={k: v for k, v in (("source", body.source.strip()), ("region", body.region.strip().lower())) if v}, created_by=p.user.email,
     )  # fmt: skip
     db.add(c)
@@ -290,6 +314,13 @@ async def update_campaign(
     if c.status == "stopped":
         raise HTTPException(409, "This campaign has been stopped.")
     c.name, c.daily_cap, c.gap_minutes = body.name.strip(), body.daily_cap, body.gap_minutes
+    c.personal_brief = body.personal_brief.strip()
+    if body.personalise and not c.personalise:
+        try:
+            svc.check_copy(c.subject, c.body, personalised=True)
+        except svc.Invalid as e:
+            raise _bad(e) from e
+    c.personalise = body.personalise
     c.audience = {k: v for k, v in (("source", body.source.strip()), ("region", body.region.strip().lower())) if v}
     sent = (await db.execute(select(func.count()).select_from(ProspectSend).where(ProspectSend.campaign_id == cid))).scalar_one()
     if (body.subject.strip() or body.body.strip()) and not sent:
@@ -346,7 +377,7 @@ async def campaign(
     items = [
         {
             "id": s.id, "email": s.email, "company": pr.company, "contact_name": pr.contact_name, "status": s.status, "subject": s.subject,
-            "body": s.body, "error": s.error, "reply": s.reply, "sent_at": s.sent_at, "replied_at": s.replied_at,
+            "body": s.body, "personal_line": s.personal_line, "error": s.error, "reply": s.reply, "sent_at": s.sent_at, "replied_at": s.replied_at,
         }
         for s, pr in rows
     ]  # fmt: skip
