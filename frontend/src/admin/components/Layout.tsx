@@ -125,7 +125,7 @@ function LayoutInner() {
                 <NavLink
                   to={to}
                   data-tour={`nav-${to === "/" ? "overview" : to.slice(1)}`}
-                  end={to === "/"}
+                  end={to === "/" || to === "/marketing"}
                   title={rail ? label : undefined}
                   className={({ isActive }) => `flex items-center gap-3 rounded-sm px-3 py-2.5 text-sm font-bold ${rail ? "justify-center" : ""} ${isActive ? "bg-brand-green text-ink shadow-sm" : "text-white/85 hover:bg-white/10 hover:text-white"}`}
                 >
@@ -135,7 +135,7 @@ function LayoutInner() {
                 </NavLink>
                 {to === "/marketing" && !rail && loc.pathname.startsWith("/marketing") && (
                   <ul aria-label="Marketing sections" className="ml-5 space-y-0.5 border-l-2 border-stripe pl-2">
-                    {MARKETING_NAV.map((m) => (
+                    {MARKETING_NAV.filter((m) => m.to).map((m) => (
                       <li key={m.to}><NavLink end to={m.to ? `/marketing/${m.to}` : "/marketing"} title={m.hint} className={({ isActive }) => `block rounded-sm px-3 py-1.5 text-sm font-semibold ${isActive ? "bg-white/15 text-white" : "text-white/70 hover:bg-white/10 hover:text-white"}`}>{m.label}</NavLink></li>
                     ))}
                   </ul>
