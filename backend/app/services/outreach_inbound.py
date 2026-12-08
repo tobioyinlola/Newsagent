@@ -136,6 +136,14 @@ async def receive(db: AsyncSession, m: InboundMail) -> dict:
     """Keep a reply in its conversation. Returns {"result": stored | duplicate | unmatched | ignored | opt_out, "thread_id": ...}."""
     thread = await match_thread(db, m)
     if thread is None:
+        from app.services import prospect_outreach  # a reply to an email we sent to a prospect, not to an outlet
+
+        clean_text = clean_reply(m.text) or m.text.strip()[:MAX_BODY]
+        got = await prospect_outreach.receive_reply(
+            db, m.to, sender_address(m.sender), clean_text, wants_stop(clean_text) and not is_automatic(m)
+        )
+        if got:
+            return got
         log.warning(
             "inbound mail matched no conversation",
             extra={"sender": sender_address(m.sender), "subject": m.subject[:80]},

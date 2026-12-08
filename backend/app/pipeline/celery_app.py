@@ -52,6 +52,10 @@ celery_app.conf.beat_schedule = {
         "task": "outreach.deliver",
         "schedule": 60.0,
     },  # sends held outreach emails when their time comes
+    "prospects-deliver": {
+        "task": "prospects.deliver",
+        "schedule": 60.0,
+    },  # each running prospect campaign sends its next email when its turn comes
     "marketing-deliver": {
         "task": "marketing.deliver",
         "schedule": 60.0,
@@ -147,6 +151,16 @@ def outreach_deliver() -> int:
 
     async def go() -> dict:
         return {"n": await outreach.deliver_due()}
+
+    return int(_run(go)["n"])
+
+
+@celery_app.task(name="prospects.deliver", ignore_result=True)
+def prospects_deliver() -> int:
+    from app.services import prospect_outreach
+
+    async def go() -> dict:  # each running campaign sends one email if its turn has come
+        return {"n": await prospect_outreach.deliver_due()}
 
     return int(_run(go)["n"])
 

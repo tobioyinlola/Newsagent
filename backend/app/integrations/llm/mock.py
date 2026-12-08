@@ -68,6 +68,13 @@ class MockScriptLLM(ScriptLLM):
             "body": f"Hi {{{{first_name|there}}}},\n\n{topic}.\n\n{{{{company}}}} is set up and ready when you are.",
         }
 
+    async def draft_cold_email(self, brief: str, tags: list[str], sender: str) -> dict:
+        topic = " ".join(brief.split())[:300].rstrip(".")
+        return {
+            "subject": f"{topic[:50] or 'A quick idea'} for {{{{company}}}}",
+            "body": f"Hi {{{{first_name|there}}}},\n\n{topic}.\n\nWould it be useful to talk for 10 minutes?\n\nBest,\n{sender}",
+        }
+
     async def parse_brief(self, brief_text: str, website_url: str | None) -> dict:
         sentences = [x.strip() for x in re.split(r"(?<=[.!?])\s+|\n+", brief_text.strip()) if x.strip()]
         first = (sentences[0] if sentences else brief_text).rstrip(".!?")[:200]
