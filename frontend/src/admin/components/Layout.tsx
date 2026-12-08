@@ -138,7 +138,7 @@ function LayoutInner() {
                   {to === "/support" && waiting > 0 && <span className={`rounded-full bg-brand-red px-2 py-0.5 text-[11px] font-bold text-white ${rail ? "absolute" : "ml-auto"}`} role="img" aria-label={`${waiting} requests need a reply`}>{waiting}</span>}
                 </NavLink>
                 {to === "/marketing" && !rail && inMarketing && (
-                  <button type="button" aria-expanded={!mkShut} aria-label={mkShut ? "Show Marketing sections" : "Hide Marketing sections"} onClick={() => setMkShut(!mkShut)} className="absolute right-1 top-1/2 -translate-y-1/2 rounded-sm p-2 text-ink/70 hover:bg-black/10">
+                  <button type="button" aria-expanded={!mkShut} aria-label={mkShut ? "Show Marketing sections" : "Hide Marketing sections"} onClick={() => setMkShut(!mkShut)} className={`absolute right-1 top-1/2 -translate-y-1/2 rounded-sm p-2 ${loc.pathname.replace(/\/$/, "") === "/marketing" ? "text-ink hover:bg-black/10" : "text-white hover:bg-white/15"}`}>
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={mkShut ? "" : "rotate-180"}><path d="M6 9l6 6 6-6" /></svg>
                   </button>
                 )}
