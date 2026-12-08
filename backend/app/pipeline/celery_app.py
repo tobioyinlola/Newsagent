@@ -56,6 +56,14 @@ celery_app.conf.beat_schedule = {
         "task": "prospects.deliver",
         "schedule": 60.0,
     },  # each running prospect campaign sends its next email when its turn comes
+    "research-tick": {
+        "task": "research.tick",
+        "schedule": 60.0,
+    },  # reads the next few outlets of each running research (does nothing when none is running)
+    "research-autopilot": {
+        "task": "research.autopilot",
+        "schedule": 900.0,
+    },  # starts a new run for each repeating research that is due
     "marketing-deliver": {
         "task": "marketing.deliver",
         "schedule": 60.0,
@@ -161,6 +169,26 @@ def prospects_deliver() -> int:
 
     async def go() -> dict:  # each running campaign sends one email if its turn has come
         return {"n": await prospect_outreach.deliver_due()}
+
+    return int(_run(go)["n"])
+
+
+@celery_app.task(name="research.tick", ignore_result=True)
+def research_tick() -> int:
+    from app.services import research
+
+    async def go() -> dict:  # gives each queued or running research its next few sites
+        return {"n": await research.tick()}
+
+    return int(_run(go)["n"])
+
+
+@celery_app.task(name="research.autopilot", ignore_result=True)
+def research_autopilot() -> int:
+    from app.services import research
+
+    async def go() -> dict:
+        return {"n": await research.autopilot()}
 
     return int(_run(go)["n"])
 

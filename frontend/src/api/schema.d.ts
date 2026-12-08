@@ -2471,6 +2471,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/prospect-outreach/personal-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Personal Preview
+         * @description What the agent would write for one contact (the next ready one when none is named), so the team can judge it before a campaign runs.
+         */
+        post: operations["personal_preview_v1_admin_prospect_outreach_personal_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/prospect-outreach/preview": {
         parameters: {
             query?: never;
@@ -2509,6 +2529,151 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/prospect-outreach/research/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Readiness */
+        get: operations["readiness_v1_admin_prospect_outreach_research_readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/prospect-outreach/research/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Runs */
+        get: operations["runs_v1_admin_prospect_outreach_research_runs_get"];
+        put?: never;
+        /** Create Run */
+        post: operations["create_run_v1_admin_prospect_outreach_research_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/prospect-outreach/research/runs/{rid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run Detail */
+        get: operations["run_detail_v1_admin_prospect_outreach_research_runs__rid__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/prospect-outreach/research/runs/{rid}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve
+         * @description Approved findings become contacts in the run's list (never emailed by this). Returns how many were added.
+         */
+        post: operations["approve_v1_admin_prospect_outreach_research_runs__rid__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/prospect-outreach/research/runs/{rid}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel */
+        post: operations["cancel_v1_admin_prospect_outreach_research_runs__rid__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/prospect-outreach/research/runs/{rid}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject */
+        post: operations["reject_v1_admin_prospect_outreach_research_runs__rid__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/prospect-outreach/research/watches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Watches */
+        get: operations["watches_v1_admin_prospect_outreach_research_watches_get"];
+        put?: never;
+        /**
+         * Create Watch
+         * @description Keep researching these sources on a schedule. The first run starts now.
+         */
+        post: operations["create_watch_v1_admin_prospect_outreach_research_watches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/prospect-outreach/research/watches/{wid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Watch */
+        delete: operations["delete_watch_v1_admin_prospect_outreach_research_watches__wid__delete"];
+        options?: never;
+        head?: never;
+        /** Patch Watch */
+        patch: operations["patch_watch_v1_admin_prospect_outreach_research_watches__wid__patch"];
         trace?: never;
     };
     "/v1/admin/prospect-outreach/templates": {
@@ -6345,6 +6510,16 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Personal Brief
+             * @default
+             */
+            personal_brief: string;
+            /**
+             * Personalise
+             * @default false
+             */
+            personalise: boolean;
+            /**
              * Region
              * @default
              */
@@ -8005,6 +8180,16 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** PersonalIn */
+        PersonalIn: {
+            /**
+             * Brief
+             * @default
+             */
+            brief: string;
+            /** Prospect Id */
+            prospect_id?: string | null;
+        };
         /** PhotoConfirmIn */
         PhotoConfirmIn: {
             /** Key */
@@ -8016,6 +8201,11 @@ export interface components {
         PhotoIn: {
             /** Content Type */
             content_type: string;
+        };
+        /** PickIn */
+        PickIn: {
+            /** Ids */
+            ids?: string[] | null;
         };
         /** Picture */
         Picture: {
@@ -8666,6 +8856,43 @@ export interface components {
             label: string;
             /** Permissions */
             permissions: string[];
+        };
+        /** RunIn */
+        RunIn: {
+            /**
+             * Auto
+             * @default false
+             */
+            auto: boolean;
+            /**
+             * Country
+             * @default
+             */
+            country: string;
+            /**
+             * Days
+             * @default 30
+             */
+            days: number;
+            /**
+             * List Name
+             * @default
+             */
+            list_name: string;
+            /**
+             * Max Sites
+             * @default 25
+             */
+            max_sites: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "sites" | "directory" | "search" | "coverage";
+            /** Name */
+            name: string;
+            /** Seeds */
+            seeds: string[];
         };
         /** SceneOut */
         SceneOut: {
@@ -9530,6 +9757,53 @@ export interface components {
             /** Wallets */
             wallets: number;
         };
+        /** WatchIn */
+        WatchIn: {
+            /**
+             * Auto
+             * @default false
+             */
+            auto: boolean;
+            /**
+             * Country
+             * @default
+             */
+            country: string;
+            /**
+             * Days
+             * @default 30
+             */
+            days: number;
+            /**
+             * Every Hours
+             * @default 24
+             */
+            every_hours: number;
+            /**
+             * List Name
+             * @default
+             */
+            list_name: string;
+            /**
+             * Max Sites
+             * @default 25
+             */
+            max_sites: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "sites" | "directory" | "search" | "coverage";
+            /** Name */
+            name: string;
+            /** Seeds */
+            seeds: string[];
+        };
+        /** WatchPatch */
+        WatchPatch: {
+            /** Enabled */
+            enabled: boolean;
+        };
         /** WordingIn */
         WordingIn: {
             /**
@@ -9824,6 +10098,11 @@ export interface components {
              * @default
              */
             name: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
             /**
              * Title
              * @default
@@ -16063,6 +16342,43 @@ export interface operations {
             };
         };
     };
+    personal_preview_v1_admin_prospect_outreach_personal_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     preview_v1_admin_prospect_outreach_preview_post: {
         parameters: {
             query?: never;
@@ -16110,6 +16426,408 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readiness_v1_admin_prospect_outreach_research_readiness_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    runs_v1_admin_prospect_outreach_research_runs_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_run_v1_admin_prospect_outreach_research_runs_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_detail_v1_admin_prospect_outreach_research_runs__rid__get: {
+        parameters: {
+            query?: {
+                status?: string;
+                q?: string;
+                /** @description How many to return. */
+                limit?: number;
+                /** @description How many to skip. */
+                offset?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_v1_admin_prospect_outreach_research_runs__rid__approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_v1_admin_prospect_outreach_research_runs__rid__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_v1_admin_prospect_outreach_research_runs__rid__reject_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    watches_v1_admin_prospect_outreach_research_watches_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_watch_v1_admin_prospect_outreach_research_watches_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_watch_v1_admin_prospect_outreach_research_watches__wid__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_watch_v1_admin_prospect_outreach_research_watches__wid__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchPatch"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

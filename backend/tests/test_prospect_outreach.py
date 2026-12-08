@@ -146,3 +146,53 @@ async def test_only_the_marketing_team_can_use_it(client, workspace):
         r = await getattr(client, method)(url, headers={})
         assert r.status_code in (401, 403)
     assert (await client.post(f"{P}/contacts", headers=OPS, json={"contacts": []})).status_code == 422
+
+
+async def test_the_personal_line_only_uses_what_we_know_and_is_cleaned(client, maker, workspace):
+    for bad in ("See https://acme.io now", "Write to me at a@b.io", "They raised 5 million", "Great work!", "x" * 300, "{{company}}", "", None):
+        assert svc.clean_line(bad) == ""
+    assert svc.clean_line('  "I liked how Acme makes payments simpler for farms."  ') == "I liked how Acme makes payments simpler for farms."
+    await _contacts(client, [{"email": "a@thin.io", "company": "Thin"}, {"email": "b@rich.io", "company": "Rich", "notes": "Runs a daily tech newsletter in Lagos"}])
+    async with maker() as s:
+        thin = (await s.execute(select(Prospect).where(Prospect.email == "a@thin.io"))).scalar_one()
+        rich = (await s.execute(select(Prospect).where(Prospect.email == "b@rich.io"))).scalar_one()
+    assert await svc.personal_line(thin, "angle") == ""  # a name and a company is nothing to go on: the agent is not even asked
+    assert "newsletter" in await svc.personal_line(rich, "angle")
+    seen = (await client.post(f"{P}/personal-preview", headers=OPS, json={"brief": "angle", "prospect_id": rich.id})).json()
+    assert seen["line"] and seen["facts_used"]["team_notes"].startswith("Runs a daily") and seen["nothing_to_say"] is False
+    assert (await client.post(f"{P}/personal-preview", headers=OPS, json={"prospect_id": thin.id})).json()["nothing_to_say"] is True
+
+
+async def test_a_personalised_campaign_needs_the_field_and_puts_each_persons_line_in_their_email(client, maker, workspace, no_route, google, monkeypatch):
+    await _ready(client)
+    await _contacts(client, [{"email": "b@rich.io", "company": "Rich", "name": "Bo Rich", "notes": "Runs a daily tech newsletter"}, {"email": "a@thin.io", "company": "Thin", "name": "Al Thin"}])
+    plain = {"name": "Warm", "subject": "Hello {{company}}", "body": "Hi {{first_name|there}},\n\nWe help.\n\nBest,\n{{sender_name}}"}
+    no_field = await client.post(f"{P}/campaigns", headers=OPS, json={"name": "A", "subject": plain["subject"], "body": plain["body"], "personalise": True, "personal_brief": "news video"})
+    assert no_field.status_code == 422 and "personal_line" in no_field.text
+    body = plain["body"].replace("Hi {{first_name|there}},\n\n", "Hi {{first_name|there}},\n\n{{personal_line}}\n\n")
+    c = (await client.post(f"{P}/campaigns", headers=OPS, json={"name": "B", "subject": plain["subject"], "body": body, "personalise": True, "personal_brief": "news video", "gap_minutes": 1})).json()
+    assert c["personalise"] is True
+    await client.post(f"{P}/campaigns/{c['id']}/start", headers=OPS)
+    for _ in range(2):
+        async with maker() as s:
+            for x in (await s.execute(select(ProspectSend))).scalars():
+                x.sent_at = utcnow() - timedelta(minutes=30)
+            await s.commit()
+        await svc.deliver_due()
+    sent = {m["to"]: m["text"] for m in FakeGmailSmtp.sent}
+    assert "newsletter" in sent["b@rich.io"].split("\n\n")[1]  # their own line, right after the greeting
+    assert sent["a@thin.io"].startswith("Hi Al,\n\nWe help.")  # nothing real to say: no line and no gap
+    state = (await client.get(f"{P}/campaigns/{c['id']}", headers=OPS)).json()
+    assert {i["email"]: bool(i["personal_line"]) for i in state["items"]} == {"b@rich.io": True, "a@thin.io": False}
+
+    async def boom(*a, **k):
+        raise RuntimeError("model down")
+
+    monkeypatch.setattr("app.integrations.llm.mock.MockScriptLLM.write_personal_line", boom)
+    await _contacts(client, [{"email": "c@late.io", "company": "Late", "notes": "Makes things"}])
+    async with maker() as s:
+        for x in (await s.execute(select(ProspectSend))).scalars():
+            x.sent_at = utcnow() - timedelta(minutes=30)
+        await s.commit()
+    assert await svc.deliver_due() == 1  # the agent failing never stops the email going out
+    assert FakeGmailSmtp.sent[-1]["to"] == "c@late.io" and "{{" not in FakeGmailSmtp.sent[-1]["text"]
