@@ -29,7 +29,7 @@ test("the form is on every public page and rejects a bad address", async ({ page
   await expect(form.getByLabel("Email")).toHaveJSProperty("validity.valid", false);
 });
 
-test("the Newsletter tab lets the team write, test and review issues and see the list", async ({ page }) => {
+test("the Newsletter tab lets the team write and test an issue and see the list", async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem("newsagent.admin.token", "dev:ops@example.com"));
   await page.goto("/admin/marketing/newsletter");
   await expect(page.getByRole("heading", { name: "Newsletter", exact: true })).toBeVisible();
@@ -38,6 +38,6 @@ test("the Newsletter tab lets the team write, test and review issues and see the
   await page.getByLabel("Subject", { exact: true }).fill(subject);
   await page.getByLabel(/^Message/).fill("Hello.\n\nWe launched something.");
   await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(page.getByText(subject).first()).toBeVisible();
+  await expect(page.getByLabel("Subject", { exact: true })).toHaveValue(subject);
   await expect(page.getByRole("button", { name: "Send a test to me" })).toBeEnabled();
 });

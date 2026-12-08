@@ -98,9 +98,6 @@ export function NewsletterTab() {
           {!editing && <p className="text-xs text-muted">Save first.</p>}
         </div>}
       </Card>
-      <Card title="Issues">
-        {issues.data?.items.length ? <ul className="divide-y divide-line">{issues.data.items.map((i) => <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate font-semibold">{i.subject || "Untitled issue"}</p><p className="mt-0.5 text-xs text-muted">{badge(i.status)} <span className="ml-2">{i.sent_at ? `Sent ${new Date(i.sent_at).toLocaleString()} to ${i.audience.toLocaleString()}` : `Created ${new Date(i.created_at).toLocaleDateString()}`}</span>{i.error && <span className="ml-2 text-brand-red">{i.error}</span>}</p></div><button type="button" className="text-sm font-semibold underline" onClick={() => open(i)}>{["sent", "sending"].includes(i.status) ? "View" : "Edit"}</button></li>)}</ul> : <p className="text-sm text-muted">No issues yet.</p>}
-      </Card>
       <Card title="Subscribers" actions={manage ? <Button variant="secondary" disabled={addCustomers.isPending} onClick={() => { if (window.confirm("Add every customer who hasn’t opted out of marketing email to the newsletter?")) addCustomers.mutate(); }}>{addCustomers.isPending ? "Adding…" : "Add existing customers"}</Button> : undefined}>
         <ErrorBox error={addCustomers.error} />
         <div className="flex flex-wrap items-center gap-3">
