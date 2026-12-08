@@ -10,9 +10,9 @@ const CSV = [
 
 test("the team loads a CSV of startups, sees where each came from, and adds a contact with its source", async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem("newsagent.admin.token", "dev:ops@example.com"));
-  await page.goto("/admin/marketing/prospects");
+  await page.goto("/admin/prospect-outreach/contacts");
   await expect(page.getByRole("heading", { name: "Prospects" })).toBeVisible();
-  await page.getByLabel("CSV file").setInputFiles({ name: "startups.csv", mimeType: "text/csv", buffer: Buffer.from(CSV) });
+  await page.getByLabel("Startups CSV file").setInputFiles({ name: "startups.csv", mimeType: "text/csv", buffer: Buffer.from(CSV) });
   await expect(page.getByRole("status").filter({ hasText: "Read 4 rows: 4 added" })).toBeVisible();
   await expect(page.getByText("1 careers/jobs/support-type addresses set aside")).toBeVisible();
 

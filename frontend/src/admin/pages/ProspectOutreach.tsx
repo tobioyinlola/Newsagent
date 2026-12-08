@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
+import { Link, Navigate, NavLink, useParams } from "react-router-dom";
 import { Pager } from "../../components/Pager";
 import { adminCall } from "../../lib/support";
 import { usePaged } from "../../lib/usePaged";
 import { Button, ErrorBox, Notice } from "../components/ui";
 import { getToken } from "../lib/auth";
 import { useCan } from "../lib/can";
+import { ProspectsTab } from "./Prospects";
 
 const call = adminCall(getToken);
 const BASE = "/v1/admin/prospect-outreach";
@@ -156,7 +158,7 @@ export function TemplatesTab() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><h2 className="text-xl font-bold">Outreach templates</h2><p className="mt-1 text-sm text-muted">The emails we send to prospects. Write one yourself or let the agent draft it, and use merge fields so each person gets their own name and company.</p></div>
+        <div><h2 className="text-xl font-bold">Templates</h2><p className="mt-1 text-sm text-muted">The emails we send to prospects. Write one yourself or let the agent draft it, and use merge fields so each person gets their own name and company.</p></div>
         {canEdit && editing === null && <Button onClick={() => setEditing("new")}>New template</Button>}
       </div>
       {editing !== null && <Editor key={editing === "new" ? "new" : editing.id} t={editing === "new" ? null : editing} tags={ready.data?.tags ?? []} onDone={() => setEditing(null)} />}
@@ -256,14 +258,38 @@ export function OutreachTab() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><h2 className="text-xl font-bold">Outreach sends</h2><p className="mt-1 text-sm text-muted">Send a template to your contacts, a few at a time, from the connected Gmail. Replies come back to the same mailbox, and anyone who replies STOP is never written to again.</p></div>
+        <div><h2 className="text-xl font-bold">Sends</h2><p className="mt-1 text-sm text-muted">Send a template to your contacts, a few at a time, from the connected Gmail. Replies come back to the same mailbox, and anyone who replies STOP is never written to again.</p></div>
         {canEdit && !creating && <Button onClick={() => setCreating(true)}>New campaign</Button>}
       </div>
-      <Readiness r={ready.data} />
+      {ready.data && !ready.data.blocker && <Readiness r={ready.data} />}
       {creating && <NewCampaign onDone={() => setCreating(false)} />}
       <ErrorBox error={list.error ?? ready.error} />
       <ul className="space-y-3">{(list.data?.items ?? []).map((c) => <CampaignRow key={c.id} c={c} canEdit={canEdit} />)}</ul>
       {!list.data?.items.length && !list.isLoading && !creating && <p className="rounded-xl border border-dashed border-line bg-white p-8 text-center text-sm text-muted">No campaigns yet. Add contacts under Prospects, write a template, then create a campaign.</p>}
+    </div>
+  );
+}
+
+// A section of its own, apart from the conversations with outlets: who to write to, what to say, and the sending.
+export const PROSPECT_OUTREACH = "/prospect-outreach";
+const SECTIONS: [string, string, string][] = [["contacts", "Contacts", "Companies and people to write to: add them by typing or CSV"], ["templates", "Templates", "The emails sent to them, written by you or the agent"], ["sends", "Sends", "Send a template to your contacts from Gmail, a few at a time"]];
+
+export function ProspectOutreachAdmin() {
+  const tab = useParams()["*"] ?? "";
+  const ready = useReadiness();
+  if (!SECTIONS.some(([k]) => k === tab)) return <Navigate to={`${PROSPECT_OUTREACH}/contacts`} replace />;
+  return (
+    <div className="space-y-5">
+      <div><h1 className="text-2xl font-bold">Prospect outreach</h1><p className="mt-1 text-sm text-muted">Write to startups, companies and media people you choose, from the connected Gmail. This is separate from the conversations with outlets on paid requests (see Outreach).</p></div>
+      {ready.data?.blocker && <Notice tone="warn">{ready.data.blocker} <Link className="font-semibold underline" to="/outreach">Open Outreach settings</Link></Notice>}
+      <nav aria-label="Prospect outreach sections" className="flex flex-wrap gap-2 border-b border-line pb-2">
+        {SECTIONS.map(([k, label, hint]) => <NavLink key={k} end to={`${PROSPECT_OUTREACH}/${k}`} title={hint} className={({ isActive }) => `whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-semibold ${isActive ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink"}`}>{label}</NavLink>)}
+      </nav>
+      <main className="space-y-5">
+        {tab === "contacts" && <ProspectsTab />}
+        {tab === "templates" && <TemplatesTab />}
+        {tab === "sends" && <OutreachTab />}
+      </main>
     </div>
   );
 }

@@ -5,7 +5,7 @@ const CSV = "Full Name,E-mail,Company Name,Job title,Location\nJo Bell,jo.bell@c
 
 test("the team adds contacts, writes a template with the agent, and sets up a campaign", async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem("newsagent.admin.token", "dev:ops@example.com"));
-  await page.goto("/admin/marketing/prospects");
+  await page.goto("/admin/prospect-outreach/contacts");
   await expect(page.getByRole("heading", { name: "Add contacts" })).toBeVisible();
 
   const stamp = Date.now();
@@ -21,7 +21,7 @@ test("the team adds contacts, writes a template with the agent, and sets up a ca
   await expect(page.getByRole("status").filter({ hasText: "2 added" })).toBeVisible();
   await page.screenshot({ path: `${SHOT}/outreach-contacts.png`, fullPage: true });
 
-  await page.getByRole("link", { name: "Templates" }).click();
+  await page.getByRole("link", { name: "Templates", exact: true }).click();
   await page.getByRole("button", { name: "New template" }).click();
   await page.getByLabel("Let the agent write the first version").fill("Founders of African startups; we turn launch news into a news video and publish it on news sites; ask for a short call.");
   await page.getByRole("button", { name: "Write it for me" }).click();
@@ -33,7 +33,7 @@ test("the team adds contacts, writes a template with the agent, and sets up a ca
   await page.getByRole("button", { name: "Save template" }).click();
   await expect(page.getByText(`Intro ${stamp}`)).toBeVisible();
 
-  await page.getByRole("link", { name: "Outreach sends" }).click();
+  await page.getByRole("link", { name: "Sends", exact: true }).click();
   await page.getByRole("button", { name: "New campaign" }).click();
   await page.getByLabel("Campaign name").fill(`First send ${stamp}`);
   await page.getByLabel("Email to send").selectOption({ label: `Intro ${stamp}` });
