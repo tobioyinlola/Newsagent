@@ -8573,6 +8573,12 @@
             "maxLength": 200,
             "title": "Website",
             "type": "string"
+          },
+          "who": {
+            "default": "",
+            "maxLength": 12,
+            "title": "Who",
+            "type": "string"
           }
         },
         "required": [
@@ -18404,6 +18410,16 @@
             "schema": {
               "default": "",
               "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "who",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Who",
               "type": "string"
             }
           },

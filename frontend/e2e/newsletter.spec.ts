@@ -10,11 +10,12 @@ test("a visitor subscribes from the footer with a name and an email, and the tea
   await form.scrollIntoViewIfNeeded();
   await form.getByLabel("Name").fill("Ada Reader");
   await form.getByLabel("Email").fill(email);
+  await form.getByLabel("I am a…").selectOption({ label: "Startup Founders" });
   await form.getByRole("button", { name: "Subscribe" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Check your inbox" })).toBeVisible();
   const list = await (await request.get(`${API}/v1/admin/newsletter/subscribers?q=${encodeURIComponent(email)}`, { headers: OPS })).json();
   expect(list.items).toHaveLength(1);
-  expect(list.items[0]).toMatchObject({ name: "Ada Reader", status: "pending", source: "website" }); // not on the list until they confirm
+  expect(list.items[0]).toMatchObject({ name: "Ada Reader", status: "pending", source: "website", who: "founder", who_label: "Startup Founders" }); // not on the list until they confirm
 });
 
 test("the form is on every public page and rejects a bad address", async ({ page }) => {

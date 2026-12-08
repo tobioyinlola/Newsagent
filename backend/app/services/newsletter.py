@@ -22,6 +22,15 @@ log = logging.getLogger("newsletter")
 RESEND_UNSUBSCRIBE = "{{{RESEND_UNSUBSCRIBE_URL}}}"
 UNSUB_PLACEHOLDER = "{{unsubscribe}}"
 SYNC_BATCH = 100
+# Who a subscriber says they are, as the sign-up form offers it. The key is what is stored; the label is what people see.
+WHO = {
+    "founder": "Startup Founders",
+    "smb": "Small and Medium-Sized Business Owners",
+    "growing": "Growing Businesses",
+    "established": "Established Companies",
+    "executive": "Executives and Business Leaders",
+    "accelerator": "Accelerators and Business Organisations",
+}
 
 
 def clean_email(raw: str) -> str:
@@ -92,19 +101,22 @@ async def add_existing_customers(db: AsyncSession, by: str) -> dict:
     return {"added": added, "by": by}
 
 
-async def subscribe_public(db: AsyncSession, name: str, raw_email: str) -> tuple[NewsletterSubscriber | None, bool]:
+async def subscribe_public(db: AsyncSession, name: str, raw_email: str, who: str = "") -> tuple[NewsletterSubscriber | None, bool]:
     """A visitor asks to join. Returns (row, should_send_confirmation). They are only added once they click the link we email,
     so nobody can sign up someone else's address."""
     email = clean_email(raw_email)
+    who = who if who in WHO else ""
     if await _blocked(db, email):
         return None, False
     row = (await db.execute(select(NewsletterSubscriber).where(NewsletterSubscriber.email == email))).scalar_one_or_none()
     now = utcnow()
     if row is None:
-        row = NewsletterSubscriber(email=email, name=clean_name(name), source="website", status="pending", token=secrets.token_urlsafe(32))
+        row = NewsletterSubscriber(email=email, name=clean_name(name), source="website", status="pending", who=who, token=secrets.token_urlsafe(32))
         db.add(row)
         await db.flush()
         return row, True
+    if who and not row.who:
+        row.who = who
     if row.status == "subscribed":
         return row, False  # already on the list: say nothing different, so addresses can't be probed
     if clean_name(name) and not row.name:
@@ -245,6 +257,10 @@ async def counts(db: AsyncSession) -> dict:
         )
     ).all()
     out["sources"] = {k: v for k, v in srcs}
+    mix = dict(
+        (await db.execute(select(NewsletterSubscriber.who, func.count()).where(NewsletterSubscriber.status == "subscribed").group_by(NewsletterSubscriber.who))).all()
+    )
+    out["who"] = [{"key": k, "label": v, "count": int(mix.get(k, 0))} for k, v in WHO.items()] + [{"key": "none", "label": "Didn’t say", "count": int(mix.get("", 0))}]
     out["contact_limit"] = get_settings().resend_contact_limit
     return out
 

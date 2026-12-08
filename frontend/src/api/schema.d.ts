@@ -9532,6 +9532,11 @@ export interface components {
              * @default
              */
             website: string;
+            /**
+             * Who
+             * @default
+             */
+            who: string;
         };
         /** TakeOut */
         TakeOut: {
@@ -14610,6 +14615,7 @@ export interface operations {
             query?: {
                 q?: string;
                 status?: string;
+                who?: string;
                 /** @description How many to return. */
                 limit?: number;
                 /** @description How many to skip. */

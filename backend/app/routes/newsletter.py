@@ -24,6 +24,7 @@ router = APIRouter(tags=["newsletter"])
 class SubscribeIn(BaseModel):
     name: str = Field(default="", max_length=200)
     email: str = Field(max_length=320)
+    who: str = Field(default="", max_length=12)  # one of the keys in nl.WHO; anything else is ignored
     website: str = Field(default="", max_length=200)  # a field people never see; a bot fills it in
 
 
@@ -33,7 +34,7 @@ async def subscribe(body: SubscribeIn, db: AsyncSession = Depends(get_session)) 
     reply = {"ok": True, "message": "Almost done. Check your email and click the link to confirm your subscription."}
     if body.website.strip():
         return reply  # a bot: pretend it worked, do nothing
-    row, send = await nl.subscribe_public(db, body.name, body.email)
+    row, send = await nl.subscribe_public(db, body.name, body.email, body.who)
     if row is not None and send:
         try:
             await nl.send_confirmation(db, row)
@@ -73,7 +74,7 @@ async def unsubscribe(token: str, db: AsyncSession = Depends(get_session)) -> HT
 # ---------- back office ----------
 def _sub(r: NewsletterSubscriber) -> dict:
     return {
-        "id": r.id, "email": r.email, "name": r.name, "source": r.source, "status": r.status,
+        "id": r.id, "email": r.email, "name": r.name, "source": r.source, "status": r.status, "who": r.who, "who_label": nl.WHO.get(r.who, ""),
         "joined_at": r.confirmed_at or r.created_at, "synced": r.resend_synced_at is not None,
     }  # fmt: skip
 
@@ -95,6 +96,7 @@ async def summary(p: Principal = Depends(require("marketing.view")), db: AsyncSe
 async def subscribers(
     q: str = "",
     status: str = "",
+    who: str = "",
     pg: paging.Page = Depends(paging.page(25, 200)),
     p: Principal = Depends(require("marketing.view")),
     db: AsyncSession = Depends(get_session),
@@ -102,6 +104,10 @@ async def subscribers(
     base = select(NewsletterSubscriber)
     if status in {"subscribed", "pending", "unsubscribed"}:
         base = base.where(NewsletterSubscriber.status == status)
+    if who in nl.WHO:
+        base = base.where(NewsletterSubscriber.who == who)
+    elif who == "none":
+        base = base.where(NewsletterSubscriber.who == "")
     if q.strip():
         like = f"%{q.strip().lower()}%"
         base = base.where(or_(NewsletterSubscriber.email.like(like), NewsletterSubscriber.name.ilike(like)))
