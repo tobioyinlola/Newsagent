@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { getToken } from "../lib/auth";
 import { api, unwrap, unwrapPage } from "../api/client";
 import { Pager } from "../../components/Pager";
 import { usePaged } from "../../lib/usePaged";
@@ -224,38 +225,57 @@ function NewCampaign({ segments, copies, fields }: { segments: SegmentPick[]; co
   const qc = useQueryClient();
   const toast = useToast();
   const url = useUrlState();
+  const nav = useNavigate();
+  const [audience, setAudience] = useState<"segment" | "everyone" | "newsletter">(url.get("audience") === "newsletter" ? "newsletter" : url.get("segment") ? "segment" : "everyone");
   const [segment_id, setSegment] = useState(url.get("segment") ?? "");
   const [copy_id, setCopy] = useState(url.get("copy") ?? "");
   const [name, setName] = useState("");
   const seg = segments.find((s) => s.id === segment_id);
   const cp = copies.find((c) => c.id === copy_id);
-  const suggested = seg && cp ? `${cp.name} to ${seg.name}` : "";
+  const to = audience === "everyone" ? "everyone" : audience === "newsletter" ? "the newsletter" : seg?.name;
+  const suggested = to && cp ? `${cp.name} to ${to}` : "";
   const create = useMutation({
-    mutationFn: () => unwrap(api.POST("/v1/admin/marketing/campaigns", { body: { name: name.trim() || suggested, segment_id, copy_id, ab_mode: "split", test_percent: 20, wait_hours: 4, metric: "opens" } })),
-    onSuccess: async (c) => { await qc.invalidateQueries({ queryKey: ["campaigns"] }); toast("Draft created. Check it over, then send it."); url.set({ new: null, segment: null, copy: null, open: (c as unknown as Campaign).id }); },
+    mutationFn: async () => {
+      if (audience === "newsletter") { // goes out as a newsletter issue, so website visitors on the list get it too
+        const r = await fetch(`${import.meta.env.VITE_API_URL ?? ""}/v1/admin/newsletter/issues/from-copy`, { method: "POST", headers: { Authorization: `Bearer ${getToken() ?? ""}`, "Content-Type": "application/json" }, body: JSON.stringify({ copy_id }) });
+        const b = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(typeof b.detail === "string" ? b.detail : "Something went wrong. Please try again.");
+        return { newsletterIssue: b.id as string };
+      }
+      const sid = audience === "everyone" ? ((await unwrap(api.POST("/v1/admin/marketing/segments/everyone"))) as unknown as { id: string }).id : segment_id;
+      return unwrap(api.POST("/v1/admin/marketing/campaigns", { body: { name: name.trim() || suggested, segment_id: sid, copy_id, ab_mode: "split", test_percent: 20, wait_hours: 4, metric: "opens" } }));
+    },
+    onSuccess: async (c) => {
+      const issue = (c as { newsletterIssue?: string }).newsletterIssue;
+      if (issue) { toast("Draft ready. Test it, then send."); nav(`${MARKETING}/newsletter?issue=${issue}`); return; }
+      await qc.invalidateQueries({ queryKey: ["campaigns"] }); toast("Draft created. Check it over, then send it."); url.set({ new: null, segment: null, copy: null, audience: null, open: (c as unknown as Campaign).id });
+    },
   });
   return (
     <div className="space-y-4">
       <Crumbs trail={[["Campaigns", `${MARKETING}/campaigns`], ["New campaign"]]} />
       <Card>
         <div className="space-y-6">
-          <Step n={1} title="Who should get it?" hint="Pick one of your segments.">
-            <label className="block text-sm font-semibold">Segment<select className={inputCls} value={segment_id} onChange={(e) => setSegment(e.target.value)}><option value="">Choose a segment…</option>{segments.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-            {seg && fields && <p className="text-xs text-muted">{describeRules(seg.rules, fields)}</p>}
-            <Link className="text-sm font-semibold underline" to={`${MARKETING}/segments?edit=new`}>Need a different group? Make a new segment</Link>
+          <Step n={1} title="Who gets it?" hint="">
+            <div role="radiogroup" aria-label="Audience" className="grid gap-2 sm:grid-cols-3">
+              {([["everyone", "Everyone", "All accounts"], ["newsletter", "Newsletter", "All subscribers"], ["segment", "A segment", "A group you made"]] as const).map(([k, l, h]) => <label key={k} className={`cursor-pointer rounded-lg border p-3 text-sm ${audience === k ? "border-ink bg-brand-green" : "border-line hover:border-ink"}`}><input type="radio" name="audience" className="mr-2" checked={audience === k} onChange={() => setAudience(k)} /><b>{l}</b><span className="block text-xs text-muted">{h}</span></label>)}
+            </div>
+            {audience === "segment" && <label className="block text-sm font-semibold">Segment<select className={inputCls} value={segment_id} onChange={(e) => setSegment(e.target.value)}><option value="">Choose a segment…</option>{segments.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
+            {audience === "segment" && seg && fields && <p className="text-xs text-muted">{describeRules(seg.rules, fields)}</p>}
+            {audience === "segment" && <Link className="text-sm font-semibold underline" to={`${MARKETING}/segments?edit=new`}>Make a new segment</Link>}
           </Step>
-          <Step n={2} title="What should they get?" hint="Pick one of the emails you’ve written.">
+          <Step n={2} title="What do they get?" hint="">
             <label className="block text-sm font-semibold">Email<select className={inputCls} value={copy_id} onChange={(e) => setCopy(e.target.value)}><option value="">Choose an email…</option>{copies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-            <Link className="text-sm font-semibold underline" to={`${MARKETING}/copies?edit=new`}>Need a different email? Write a new one</Link>
+            <Link className="text-sm font-semibold underline" to={`${MARKETING}/copies?edit=new`}>Write a new email</Link>
           </Step>
-          <Step n={3} title="Name this campaign" hint="Only you see it. You’ll choose when to send on the next page.">
-            <label className="block text-sm font-semibold">Name<input className={inputCls} value={name} maxLength={120} placeholder={suggested || "e.g. Welcome nudge for new sign-ups"} onChange={(e) => setName(e.target.value)} /></label>
-          </Step>
+          {audience !== "newsletter" && <Step n={3} title="Name it" hint="">
+            <label className="block text-sm font-semibold">Name<input className={inputCls} value={name} maxLength={120} placeholder={suggested || "e.g. Welcome nudge"} onChange={(e) => setName(e.target.value)} /></label>
+          </Step>}
           <ErrorBox error={create.error} />
           <div className="flex flex-wrap items-center gap-2">
-            <Button disabled={!segment_id || !copy_id || (!name.trim() && !suggested) || create.isPending} onClick={() => create.mutate()}>{create.isPending ? "Creating…" : "Create draft"}</Button>
-            <Button variant="secondary" onClick={() => url.set({ new: null, segment: null, copy: null })}>Cancel</Button>
-            <span className="text-xs text-muted">Nothing is sent yet. You’ll see who it reaches and the email first.</span>
+            <Button disabled={(audience === "segment" && !segment_id) || !copy_id || (audience !== "newsletter" && !name.trim() && !suggested) || create.isPending} onClick={() => create.mutate()}>{create.isPending ? "Creating…" : "Create draft"}</Button>
+            <Button variant="secondary" onClick={() => url.set({ new: null, segment: null, copy: null, audience: null })}>Cancel</Button>
+            <span className="text-xs text-muted">{audience === "newsletter" ? "Goes out as a newsletter issue, to everyone on the list." : "Nothing is sent yet."}</span>
           </div>
         </div>
       </Card>

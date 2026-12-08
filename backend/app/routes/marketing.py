@@ -167,6 +167,18 @@ async def create_segment(
     return _seg(s)
 
 
+@router.post("/v1/admin/marketing/segments/everyone")
+async def everyone_segment(p: Principal = Depends(require("marketing.manage")), db: AsyncSession = Depends(get_session)) -> dict:
+    """The segment "Everyone on the platform" (made on first use): every account that can be emailed. People who unsubscribed are still left out."""
+    rules = {"match": "all", "conditions": [{"field": "joined_days_ago", "op": "gte", "value": 0}]}
+    s = (await db.execute(select(MarketingSegment).where(MarketingSegment.name == "Everyone on the platform", MarketingSegment.archived_at.is_(None)).limit(1))).scalar_one_or_none()
+    if s is None:
+        s = MarketingSegment(name="Everyone on the platform", description="Every account that can be emailed.", rules=rules, created_by=p.user.email)
+        db.add(s)
+        await db.commit()
+    return {"id": s.id, "name": s.name}
+
+
 @router.get("/v1/admin/marketing/segments/{segment_id}")
 async def get_segment(
     segment_id: str, p: Principal = Depends(require("marketing.view")), db: AsyncSession = Depends(get_session)

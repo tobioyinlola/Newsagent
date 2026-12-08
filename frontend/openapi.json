@@ -2557,6 +2557,19 @@
         "title": "ForgotIn",
         "type": "object"
       },
+      "FromCopy": {
+        "properties": {
+          "copy_id": {
+            "title": "Copy Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "copy_id"
+        ],
+        "title": "FromCopy",
+        "type": "object"
+      },
       "Funnel": {
         "properties": {
           "accepted": {
@@ -16129,6 +16142,58 @@
         ]
       }
     },
+    "/v1/admin/marketing/segments/everyone": {
+      "post": {
+        "description": "The segment \"Everyone on the platform\" (made on first use): every account that can be emailed. People who unsubscribed are still left out.",
+        "operationId": "everyone_segment_v1_admin_marketing_segments_everyone_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Everyone Segment V1 Admin Marketing Segments Everyone Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Everyone Segment",
+        "tags": [
+          "marketing"
+        ]
+      }
+    },
     "/v1/admin/marketing/segments/preview": {
       "post": {
         "operationId": "preview_rules_v1_admin_marketing_segments_preview_post",
@@ -17951,6 +18016,68 @@
           }
         },
         "summary": "Create Issue",
+        "tags": [
+          "newsletter"
+        ]
+      }
+    },
+    "/v1/admin/newsletter/issues/from-copy": {
+      "post": {
+        "description": "A newsletter issue (a draft) from one of the emails written under Emails, so the same words can go to everyone on the newsletter,\nwebsite visitors included. Personal tags can't be filled for people we have no account for, so each shows its fallback (\"there\").",
+        "operationId": "issue_from_copy_v1_admin_newsletter_issues_from_copy_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FromCopy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Issue From Copy V1 Admin Newsletter Issues From Copy Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Issue From Copy",
         "tags": [
           "newsletter"
         ]

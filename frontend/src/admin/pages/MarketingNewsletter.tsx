@@ -5,7 +5,7 @@ import { Button, Card, ErrorBox, Notice } from "../components/ui";
 import { PageIntro, useToast } from "../components/marketingUi";
 import { useCan } from "../lib/can";
 import { getToken } from "../lib/auth";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { MARKETING } from "../components/marketingUi";
 
 type Summary = { subscribed: number; pending: number; unsubscribed: number; sources: Record<string, number>; contact_limit: number };
@@ -52,16 +52,20 @@ export function NewsletterTab() {
   const remove = useMutation({ mutationFn: (id: string) => call(`/issues/${id}`, "DELETE"), onSuccess: async () => { await refresh(); setForm(BLANK); setEditing(null); toast("Draft deleted."); } });
   const addCustomers = useMutation({ mutationFn: () => call<{ added: number }>("/add-customers", "POST"), onSuccess: async (r) => { await refresh(); toast(r.added ? `Added ${r.added} customers to the newsletter.` : "Every customer is already on the list."); } });
   const nav = useNavigate();
-  const toSegment = useMutation({ mutationFn: (to: "campaigns" | "workflows") => call<{ id: string }>("/segment", "POST").then((s) => ({ to, id: s.id })), onSuccess: ({ to, id }) => nav(`${MARKETING}/${to}?new=1&segment=${id}`) });
+  const toSegment = useMutation({ mutationFn: () => call<{ id: string }>("/segment", "POST"), onSuccess: (s) => nav(`${MARKETING}/workflows?new=1&segment=${s.id}`) });
+  const [params, setParams] = useSearchParams();
   const sum = summary.data;
   const current = issues.data?.items.find((i) => i.id === editing);
   const locked = !!current && ["sending", "sent"].includes(current.status);
   const ready = form.subject.trim() && form.body.trim();
   const set = (k: keyof typeof BLANK) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const wanted = params.get("issue");
+  const found = issues.data?.items.find((i) => i.id === wanted);
+  if (found && editing !== found.id) { queueMicrotask(() => { open(found); setParams({}, { replace: true }); }); }
   const open = (i: Issue) => { setEditing(i.id); setForm({ subject: i.subject, preheader: i.preheader, body: i.body, button_label: i.button_label, button_url: i.button_url }); window.scrollTo({ top: 0, behavior: "smooth" }); };
   return (
     <div className="space-y-6">
-      <PageIntro title="Newsletter" how={["Sign-ups and website visitors join the list.", "Write an issue, test it, send it.", "Everyone can unsubscribe."]} actions={manage && <><Button variant="secondary" disabled={toSegment.isPending} onClick={() => toSegment.mutate("campaigns")}>Send a campaign to them</Button><Button variant="secondary" disabled={toSegment.isPending} onClick={() => toSegment.mutate("workflows")}>Start a workflow for them</Button></>}>Subscribers and issues.</PageIntro>
+      <PageIntro title="Newsletter" how={["Sign-ups and website visitors join the list.", "Write an issue, test it, send it.", "Everyone can unsubscribe."]} actions={manage && <><Button variant="secondary" onClick={() => nav(`${MARKETING}/campaigns?new=1&audience=newsletter`)}>Send an email to them</Button><Button variant="secondary" disabled={toSegment.isPending} onClick={() => toSegment.mutate()}>Start a workflow for them</Button></>}>Subscribers and issues.</PageIntro>
       <ErrorBox error={toSegment.error} />
       <ErrorBox error={summary.error ?? subs.error ?? issues.error} />
       {sum && (
