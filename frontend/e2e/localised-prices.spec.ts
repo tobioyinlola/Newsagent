@@ -11,32 +11,35 @@ async function visit(page: import("@playwright/test").Page, country: string | nu
   await page.getByRole("tablist", { name: "Package regions" }).scrollIntoViewIfNeeded();
 }
 
-test("a visitor in Nigeria sees the Nigeria packages in naira, as written", async ({ page }) => {
+test("a visitor in Nigeria sees every package at once, own region first, in naira where it is offered", async ({ page }) => {
   await visit(page, "NG");
-  await expect(page.getByRole("tab", { name: /Nigeria/ })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByText("₦912,203.49")).toBeVisible();
-  await expect(page.getByText("Prices for Nigeria.")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "All packages" })).toHaveAttribute("aria-selected", "true");
+  for (const n of ["US Launch", "Nigeria Launch", "Canada Launch", "UK Launch"]) await expect(page.getByText(n, { exact: true })).toBeVisible();
+  await expect(page.getByText("₦912,203.49")).toBeVisible(); // written price, exactly
+  await expect(page.getByText("₦1,393,000")).toBeVisible(); // US$995 x 1,400
+  await expect(page.getByText(/Prices in NGN for Nigeria/)).toBeVisible();
   await page.screenshot({ path: `${SHOT}/localised-ng.png`, fullPage: false });
 });
 
-test("a visitor in Canada opens Canada in Canadian dollars, and can still choose another region", async ({ page }) => {
+test("a visitor in Canada sees all packages in Canadian dollars, and can narrow to one region", async ({ page }) => {
   await visit(page, "CA");
-  await expect(page.getByRole("tab", { name: "Canada" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("C$1,377.02")).toBeVisible();
+  await expect(page.getByText("C$1,423")).toBeVisible(); // US$995 x 1.43
   await page.getByRole("tab", { name: "United States" }).click();
-  await expect(page.getByRole("tab", { name: "United States" })).toHaveAttribute("aria-selected", "true"); // their choice is kept
-  await expect(page.getByText("C$1,423")).toBeVisible(); // US$995 shown in their currency (995 x 1.43, rounded)
+  await expect(page.getByText("US Launch", { exact: true })).toBeVisible();
+  await expect(page.getByText("Canada Launch", { exact: true })).toHaveCount(0);
 });
 
-test("a visitor in Ghana gets the West Africa tab in cedis; an unknown country keeps the first tab in dollars", async ({ page }) => {
+test("a visitor in Ghana sees every package in cedis", async ({ page }) => {
   await visit(page, "GH");
-  await expect(page.getByRole("tab", { name: /Nigeria/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("GH₵9,774")).toBeVisible(); // 651.57 x 15
+  await expect(page.getByText("US Launch", { exact: true })).toBeVisible();
 });
 
-test("when nothing says where they are, the first tab opens as before", async ({ page }) => {
+test("when nothing says where they are, all packages show in their own currencies", async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(navigator, "languages", { get: () => ["fr"] }); });
   await visit(page, null);
-  await expect(page.getByRole("tab").first()).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByText(/^Prices for /)).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "All packages" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText("US Launch", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Prices in /)).toHaveCount(0);
 });
