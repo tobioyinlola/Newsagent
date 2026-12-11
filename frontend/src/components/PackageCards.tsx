@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { countryName, currencyFor, regionFor, useVisitorCountry } from "../lib/locale";
 import { defaultCurrency, endsText, inTab, optionsFor, priceIn, quoteMail, standardIn, tabsFor, type Currency, type MediaPackage } from "../lib/packages";
 
 // The media packages, by region. Used on the public distribution page (dark) and inside the app (light).
@@ -10,7 +11,16 @@ export function PackageCards({ packages, currencies = [], theme, onChoose, chose
   const [picked, setPicked] = useState<Record<string, string>>({});
   const tabs = tabsFor(packages);
   const [key, setKey] = useState("");
-  useEffect(() => { if (!tabs.some((t) => t.key === key)) setKey(tabs[0]?.key ?? ""); }, [tabs.map((t) => t.key).join(), key]);
+  // Opens on the visitor's own region (until they choose another) and prices every card in their currency where we have its rate.
+  const country = useVisitorCountry();
+  const own = regionFor(country);
+  const chose = useRef(false);
+  useEffect(() => {
+    const has = (k: string | null) => !!k && tabs.some((t) => t.key === k);
+    if (!chose.current && has(own)) { if (key !== own) setKey(own!); return; }
+    if (!tabs.some((t) => t.key === key)) setKey(tabs[0]?.key ?? "");
+  }, [tabs.map((t) => t.key).join(), key, own]);
+  const mine = currencyFor(country);
   const shown = inTab(packages, key);
   if (!tabs.length) return null;
   const ink = dark ? "text-white" : "text-ink", soft = dark ? "text-white/70" : "text-muted";
@@ -18,15 +28,16 @@ export function PackageCards({ packages, currencies = [], theme, onChoose, chose
     <div>
       <div role="tablist" aria-label="Package regions" className="flex flex-wrap justify-center gap-2">
         {tabs.map((t) => (
-          <button key={t.key} role="tab" type="button" aria-selected={key === t.key} onClick={() => setKey(t.key)}
+          <button key={t.key} role="tab" type="button" aria-selected={key === t.key} onClick={() => { chose.current = true; setKey(t.key); }}
             className={`min-h-11 rounded-sm border px-4 py-2 text-sm font-bold transition ${key === t.key ? (dark ? "border-brand-green bg-brand-green text-ink" : "border-ink bg-brand-green text-ink") : dark ? "border-white/25 text-white/85 hover:border-brand-green" : "border-line bg-white text-ink hover:border-ink"}`}>
             {t.key === "campaign" && <span aria-hidden="true">🔥 </span>}{t.label}
           </button>
         ))}
       </div>
+      {country && own && key === own && <p className={`mt-3 text-center text-xs ${soft}`}>Prices for {countryName(country)}. Pick another region above.</p>}
       {key === "campaign" && <p className={`mx-auto mt-5 max-w-2xl text-center text-sm ${soft}`}><strong className={ink}>The year is almost over.</strong> Your business has done the work. Now it is time to make sure people know about it. Limited slots, 27 to 30 November.</p>}
       <div role="tabpanel" className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {shown.map((p) => <PackageCard key={p.id} p={p} dark={dark} chosen={chosenId === p.id} onChoose={onChoose} label={chooseLabel} busy={busy} currencies={currencies} currency={picked[key] ?? defaultCurrency(p)} onCurrency={(c) => setPicked((x) => ({ ...x, [key]: c }))} />)}
+        {shown.map((p) => <PackageCard key={p.id} p={p} dark={dark} chosen={chosenId === p.id} onChoose={onChoose} label={chooseLabel} busy={busy} currencies={currencies} currency={picked[key] ?? (mine && optionsFor(p, currencies).some((o) => o.code === mine) ? mine : defaultCurrency(p))} onCurrency={(c) => setPicked((x) => ({ ...x, [key]: c }))} />)}
       </div>
     </div>
   );
