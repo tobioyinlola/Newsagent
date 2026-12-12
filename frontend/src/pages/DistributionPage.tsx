@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getToken } from "../lib/auth";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { OutletBrowser } from "../components/OutletBrowser";
 import { PackageCards } from "../components/PackageCards";
 import { CountUp, Reveal } from "../components/Motion";
@@ -179,11 +179,23 @@ export function DistributionPage() {
           </div>
         </section>
 
-        <section data-band="green" className="cf-stripes border-t border-white/10 px-4 py-20 text-center md:px-8">
-          <img src="/distribution-cta.webp" alt="" aria-hidden="true" width={1600} height={893} loading="lazy" decoding="async" className="mx-auto mb-10 h-56 w-full max-w-4xl rounded-sm object-cover object-[50%_40%] md:h-80" />
-          <h2 className="text-3xl text-white md:text-5xl">Choose where your story goes.</h2>
-          <p className="mx-auto mt-3 max-w-xl text-white/70">Choose available outlets, review your announcement and submit a request to our team.</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3"><Cta href="#choose" primary>Choose outlets</Cta>{signedIn ? <Cta to="/ai-newsroom/new">Make a video</Cta> : <Cta to="/ai-newsroom">See the AI Newsroom</Cta>}</div>
+        <section className="px-4 py-16 md:px-8 md:py-24" aria-labelledby="dist-cta-h">
+          <Reveal y={30}>
+            <div className="keep-dark mx-auto grid max-w-6xl overflow-hidden rounded-3xl border-[1.5px] border-[#222] bg-[#222] md:grid-cols-[1.05fr_1fr]" style={{ backgroundImage: "radial-gradient(ellipse 60% 90% at 100% 100%, rgba(192,254,115,0.38), transparent 70%)" }}>
+              <img src="/distribution-cta.webp" alt="" aria-hidden="true" width={1600} height={893} loading="lazy" decoding="async" className="h-56 w-full object-cover object-[50%_40%] md:h-full md:min-h-[22rem]" />
+              <div className="flex flex-col justify-center px-7 py-10 md:px-12 md:py-14">
+                <h2 id="dist-cta-h" className="text-3xl leading-tight tracking-tight text-white md:text-5xl">Choose where your story goes.</h2>
+                <p className="mt-4 max-w-md text-sm leading-relaxed text-white/80 md:text-base">Pick the outlets you want, review your announcement and send the request to our team. We handle the rest.</p>
+                <ul className="mt-5 space-y-2 text-sm text-white/90">
+                  {["See the credit price before you submit", "Choose from 2,500+ media platforms", "Track every request in your account"].map((t) => <li key={t} className="flex items-center gap-2"><span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-[#c0fe73] text-[11px] font-bold text-[#222]">✓</span>{t}</li>)}
+                </ul>
+                <div className="mt-8 flex flex-wrap gap-3">
+                  <a href="#choose" className="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-[#c0fe73] bg-[#c0fe73] px-6 text-sm font-bold text-[#222] transition hover:-translate-y-0.5 hover:shadow-[0_0_0_4px_rgba(192,254,115,0.3)]">Choose outlets <span aria-hidden="true">→</span></a>
+                  <Link to={signedIn ? "/ai-newsroom/new" : "/ai-newsroom"} className="inline-flex min-h-12 items-center rounded-full border-2 border-white/80 px-6 text-sm font-bold text-white transition hover:bg-white hover:text-[#222]">{signedIn ? "Make a video" : "See the AI Newsroom"}</Link>
+                </div>
+              </div>
+            </div>
+          </Reveal>
         </section>
       </main>
     </SiteShell>
