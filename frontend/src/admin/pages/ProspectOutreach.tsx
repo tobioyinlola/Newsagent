@@ -301,7 +301,7 @@ export function ProspectOutreachAdmin() {
     <div className="space-y-5">
       <div><h1 className="text-2xl font-bold">Prospect outreach</h1><p className="mt-1 text-sm text-muted">Write to startups, companies and media people you choose, from the connected Gmail. This is separate from the conversations with outlets on paid requests (see Outreach).</p></div>
       {ready.data?.blocker && <Notice tone="warn">{ready.data.blocker} <Link className="font-semibold underline" to="/outreach">Open Outreach settings</Link></Notice>}
-      <nav aria-label="Prospect outreach sections" className="flex flex-wrap gap-2 border-b border-line pb-2">
+      <nav aria-label="Prospect outreach sections" className="-mx-1 flex gap-2 overflow-x-auto border-b border-line px-1 pb-2 sm:flex-wrap sm:overflow-visible">
         {[...SECTIONS, ...(more || ADVANCED.some(([k]) => k === tab) ? ADVANCED : [])].map(([k, label, hint]) => <NavLink key={k} end to={`${PROSPECT_OUTREACH}/${k}`} title={hint} className={({ isActive }) => `whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-semibold ${isActive ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink"}`}>{label}</NavLink>)}
         {!ADVANCED.some(([k]) => k === tab) && !more && <button type="button" onClick={() => setMore(true)} className="whitespace-nowrap px-2 py-1.5 text-sm font-semibold text-muted underline">Advanced</button>}
       </nav>

@@ -1,61 +1,98 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { adminCall } from "../../lib/support";
-import { Button, ErrorBox, Notice } from "../components/ui";
+import { Button, ErrorBox } from "../components/ui";
 import { getToken } from "../lib/auth";
 import { useCan } from "../lib/can";
 
 const call = adminCall(getToken);
 const AGENT = "/v1/admin/prospect-outreach/agent";
-const field = "min-h-10 rounded-lg border border-line bg-white px-3 py-1.5 text-sm focus:border-ink";
+const field = "min-h-11 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm focus:border-ink";
+const card = "rounded-2xl border border-line bg-white p-4 sm:p-5";
 
+type Campaign = { id: string; name: string; subject: string; body: string; followup_subject: string; followup_body: string; followup_after_days: number; status: string; sent_today: number; waiting: number };
 type Agent = {
   enabled: boolean; pitch: string; default_pitch: string; regions: string[]; extra_sites: string[]; daily_per_region: number;
   all_regions: { key: string; label: string }[]; places: number; watching: number; found: number; ready: number; contacted: number;
-  campaigns: { id: string; name: string; subject: string; body: string; followup_subject: string; followup_body: string; followup_after_days: number; status: string; sent_today: number; waiting: number }[]; blocker: string;
+  campaigns: Campaign[]; blocker: string;
 };
 
-const Stat = ({ n, label }: { n: number; label: string }) => (
-  <div className="rounded-xl border border-line bg-white p-3"><p className="text-2xl font-bold">{n.toLocaleString()}</p><p className="text-xs text-muted">{label}</p></div>
-);
-
-function EmailCard({ c, canEdit }: { c: Agent["campaigns"][number]; canEdit: boolean }) {
-  const qc = useQueryClient();
-  const [edit, setEdit] = useState(false);
-  const [f, setF] = useState({ subject: c.subject, body: c.body, followup_subject: c.followup_subject, followup_body: c.followup_body, followup_after_days: c.followup_after_days });
-  const save = useMutation({ mutationFn: () => call<Agent>(`${AGENT}/emails/${c.id}`, "PUT", f), onSuccess: (d) => { qc.setQueryData(["po-agent"], d); setEdit(false); } });
-  const followOn = f.followup_body.trim() !== "";
+// The four steps it carries out by itself, as a row of numbers.
+function Pipeline({ a }: { a: Agent }) {
+  const steps: [string, number, string][] = [["Watching", a.watching, "outlets and sites"], ["Found", a.found, "startups"], ["Reachable", a.ready, "with a published email"], ["Emailed", a.contacted, "so far"]];
   return (
-    <li className="rounded-xl border border-line bg-white p-3 text-sm">
-      <strong>{c.name.replace("Autopilot · ", "")}</strong> <span className="text-muted">· {c.status}</span>
-      <p className="text-muted">{c.sent_today} sent today · {c.waiting} waiting</p>
-      <details className="mt-1" onToggle={(e) => { if (!(e.target as HTMLDetailsElement).open) setEdit(false); }}><summary className="cursor-pointer font-semibold text-muted">The emails</summary>
-        {edit ? (
-          <div className="mt-2 space-y-3">
-            <fieldset className="space-y-2"><legend className="font-semibold">First email</legend>
-              <input aria-label="Subject" className={`${field} w-full`} value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} />
-              <textarea aria-label="Email" rows={8} className={`${field} w-full font-sans`} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
-              <p className="text-xs text-muted">Keep {"{{personal_line}}"}: the agent writes one real line about each person there.</p>
-            </fieldset>
-            <fieldset className="space-y-2"><legend className="font-semibold">Follow-up <span className="font-normal text-muted">(once, to people who have not replied)</span></legend>
-              <label className="flex items-center gap-2">Send after <input type="number" min={1} max={30} aria-label="Days before the follow-up" className={`${field} w-20`} value={f.followup_after_days} onChange={(e) => setF({ ...f, followup_after_days: Number(e.target.value) || 1 })} /> days</label>
-              <input aria-label="Follow-up subject" className={`${field} w-full`} placeholder="Leave blank to reply in the same thread (Re: …)" value={f.followup_subject} onChange={(e) => setF({ ...f, followup_subject: e.target.value })} />
-              <textarea aria-label="Follow-up email" rows={6} className={`${field} w-full font-sans`} placeholder="Leave empty for no follow-up" value={f.followup_body} onChange={(e) => setF({ ...f, followup_body: e.target.value })} />
-              {!followOn && <p className="text-xs text-muted">No follow-up will be sent.</p>}
-            </fieldset>
-            <div className="flex gap-2"><Button disabled={save.isPending} onClick={() => save.mutate()}>Save emails</Button><Button variant="secondary" onClick={() => setEdit(false)}>Cancel</Button></div>
-            <p className="text-xs text-muted">Emails already sent keep their words.</p>
-            <ErrorBox error={save.error} />
+    <ol className="mt-5 grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="What it has done so far">
+      {steps.map(([label, n, hint], i) => (
+        <li key={label} className="relative rounded-xl bg-white/10 p-3 sm:p-4">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-brand-green">{i + 1} · {label}</p>
+          <p className="mt-1 text-2xl font-bold sm:text-3xl">{n.toLocaleString()}</p>
+          <p className="text-xs text-white/70">{hint}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function RegionCard({ c, cap, canEdit }: { c: Campaign; cap: number; canEdit: boolean }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [edit, setEdit] = useState(false);
+  const [tab, setTab] = useState<"first" | "follow">("first");
+  const fresh = { subject: c.subject, body: c.body, followup_subject: c.followup_subject, followup_body: c.followup_body, followup_after_days: c.followup_after_days };
+  const [f, setF] = useState(fresh);
+  const save = useMutation({ mutationFn: () => call<Agent>(`${AGENT}/emails/${c.id}`, "PUT", f), onSuccess: (d) => { qc.setQueryData(["po-agent"], d); setEdit(false); } });
+  const pct = Math.min(100, Math.round((c.sent_today / Math.max(cap, 1)) * 100));
+  const name = c.name.replace("Autopilot · ", "");
+  const running = c.status === "running";
+  return (
+    <li className={`${card} ${open ? "sm:col-span-2" : ""}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0"><h4 className="truncate text-base font-bold">{name}</h4>
+          <p className="text-sm text-muted">{c.waiting.toLocaleString()} waiting to be emailed</p></div>
+        <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${running ? "bg-brand-green text-ink" : "border border-line bg-paper text-muted"}`}>{running ? "Sending" : "Paused"}</span>
+      </div>
+      <div className="mt-3" role="img" aria-label={`${c.sent_today} of ${cap} sent today`}>
+        <div className="h-2 overflow-hidden rounded-full bg-paper"><div className="h-full rounded-full bg-brand-green" style={{ width: `${pct}%` }} /></div>
+        <p className="mt-1 text-xs text-muted">{c.sent_today} of {cap} today</p>
+      </div>
+      <button type="button" aria-expanded={open} onClick={() => { setOpen(!open); setEdit(false); }} className="mt-3 inline-flex min-h-10 items-center gap-1 text-sm font-semibold underline">{open ? "Hide the emails" : "See the emails"}</button>
+      {open && (
+        <div className="mt-2 border-t border-line pt-3">
+          <div role="tablist" aria-label={`${name} emails`} className="inline-flex rounded-full border border-line bg-paper p-1 text-sm font-semibold">
+            {([["first", "First email"], ["follow", "Follow-up"]] as const).map(([k, label]) => <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-9 rounded-full px-4 ${tab === k ? "bg-ink text-white" : "text-muted"}`}>{label}</button>)}
           </div>
-        ) : (
-          <div className="mt-2 space-y-3">
-            <div><p className="text-xs font-bold uppercase tracking-wide text-muted">First email</p><p className="font-semibold">{c.subject}</p><pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap font-sans text-muted">{c.body}</pre></div>
-            <div><p className="text-xs font-bold uppercase tracking-wide text-muted">{c.followup_body ? `Follow-up · after ${c.followup_after_days} days, if no reply` : "Follow-up"}</p>
-              {c.followup_body ? <><p className="font-semibold">{c.followup_subject || "Re: (the first subject)"}</p><pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap font-sans text-muted">{c.followup_body}</pre></> : <p className="text-muted">None.</p>}</div>
-            {canEdit && <Button variant="secondary" onClick={() => { setF({ subject: c.subject, body: c.body, followup_subject: c.followup_subject, followup_body: c.followup_body, followup_after_days: c.followup_after_days }); setEdit(true); }}>Edit</Button>}
-          </div>
-        )}
-      </details>
+          {edit ? (
+            <div className="mt-3 space-y-3">
+              {tab === "first" ? (
+                <>
+                  <input aria-label="Subject" className={field} value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} />
+                  <textarea aria-label="Email" rows={9} className={`${field} font-sans`} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
+                  <p className="text-xs text-muted">Keep {"{{personal_line}}"}: the agent writes one real line about each person there.</p>
+                </>
+              ) : (
+                <>
+                  <label className="flex flex-wrap items-center gap-2 text-sm">Send after <input type="number" min={1} max={30} aria-label="Days before the follow-up" className={`${field} !w-20`} value={f.followup_after_days} onChange={(e) => setF({ ...f, followup_after_days: Number(e.target.value) || 1 })} /> days, if they have not replied</label>
+                  <input aria-label="Follow-up subject" className={field} placeholder="Leave blank to reply in the same thread (Re: …)" value={f.followup_subject} onChange={(e) => setF({ ...f, followup_subject: e.target.value })} />
+                  <textarea aria-label="Follow-up email" rows={7} className={`${field} font-sans`} placeholder="Leave empty for no follow-up" value={f.followup_body} onChange={(e) => setF({ ...f, followup_body: e.target.value })} />
+                  {!f.followup_body.trim() && <p className="text-xs text-muted">No follow-up will be sent.</p>}
+                </>
+              )}
+              <div className="flex flex-wrap gap-2"><Button disabled={save.isPending} onClick={() => save.mutate()}>Save emails</Button><Button variant="secondary" onClick={() => setEdit(false)}>Cancel</Button></div>
+              <p className="text-xs text-muted">Emails already sent keep their words.</p>
+              <ErrorBox error={save.error} />
+            </div>
+          ) : (
+            <div className="mt-3 space-y-3 text-sm">
+              {tab === "first" ? (
+                <><p className="font-semibold">{c.subject}</p><pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-paper p-3 font-sans text-muted">{c.body}</pre></>
+              ) : c.followup_body ? (
+                <><p className="text-xs font-bold uppercase tracking-wide text-muted">After {c.followup_after_days} days, if no reply</p><p className="font-semibold">{c.followup_subject || "Re: (the first subject)"}</p><pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-paper p-3 font-sans text-muted">{c.followup_body}</pre></>
+              ) : <p className="text-muted">No follow-up.</p>}
+              {canEdit && <Button variant="secondary" onClick={() => { setF(fresh); setEdit(true); }}>Edit</Button>}
+            </div>
+          )}
+        </div>
+      )}
     </li>
   );
 }
@@ -77,39 +114,55 @@ export function AgentTab() {
   });
   if (!a) return <ErrorBox error={q.error} />;
   const flip = (k: string) => setRegions((r) => (r.includes(k) ? r.filter((x) => x !== k) : [...r, k]));
+  const writing = a.enabled && !a.blocker;
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold">Autopilot <span className={`ml-1 rounded-full px-2.5 py-0.5 align-middle text-xs font-bold ${a.enabled ? "bg-brand-green text-ink" : "border border-line bg-paper text-muted"}`}>{a.enabled ? "Working" : "Off"}</span></h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted">It finds startups on the outlets we publish to, reads their public pages for contact details and location, keeps the source of each, then emails them by region. You only say what we offer.</p>
+      <section className="rounded-2xl bg-ink p-4 text-white sm:p-6" aria-label="Autopilot status">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 flex-1 basis-64">
+            <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold text-white sm:text-2xl">Autopilot
+              <span className={`rounded-full px-3 py-0.5 text-xs font-bold ${a.enabled ? "bg-brand-green text-ink" : "bg-white/15 text-white"}`}>{a.enabled ? "Working" : "Off"}</span></h2>
+            <p className="mt-1 max-w-xl text-sm text-white/75">It finds startups on the outlets we publish to, reads their public pages for contact details and location, then emails them by region. You only say what we offer.</p>
+          </div>
+          {canEdit && (
+            <button type="button" role="switch" aria-checked={a.enabled} aria-label={a.enabled ? "Switch off" : "Switch on"} disabled={save.isPending} onClick={() => save.mutate(!a.enabled)}
+              className={`inline-flex min-h-12 items-center gap-3 rounded-full border-2 py-1 pl-1 pr-4 text-sm font-bold disabled:opacity-60 ${a.enabled ? "border-brand-green" : "border-white/40"}`}>
+              <span className={`flex h-9 w-14 items-center rounded-full p-1 transition-colors ${a.enabled ? "bg-brand-green" : "bg-white/25"}`}><span className={`h-7 w-7 rounded-full bg-white shadow transition-transform ${a.enabled ? "translate-x-5" : ""}`} /></span>
+              {a.enabled ? "On" : "Off"}
+            </button>
+          )}
         </div>
-        {canEdit && <Button variant={a.enabled ? "secondary" : "primary"} disabled={save.isPending} onClick={() => save.mutate(!a.enabled)}>{a.enabled ? "Switch off" : "Switch on"}</Button>}
-      </div>
-      {a.enabled && a.blocker && <Notice tone="warn">Researching, but not writing yet: {a.blocker}</Notice>}
-      {a.enabled && !a.blocker && <Notice tone="ok">Working on its own. Nothing for you to do.</Notice>}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4"><Stat n={a.watching} label="Places it watches" /><Stat n={a.found} label="Startups found" /><Stat n={a.ready} label="With an email" /><Stat n={a.contacted} label="Emailed" /></div>
-      <section className="space-y-3 rounded-xl border border-line bg-white p-4">
+        <Pipeline a={a} />
+        {a.enabled && (
+          <p className={`mt-4 rounded-lg px-3 py-2 text-sm ${writing ? "bg-brand-green/15 text-brand-green" : "bg-brand-peach/20 text-brand-peach"}`} role="status">
+            {writing ? "Working on its own. Nothing for you to do." : "Researching, but not writing yet. Fix the notice above and it starts."}
+          </p>
+        )}
+      </section>
+
+      <section className={`${card} space-y-4`} aria-label="Brief">
+        <div><h3 className="text-base font-bold">Your brief</h3><p className="text-sm text-muted">Two things. Everything else is decided for you.</p></div>
         <label className="block text-sm font-semibold">What do we offer? <span className="font-normal text-muted">(one line)</span>
-          <textarea rows={2} maxLength={600} disabled={!canEdit} className={`${field} mt-1 block w-full`} placeholder={a.default_pitch} value={pitch} onChange={(e) => setPitch(e.target.value)} />
+          <textarea rows={3} maxLength={600} disabled={!canEdit} className={`${field} mt-1`} placeholder={a.default_pitch} value={pitch} onChange={(e) => setPitch(e.target.value)} />
         </label>
         <fieldset><legend className="text-sm font-semibold">Where to write <span className="font-normal text-muted">(none picked = everywhere)</span></legend>
-          <div className="mt-1 flex flex-wrap gap-2">{a.all_regions.map((r) => <button key={r.key} type="button" disabled={!canEdit} aria-pressed={regions.includes(r.key)} onClick={() => flip(r.key)} className={`rounded-full border px-3 py-1 text-sm font-semibold ${regions.includes(r.key) ? "border-ink bg-ink text-white" : "border-line bg-white"}`}>{r.label}</button>)}</div>
+          <div className="mt-2 flex flex-wrap gap-2">{a.all_regions.map((r) => <button key={r.key} type="button" disabled={!canEdit} aria-pressed={regions.includes(r.key)} onClick={() => flip(r.key)} className={`min-h-10 rounded-full border px-4 py-1.5 text-sm font-semibold ${regions.includes(r.key) ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink"}`}>{r.label}</button>)}</div>
         </fieldset>
-        <details className="text-sm"><summary className="cursor-pointer font-semibold text-muted">More options</summary>
+        <details className="text-sm"><summary className="inline-flex min-h-10 cursor-pointer items-center font-semibold text-muted">More options</summary>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-semibold">Other sites to watch (one per line)<textarea rows={3} disabled={!canEdit} className={`${field} mt-1 block w-full font-mono`} placeholder="https://example.com" value={sites} onChange={(e) => setSites(e.target.value)} /></label>
-            <label className="text-xs font-semibold">Emails a day, per region<input type="number" min={1} max={200} disabled={!canEdit} className={`${field} mt-1 block w-28`} value={cap} onChange={(e) => setCap(Number(e.target.value) || 1)} /></label>
+            <label className="text-xs font-semibold">Other sites to watch (one per line)<textarea rows={3} disabled={!canEdit} className={`${field} mt-1 font-mono`} placeholder="https://example.com" value={sites} onChange={(e) => setSites(e.target.value)} /></label>
+            <label className="text-xs font-semibold">Emails a day, per region<input type="number" min={1} max={200} disabled={!canEdit} className={`${field} mt-1 !w-28`} value={cap} onChange={(e) => setCap(Number(e.target.value) || 1)} /></label>
           </div>
         </details>
-        {canEdit && <Button disabled={save.isPending} onClick={() => save.mutate(a.enabled)}>{save.isPending ? "Saving…" : "Save"}</Button>}
+        {canEdit && <Button className="w-full sm:w-auto" disabled={save.isPending} onClick={() => save.mutate(a.enabled)}>{save.isPending ? "Saving…" : "Save brief"}</Button>}
         <ErrorBox error={save.error} />
       </section>
-      {a.campaigns.length > 0 && (
-        <section className="space-y-2"><h3 className="text-sm font-bold">Writing to</h3>
-          <ul className="grid items-start gap-2 sm:grid-cols-2">{a.campaigns.map((c) => <EmailCard key={c.id} c={c} canEdit={canEdit} />)}</ul>
-        </section>
-      )}
+
+      <section aria-label="Regions" className="space-y-3">
+        <div><h3 className="text-base font-bold">Who it writes to</h3><p className="text-sm text-muted">One email and one follow-up per region. Open a region to read or change them.</p></div>
+        {a.campaigns.length ? <ul className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">{a.campaigns.map((c) => <RegionCard key={c.id} c={c} cap={a.daily_per_region} canEdit={canEdit} />)}</ul>
+          : <p className="rounded-2xl border border-dashed border-line bg-white p-6 text-center text-sm text-muted">{a.enabled ? "A region appears here as soon as it has found people to write to in it." : "Switch Autopilot on and regions appear here as it finds people."}</p>}
+      </section>
     </div>
   );
 }
