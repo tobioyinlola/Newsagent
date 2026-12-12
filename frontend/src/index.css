@@ -294,38 +294,38 @@ a.cf-cta:hover::after { transform: translateX(120%); transition: transform .7s e
 @media (prefers-reduced-motion: reduce) { .cf-hero-glow, .cf-live-dot { animation: none; } .cf-lift:hover { transform: none; } a.cf-cta::after { display: none; } }
 
 /* The welcome intro on the home page (Intro.tsx). Brand colours only: green on ink. */
-html.cf-intro-pending, html.cf-intro-pending body { background: #222222; }
-.cf-intro { position: fixed; inset: 0; z-index: 9999; color: #fff; }
+html.cf-intro-pending, html.cf-intro-pending body { background: #ffffff; }
+.cf-intro { position: fixed; inset: 0; z-index: 9999; color: #222; }
 .cf-intro-green { position: absolute; inset: 0; background: var(--color-brand-green); }
-.cf-intro-sheet { position: absolute; inset: 0; background: var(--color-ink); display: grid; place-items: center; overflow: hidden; }
-.cf-intro-glow { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.8s ease; background: radial-gradient(260px circle at var(--x) var(--y), rgba(192, 254, 115, 0.2), transparent 70%); }
+.cf-intro-sheet { position: absolute; inset: 0; background: #fff; display: grid; place-items: center; overflow: hidden; }
+.cf-intro-glow { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.8s ease; background: radial-gradient(260px circle at var(--x) var(--y), rgba(192, 254, 115, 0.55), transparent 70%); }
 .is-welcome .cf-intro-glow { opacity: 1; }
 .cf-intro-stage { position: relative; display: flex; flex-direction: column; align-items: center; padding: 24px; width: min(100%, 1280px); text-align: center; }
 .cf-intro-logo { position: relative; width: min(66vw, 400px); aspect-ratio: 107.9 / 107.4; transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1); animation: cf-intro-in 0.6s ease both; }
 .is-welcome .cf-intro-logo { width: min(26vw, 120px); }
-.cf-intro-mark { display: block; width: 100%; height: 100%; color: var(--color-brand-green); }
-.cf-intro-mark-ghost { position: absolute; inset: 0; opacity: 0.16; }
+.cf-intro-mark { display: block; width: 100%; height: 100%; color: #222; }
+.cf-intro-mark-ghost { position: absolute; inset: 0; opacity: 0.12; }
 .cf-intro-fill { position: absolute; inset: 0; }
-.cf-intro-wave { position: absolute; left: -6%; right: -6%; height: 2px; background: #fff; box-shadow: 0 0 18px 4px rgba(192, 254, 115, 0.9); border-radius: 2px; }
+.cf-intro-wave { position: absolute; left: -6%; right: -6%; height: 3px; background: #222; box-shadow: 0 0 22px 6px rgba(192, 254, 115, 1); border-radius: 2px; }
 .is-welcome .cf-intro-fill { animation: cf-intro-pop 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
 .cf-intro-count { display: flex; align-items: baseline; justify-content: space-between; width: min(66vw, 400px); margin-top: 22px; transition: opacity 0.35s ease, max-height 0.6s ease, margin 0.6s ease; max-height: 120px; }
 .is-welcome .cf-intro-count { opacity: 0; max-height: 0; margin-top: 0; overflow: hidden; }
-.cf-intro-label { font-size: 12px; font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; color: rgba(255, 255, 255, 0.6); }
-.cf-intro-pct { font-size: clamp(56px, 12vw, 96px); font-weight: 800; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--color-brand-green); }
+.cf-intro-label { font-size: 12px; font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; color: rgba(34, 34, 34, 0.6); }
+.cf-intro-pct { font-size: clamp(56px, 12vw, 96px); font-weight: 800; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: #222; background: linear-gradient(transparent 62%, #c0fe73 62%); padding: 0 0.08em; }
 .cf-intro-pct small { font-size: 0.4em; margin-left: 2px; letter-spacing: 0; }
 .cf-intro-welcome { display: flex; flex-direction: column; align-items: center; max-height: 0; opacity: 0; overflow: hidden; pointer-events: none; transition: max-height 0.01s 0.5s, opacity 0.3s; }
 .is-welcome .cf-intro-welcome { max-height: 600px; opacity: 1; pointer-events: auto; overflow: visible; padding-top: 18px; }
-.cf-intro-welcome h1 { color: #fff; margin: 0; }
+.cf-intro-welcome h1 { color: #222; margin: 0; }
 .cf-intro-line { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; font-size: clamp(32px, 5.8vw, 88px); font-weight: 800; letter-spacing: -0.04em; line-height: 1.08; text-wrap: balance; max-width: 100%; }
 .cf-intro-word { display: inline-flex; white-space: nowrap; margin: 0 0.14em; }
 .cf-intro-type { position: relative; display: inline-block; }
-.cf-intro-letter { display: inline-block; transition: transform 0.18s ease-out, color 0.18s ease-out; will-change: transform; }
-.cf-intro-caret { display: block; width: 0.07em; height: 0.82em; background: var(--color-brand-green); }
+.cf-intro-letter { display: inline-block; -webkit-text-stroke: 0.02em #222; paint-order: stroke fill; transition: transform 0.18s ease-out, color 0.18s ease-out; will-change: transform; }
+.cf-intro-caret { display: block; width: 0.07em; height: 0.82em; background: #222; }
 .cf-intro-caret-pos { position: absolute; left: 100%; top: 0; bottom: 0; display: flex; align-items: center; margin-left: 0.04em; pointer-events: none; }
 .cf-intro-caret-pos.is-pre { left: auto; right: 100%; margin: 0 0.04em 0 0; }
 .is-welcome .cf-intro-sheet { cursor: pointer; }
-.cf-intro-skip { position: absolute; top: 18px; right: 18px; min-height: 44px; padding: 0 14px; background: transparent; border: 0; color: rgba(255, 255, 255, 0.6); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
-.cf-intro-skip:hover { color: #fff; }
+.cf-intro-skip { position: absolute; top: 18px; right: 18px; min-height: 44px; padding: 0 14px; background: transparent; border: 0; color: rgba(34, 34, 34, 0.6); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.cf-intro-skip:hover { color: #222; text-decoration: underline; text-decoration-color: #c0fe73; text-decoration-thickness: 3px; }
 .is-leaving .cf-intro-sheet { animation: cf-intro-lift 0.75s cubic-bezier(0.76, 0, 0.24, 1) forwards; }
 .is-leaving .cf-intro-green { animation: cf-intro-lift 0.8s 0.12s cubic-bezier(0.76, 0, 0.24, 1) forwards; }
 @keyframes cf-intro-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
@@ -396,3 +396,14 @@ html.cf-intro-pending, html.cf-intro-pending body { background: #222222; }
 .cf-dev, .cf-dev-main { transition: transform 0.3s ease; transform-box: fill-box; transform-origin: center; }
 .cf-dev:hover, .cf-dev-main:hover { transform: scale(1.07); }
 @media (prefers-reduced-motion: reduce) { .cf-flow { animation: none; } .cf-dev, .cf-dev-main { transition: none; } }
+
+/* The home page microphone picture: rings pulse out, cards float, the equaliser moves, the ON AIR light blinks. */
+@keyframes cf-ring { 0% { transform: scale(0.85); opacity: 0.6; } 100% { transform: scale(1.7); opacity: 0; } }
+@keyframes cf-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes cf-eq { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+@keyframes cf-blink-light { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+.cf-ring { animation: cf-ring 3.3s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.cf-float { animation: cf-float 4.2s ease-in-out infinite; }
+.cf-eq { animation: cf-eq 1.1s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom; }
+.cf-blink { animation: cf-blink-light 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .cf-ring, .cf-float, .cf-eq, .cf-blink { animation: none; } .cf-ring { opacity: 0.3; } }

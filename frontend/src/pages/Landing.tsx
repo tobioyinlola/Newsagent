@@ -10,6 +10,7 @@ import { Logo } from "../components/Logo";
 import { OutletLogoStrip } from "../components/OutletLogoStrip";
 import { PillPile } from "../components/PillPile";
 import { RegionalPackages } from "../components/RegionalPackages";
+import { BannerArt } from "../components/BannerArt";
 import { Testimonials } from "../components/Testimonials";
 import { FeaturedOutlets } from "../components/FeaturedOutlets";
 import { HowDistributionWorks } from "../components/HowDistributionWorks";
@@ -72,7 +73,7 @@ export function HeroPhoto() {
 // The picture under "A newsroom for businesses, without the newsroom": a studio microphone. The crop keeps the whole microphone
 // (the top of the picture) in view in the wide, short frame.
 export function BannerPhoto() {
-  return <img src="/banner-microphone.jpg" alt="A studio microphone on a boom arm in a dim blue recording room" width={1600} height={900} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 12%" }} />;
+  return <img src="/banner-microphone.jpg" alt="A studio microphone on a boom arm in a dim blue recording room" width={1600} height={900} loading="lazy" decoding="async" className="block aspect-[4/3] w-full object-cover md:aspect-[4/5]" style={{ objectPosition: "42% 30%" }} />;
 }
 
 export function CardArt({ variant }: { variant: "video" | "story" }) {
@@ -233,22 +234,26 @@ function TwoWays() {
 }
 
 function Banner() {
-  const facts = [["~5 min", "on-camera AI interview"], ["4", "questions, every answer can feature"], ["700+", "words in your written story"], ["1", "credit wallet for everything"]];
+  const facts: [string, string, string][] = [["~", "5 min", "on-camera AI interview"], ["", "4", "questions, every answer can feature"], ["", "700+", "words in your written story"], ["", "1", "credit wallet for everything"]];
   return (
-    <section className="border-t border-white/10 bg-ink px-4 pt-20 md:px-8">
-      <div className="mx-auto max-w-6xl text-center">
-        <h2 className="text-3xl text-white md:text-5xl">A newsroom for businesses,<br />without the newsroom.</h2>
-        <p className="mx-auto mt-4 max-w-2xl text-white/70">You bring the news and twenty minutes. We bring the presenter, the questions, the writer, the edit and the graphics, and label every AI-generated presenter clearly.</p>
-        <div className="mt-6 flex justify-center gap-3"><Cta to="/signup" primary>Get started</Cta></div>
-      </div>
-      <div className="relative mx-auto mt-12 h-64 max-w-6xl overflow-hidden bg-ink md:h-96"><BannerPhoto /></div>
-      <div className="mx-auto grid max-w-6xl grid-cols-2 border border-t-0 border-white/10 md:grid-cols-4">
-        {facts.map(([n, t], i) => (
-          <div key={t} className={`p-6 ${i % 2 === 0 ? "border-r border-white/10" : "md:border-r md:border-white/10"} ${i < 2 ? "border-b border-white/10 md:border-b-0" : ""}`}>
-            <p className="font-mono text-4xl font-bold text-white">{n}</p>
-            <p className="mt-1 font-mono text-[11px] uppercase tracking-wider text-white/60">{t}</p>
-          </div>
-        ))}
+    <section className="px-4 py-16 md:px-8 md:py-24">
+      <div className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-[1.05fr_1fr]">
+        <div>
+          <h2 className="text-3xl leading-tight tracking-tight text-white md:text-5xl">A newsroom for businesses, <span className="cf-mark">without the newsroom.</span></h2>
+          <p className="mt-4 max-w-xl text-white/75">You bring the news and twenty minutes. We bring the presenter, the questions, the writer, the edit and the graphics, and label every AI-generated presenter clearly.</p>
+          <div className="mt-6 flex flex-wrap gap-3"><Cta to="/signup" primary>Get started</Cta><Cta to="/ai-newsroom">See the newsroom</Cta></div>
+          <ul className="mt-10 grid grid-cols-2 gap-3">
+            {facts.map(([pre, n, t], i) => (
+              <Reveal key={t} as="li" delay={i * 0.08} y={24} className="group rounded-2xl border-[1.5px] border-[#222] bg-[#fff] p-4 transition duration-300 hover:-translate-y-1 hover:bg-[#c0fe73] hover:shadow-[4px_4px_0_#222] md:p-5">
+                <p className="text-3xl font-bold tracking-tight text-[#222] md:text-4xl">{pre}<CountUp value={n} /></p>
+                <p className="mt-1 text-xs leading-snug text-[#222]/70 md:text-sm">{t}</p>
+              </Reveal>
+            ))}
+          </ul>
+        </div>
+        <Reveal y={30} delay={0.1}>
+          <div className="cf-hero-frame"><BannerArt /></div>
+        </Reveal>
       </div>
     </section>
   );
@@ -428,36 +433,48 @@ export function Footer() {
     { title: "Members", links: [["Sign in", "/login"], ["Reset password", "/forgot"], ["Sign up", "/signup"], ["Contact support", "/contact"]] },
     { title: "Trust", links: [["Terms of Use", "/terms"], ["Privacy Policy", "/privacy"], ["AI disclosure", "/#faq"], ["Your data", "/account"], ["Security", "/security"]] },
   ];
-  const link = (label: string, href: string) => <SiteLink to={href} className="inline-flex min-h-11 items-center text-white/80 hover:text-brand-green md:min-h-0">{label}</SiteLink>;
+  const link = (label: string, href: string) => <SiteLink to={href} className="inline-flex min-h-11 items-center text-white/80 transition hover:translate-x-1 hover:text-[#c0fe73] md:min-h-0">{label}</SiteLink>;
   return (
-    <footer className="relative overflow-hidden border-t border-white/10 bg-navy px-4 pt-14 md:px-8">
+    <footer className="keep-dark relative overflow-hidden rounded-t-[2rem] bg-[#222] px-4 pt-14 text-white md:rounded-t-[3rem] md:px-8" style={{ backgroundImage: "radial-gradient(ellipse 50% 60% at 100% 0%, rgba(192,254,115,0.22), transparent 70%)" }}>
       <div className="mx-auto max-w-6xl">
-        <div className="grid grid-cols-2 gap-10 border-t border-white/15 pt-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <div className="grid gap-10 border-b border-white/15 pb-12 md:grid-cols-[1fr_1fr] md:items-center">
+          <div>
+            <h2 className="text-3xl leading-tight tracking-tight text-white md:text-4xl">Your announcement, <span className="text-[#c0fe73]">told like news.</span></h2>
+            <p className="mt-3 max-w-md text-white/75">News from the AI newsroom, founder stories and tips for getting your announcement noticed.</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <SiteLink to="/signup" className="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-[#c0fe73] bg-[#c0fe73] px-6 text-sm font-bold text-[#222] transition hover:-translate-y-0.5 hover:shadow-[0_0_0_4px_rgba(192,254,115,0.3)]">Get started <span aria-hidden="true">→</span></SiteLink>
+              <SiteLink to="/contact" className="inline-flex min-h-12 items-center rounded-full border-2 border-white/70 px-6 text-sm font-bold text-white transition hover:bg-white hover:text-[#222]">Contact us</SiteLink>
+            </div>
+          </div>
+          <div className="rounded-3xl border border-white/20 bg-white/5 p-5 md:p-6"><NewsletterForm className="relative" /></div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-10 py-12 md:grid-cols-[1.3fr_1fr_1fr_1fr]">
           <div className="col-span-2 md:col-span-1">
-            <Logo className="cf-logo-tile h-auto w-[240px] text-brand-green" />
-            <p className="mt-5 max-w-xs text-white/80">The AI newsroom for businesses. Your announcement, told like news, in your own words.</p>
-            <NewsletterForm className="relative mt-6 max-w-sm" />
+            <Logo className="cf-logo-tile h-auto w-[110px]" />
+            <p className="mt-5 max-w-xs text-sm leading-relaxed text-white/75">The AI newsroom for businesses. Your announcement, told like news, in your own words.</p>
             <ul aria-label="Follow Cover Founder" className="mt-6 flex gap-3">
               {SOCIAL_LINKS.map((l) => (
                 <li key={l.name}>
-                  <a href={l.href} target="_blank" rel="noopener noreferrer" aria-label={`Cover Founder on ${l.name} (opens in a new tab)`} title={l.name} className="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 text-white/80 transition hover:border-brand-green hover:text-brand-green focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green">{l.icon}</a>
+                  <a href={l.href} target="_blank" rel="noopener noreferrer" aria-label={`Cover Founder on ${l.name} (opens in a new tab)`} title={l.name} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 text-white/85 transition hover:-translate-y-0.5 hover:border-[#c0fe73] hover:bg-[#c0fe73] hover:text-[#222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c0fe73]">{l.icon}</a>
                 </li>
               ))}
             </ul>
           </div>
           {cols.map((c) => (
-            <nav key={c.title} aria-label={c.title}>
-              <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-brand-peach">{c.title}</p>
-              <ul className="mt-4 space-y-2.5">{c.links.map(([l, h]) => <li key={l}>{link(l, h)}</li>)}</ul>
+            <nav key={c.title} aria-label={c.title} className={c.title === "Product" ? "col-span-2 md:col-span-1" : ""}>
+              <p className="text-sm font-bold text-[#c0fe73]">{c.title}</p>
+              <ul className={`mt-4 text-sm ${c.title === "Product" ? "grid grid-cols-2 gap-x-6 md:block md:space-y-2.5" : "space-y-2.5"}`}>{c.links.map(([l, h]) => <li key={l}>{link(l, h)}</li>)}</ul>
             </nav>
           ))}
         </div>
-        <div className="mt-12 flex flex-wrap items-center justify-between gap-3 text-xs text-white/60">
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/15 py-6 text-xs text-white/65">
           <p className="font-bold">© {new Date().getFullYear()} Cover Founder. All rights reserved.</p>
-          <p className="flex flex-wrap gap-4">{link("Terms of Use", "/terms")}{link("Privacy Policy", "/privacy")}{trackingConfigured && <button type="button" onClick={openCookieSettings} className="inline-flex min-h-11 items-center text-white/80 hover:text-brand-green md:min-h-0">Cookie settings</button>}</p>
+          <p className="flex flex-wrap gap-x-5">{link("Terms of Use", "/terms")}{link("Privacy Policy", "/privacy")}{trackingConfigured && <button type="button" onClick={openCookieSettings} className="inline-flex min-h-11 items-center text-white/80 transition hover:text-[#c0fe73] md:min-h-0">Cookie settings</button>}</p>
         </div>
       </div>
-      <p aria-hidden="true" className="pointer-events-none mt-6 select-none whitespace-nowrap bg-gradient-to-b from-white/35 to-transparent bg-clip-text text-center font-mono text-[11vw] font-bold leading-[0.85] text-transparent md:text-[9.5rem]">COVER FOUNDER</p>
+      <p aria-hidden="true" className="pointer-events-none select-none whitespace-nowrap bg-gradient-to-b from-white/30 to-transparent bg-clip-text text-center font-mono text-[11vw] font-bold leading-[0.85] text-transparent md:text-[9.5rem]">COVER FOUNDER</p>
     </footer>
   );
 }

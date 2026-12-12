@@ -2,7 +2,7 @@ import { LazyMotion, animate, domAnimation, m } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Logo } from "./Logo";
 
-// The first thing a visitor sees on the domain: the logo fills with green as the page loads, 0 to 100%, then
+// The first thing a visitor sees on the domain: the logo fills in as the page loads, on white with the green accent, 0 to 100%, then
 // "Welcome to Cover Founder" types itself out. Move a finger or the mouse across the letters and they lift and
 // light up under it. A moment after the last letter it opens the site by itself; tap or click anywhere (or press Enter or
 // Escape) to go in sooner. Shown once per visit, on the home page only.
@@ -11,6 +11,7 @@ const LOAD_MS = 2000; // the least time the fill takes, so the animation reads e
 const HOLD_MS = 1100; // how long the finished welcome stays up before the site opens by itself
 const LEAVE_MS = 950;
 const GREEN = [192, 254, 115];
+const INK = [34, 34, 34];
 
 export type IntroEnv = { pathname: string; search: string; automated: boolean; reducedMotion: boolean; userAgent: string; seen: boolean };
 
@@ -91,9 +92,9 @@ export function Intro({ onDone }: { onDone: () => void }) {
         const c = rects.current[i];
         if (!c || !el) return;
         const k = Math.max(0, 1 - Math.hypot(c.x - x, (c.y - y) * 0.7) / reach);
-        const mix = (a: number, b: number) => Math.round(a + (b - a) * k);
+        const mix = (a: number, b: number) => Math.round(a + (b - a) * Math.min(1, k * 1.7));
         el.style.transform = `translateY(${(-k * 16).toFixed(1)}px) scale(${(1 + k * 0.3).toFixed(3)})`;
-        el.style.color = `rgb(${mix(255, GREEN[0])} ${mix(255, GREEN[1])} ${mix(255, GREEN[2])})`;
+        el.style.color = `rgb(${mix(INK[0], GREEN[0])} ${mix(INK[1], GREEN[1])} ${mix(INK[2], GREEN[2])})`;
       });
     };
     measure(); // hidden letters still take their place, so they can be measured before they are typed
@@ -111,7 +112,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     return () => clearTimeout(t);
   }, [phase, done, leave]);
 
-  // 3. the way out: the dark sheet lifts and a green one follows it, then the page is theirs.
+  // 3. the way out: the white sheet lifts and a green one follows it, then the page is theirs.
   useEffect(() => {
     if (phase !== "leave") return;
     try { sessionStorage.setItem(INTRO_KEY, "1"); } catch { /* ignore */ }
