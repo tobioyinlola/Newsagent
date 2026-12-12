@@ -500,7 +500,8 @@ function CFNewsRow() {
 
 export function SiteShell({ children }: { children: ReactNode }) {
   const location = useLocation();
-  return <div className={`min-h-screen bg-ink text-white ${(location.pathname === "/" || location.pathname.startsWith("/blog")) ? "theme-wg" : ""}`}><ScrollBar /><PublicNavigation /><PageFade id={location.pathname}>{location.pathname !== "/" && !location.pathname.startsWith("/blog") && <div className="px-4 pt-4 md:px-8"><BackButton fallback={location.pathname.startsWith("/latest-stories/") ? "/latest-stories" : "/"} /></div>}{children}</PageFade><Footer /></div>;
+  const light = location.pathname === "/" || location.pathname.startsWith("/blog") || location.pathname === "/press-distribution"; // the white and green pages
+  return <div className={`min-h-screen bg-ink text-white ${light ? "theme-wg" : ""}`}><ScrollBar /><PublicNavigation /><PageFade id={location.pathname}>{!light && <div className="px-4 pt-4 md:px-8"><BackButton fallback={location.pathname.startsWith("/latest-stories/") ? "/latest-stories" : "/"} /></div>}{children}</PageFade><Footer /></div>;
 }
 
 function Outlets() {
@@ -532,14 +533,12 @@ function Problem() {
   return (
     <section id="problem" className="border-t border-white/15 px-4 py-20 md:px-8" aria-labelledby="problem-title">
       <div className="mx-auto max-w-5xl text-center">
-        <Reveal><p className="font-mono text-xs font-bold uppercase tracking-widest text-white/70">( The problem )</p></Reveal>
-        <Reveal><h2 id="problem-title" className="mt-5 text-4xl leading-[1.05] tracking-tight text-white md:text-7xl">
+        <Reveal><h2 id="problem-title" className="text-4xl leading-[1.05] tracking-tight text-white md:text-7xl">
           Businesses spend too long chasing coverage
         </h2></Reveal>
         <Reveal><p className="mx-auto mt-6 max-w-xl text-sm text-white/80 md:text-base">Big news deserves to be seen. But getting it in front of the press means a release, a video, a media list and a lot of waiting, so most announcements go out quietly or not at all.</p></Reveal>
         <div className="mt-12 md:mt-16"><PillPile pills={PAIN_POINTS} /></div>
         <Reveal><p className="mx-auto mt-14 max-w-xl text-lg font-semibold text-white md:text-xl">Cover Founder does all of it in one 10 minute interview.</p></Reveal>
-        <p className="mt-3 font-mono text-[11px] uppercase tracking-widest text-white/50">Pick the cards up and move them around</p>
       </div>
     </section>
   );

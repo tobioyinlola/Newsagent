@@ -32,8 +32,7 @@ export function RegionalPackages() {
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-2xl">
-              <p className="font-mono text-xs font-bold uppercase tracking-widest text-white/70">( Press release packages )</p>
-              <h2 id="regional-packages-h" className="mt-3 text-3xl tracking-tight text-white md:text-5xl">One press release, a whole network of {NETWORK[region] ?? ""} news sites.</h2>
+              <h2 id="regional-packages-h" className="text-3xl tracking-tight text-white md:text-5xl">One press release, a whole network of {NETWORK[region] ?? ""} news sites.</h2>
               <p className="mt-3 text-white/80">A package places your release on a network of publications at once, with a full report of every live link.{own ? ` Showing packages and prices for ${countryName(country)}.` : ""}</p>
             </div>
             <Link to="/press-distribution#packages" className="inline-flex min-h-11 items-center rounded-full border-[1.5px] border-[#222] bg-[#c0fe73] px-5 text-sm font-bold text-[#222] shadow-[3px_3px_0_#222] transition hover:-translate-y-0.5">Compare packages <span aria-hidden="true" className="ml-2">→</span></Link>
