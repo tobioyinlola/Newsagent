@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { OutletBrowser } from "../components/OutletBrowser";
 import { PackageCards } from "../components/PackageCards";
-import { Reveal } from "../components/Motion";
+import { CountUp, Reveal } from "../components/Motion";
 import { setAfterAuth } from "../lib/distributionFilters";
 import type { PackageList } from "../lib/packages";
 import { OutletLogoStrip } from "../components/OutletLogoStrip";
@@ -29,6 +29,15 @@ const CATEGORIES: [string, string][] = [
   ["Trade publications", "Your industry's own press."],
   ["Social & video", `Ready for ${CHANNELS.slice(0, 4).join(", ")} and more.`],
 ];
+
+// The numbers under the hero. The columns step up in height from left to right.
+const STATS: { value: string; label: string; note: string }[] = [
+  { value: "2,500+", label: "Media platforms", note: "Outlets you can choose from, each with its price in credits shown before you submit." },
+  { value: "5", label: "Launch countries", note: "The United States, Canada, the United Kingdom, Nigeria and Kenya, with more being added." },
+  { value: String(CHANNELS.length), label: "Social & video channels", note: `Ready for ${CHANNELS.slice(0, 4).join(", ")} and more.` },
+  { value: "1", label: "Credit wallet", note: "The same credits you use to make videos pay for distribution." },
+];
+const STAIR = ["md:min-h-[15rem]", "md:min-h-[18rem]", "md:min-h-[21rem]", "md:min-h-[24rem]"];
 
 const QUESTIONS: [string, string][] = [
   ["When can I use distribution?", "Now. You can submit a distribution request today for outlets in the United States, Canada, the United Kingdom, Nigeria and Kenya."],
@@ -99,10 +108,15 @@ export function DistributionPage() {
           </div>
         </section>
 
-        <section aria-label="Distribution in numbers" data-band="green" className="border-y border-white/10 bg-ink px-4 py-10 md:px-8">
-          <div className="mx-auto grid max-w-6xl grid-cols-2 gap-y-6 md:grid-cols-4">
-            {[["2,500+", "Media platforms"], ["5", "Launch countries"], [String(CHANNELS.length), "Social & video channels"], ["1", "Credit wallet"]].map(([v, l]) => (
-              <div key={l} className="px-2"><p className="text-4xl font-bold text-white md:text-5xl">{v}</p><p className="mt-1 text-xs font-bold uppercase tracking-wider text-brand-green">{l}</p></div>
+        <section aria-label="Distribution in numbers" className="overflow-hidden px-4 py-16 md:px-8 md:py-24">
+          <div className="mx-auto grid max-w-6xl grid-cols-2 gap-y-10 md:grid-cols-4 md:items-end md:gap-y-0">
+            {STATS.map((st, i) => (
+              <Reveal key={st.label} delay={i * 0.12} y={40} className={`${STAIR[i]} flex flex-col justify-end border-l border-[#222]/25 px-5 pb-6 pt-8 md:pl-8 md:pr-5 ${i === 3 ? "md:rounded-br-3xl md:bg-gradient-to-b md:from-[#fff] md:to-[#c0fe73]" : ""}`}>
+                <p className="text-[2.6rem] font-light leading-none tracking-tight text-white md:text-[4.25rem]"><CountUp value={st.value} /></p>
+                <span aria-hidden="true" className="mt-5 block h-px w-3/4 bg-gradient-to-r from-[#222] to-transparent" />
+                <p className="mt-6 text-sm font-bold text-white md:text-base">{st.label}</p>
+                <p className="mt-2 max-w-[16rem] text-xs leading-relaxed text-white/60 md:text-sm">{st.note}</p>
+              </Reveal>
             ))}
           </div>
         </section>
