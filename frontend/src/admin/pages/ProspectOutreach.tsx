@@ -7,6 +7,7 @@ import { usePaged } from "../../lib/usePaged";
 import { Button, ErrorBox, Notice } from "../components/ui";
 import { getToken } from "../lib/auth";
 import { useCan } from "../lib/can";
+import { AgentTab } from "./ProspectAgent";
 import { ProspectsTab } from "./Prospects";
 
 const call = adminCall(getToken);
@@ -287,12 +288,12 @@ export function OutreachTab() {
 
 // A section of its own, apart from the conversations with outlets: who to write to, what to say, and the sending.
 export const PROSPECT_OUTREACH = "/prospect-outreach";
-const SECTIONS: [string, string, string][] = [["contacts", "Contacts", "Companies and people to write to: add them by typing or CSV"], ["research", "Research", "Find outlets, blogs and news sites and the contacts they publish, for your review"], ["templates", "Templates", "The emails sent to them, written by you or the agent"], ["sends", "Sends", "Send a template to your contacts from Gmail, a few at a time"]];
+const SECTIONS: [string, string, string][] = [["autopilot", "Autopilot", "Finds startups, gets their contacts and writes to them on its own"], ["contacts", "Contacts", "Companies and people to write to: add them by typing or CSV"], ["research", "Research", "Find outlets, blogs and news sites and the contacts they publish, for your review"], ["templates", "Templates", "The emails sent to them, written by you or the agent"], ["sends", "Sends", "Send a template to your contacts from Gmail, a few at a time"]];
 
 export function ProspectOutreachAdmin() {
   const tab = useParams()["*"] ?? "";
   const ready = useReadiness();
-  if (!SECTIONS.some(([k]) => k === tab)) return <Navigate to={`${PROSPECT_OUTREACH}/contacts`} replace />;
+  if (!SECTIONS.some(([k]) => k === tab)) return <Navigate to={`${PROSPECT_OUTREACH}/autopilot`} replace />;
   return (
     <div className="space-y-5">
       <div><h1 className="text-2xl font-bold">Prospect outreach</h1><p className="mt-1 text-sm text-muted">Write to startups, companies and media people you choose, from the connected Gmail. This is separate from the conversations with outlets on paid requests (see Outreach).</p></div>
@@ -301,6 +302,7 @@ export function ProspectOutreachAdmin() {
         {SECTIONS.map(([k, label, hint]) => <NavLink key={k} end to={`${PROSPECT_OUTREACH}/${k}`} title={hint} className={({ isActive }) => `whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-semibold ${isActive ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink"}`}>{label}</NavLink>)}
       </nav>
       <main className="space-y-5">
+        {tab === "autopilot" && <AgentTab />}
         {tab === "contacts" && <ProspectsTab />}
         {tab === "research" && <ResearchTab />}
         {tab === "templates" && <TemplatesTab />}

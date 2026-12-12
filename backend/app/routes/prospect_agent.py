@@ -1,0 +1,70 @@
+"""Back office: the prospecting agent. Switch it on with one line about what we offer; it does the rest."""
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.auth import Principal, require
+from app.db import get_session
+from app.models import ProspectCampaign
+from app.services import prospect_agent as svc
+from app.services import research
+
+router = APIRouter(prefix="/v1/admin/prospect-outreach/agent", tags=["prospect-agent"])
+VIEW, MANAGE = "marketing.view", "marketing.manage"
+
+
+@router.get("")
+async def agent_status(p: Principal = Depends(require(VIEW)), db: AsyncSession = Depends(get_session)) -> dict:
+    return await svc.status(db)
+
+
+class AgentIn(BaseModel):
+    enabled: bool
+    pitch: str = Field(default="", max_length=600)
+    regions: list[str] = Field(default_factory=list, max_length=7)
+    extra_sites: list[str] = Field(default_factory=list, max_length=30)
+    daily_per_region: int = Field(default=25, ge=1, le=200)
+
+
+@router.put("")
+async def save_agent(
+    body: AgentIn, p: Principal = Depends(require(MANAGE)), db: AsyncSession = Depends(get_session)
+) -> dict:
+    bad = [r for r in body.regions if r not in svc.REGIONS]
+    if bad:
+        raise HTTPException(422, "Unknown region: " + ", ".join(bad))
+    sites = []
+    for raw in body.extra_sites:
+        if not raw.strip():
+            continue
+        s = research.normalise_site(raw)
+        if not s:
+            raise HTTPException(422, f"“{raw[:80]}” does not look like a website.")
+        sites.append(s)
+    cfg = svc.AgentConfig(
+        enabled=body.enabled,
+        pitch=body.pitch.strip(),
+        regions=body.regions,
+        extra_sites=sites,
+        daily_per_region=body.daily_per_region,
+    )
+    await svc.save_config(db, p.user.email, cfg)
+    if cfg.enabled:
+        await svc._sync_watches(db, cfg)
+        await svc._set_watches(db, True)
+    else:  # switching off stops the research and every email it had scheduled
+        await svc._set_watches(db, False)
+        for c in (
+            await db.execute(
+                select(ProspectCampaign).where(
+                    ProspectCampaign.created_by == svc.BY, ProspectCampaign.status == "running"
+                )
+            )
+        ).scalars():
+            c.status, c.paused_reason = "paused", "The agent is switched off."
+    await db.commit()
+    if cfg.enabled:
+        await svc.tick()  # starts now rather than at the next round
+    return await svc.status(db)

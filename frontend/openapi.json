@@ -19,6 +19,48 @@
         "title": "ActivateBody",
         "type": "object"
       },
+      "AgentIn": {
+        "properties": {
+          "daily_per_region": {
+            "default": 25,
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Daily Per Region",
+            "type": "integer"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "extra_sites": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Extra Sites",
+            "type": "array"
+          },
+          "pitch": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Pitch",
+            "type": "string"
+          },
+          "regions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 7,
+            "title": "Regions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "AgentIn",
+        "type": "object"
+      },
       "AnnouncementBody": {
         "properties": {
           "button_label": {
@@ -21287,6 +21329,116 @@
         ]
       }
     },
+    "/v1/admin/prospect-outreach/agent": {
+      "get": {
+        "operationId": "agent_status_v1_admin_prospect_outreach_agent_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Agent Status V1 Admin Prospect Outreach Agent Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Agent Status",
+        "tags": [
+          "prospect-agent"
+        ]
+      },
+      "put": {
+        "operationId": "save_agent_v1_admin_prospect_outreach_agent_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Save Agent V1 Admin Prospect Outreach Agent Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Agent",
+        "tags": [
+          "prospect-agent"
+        ]
+      }
+    },
     "/v1/admin/prospect-outreach/campaigns": {
       "get": {
         "operationId": "campaigns_v1_admin_prospect_outreach_campaigns_get",
@@ -33456,6 +33608,29 @@
         "summary": "Public Outlet Plan Event",
         "tags": [
           "distribution"
+        ]
+      }
+    },
+    "/v1/public/geo": {
+      "get": {
+        "operationId": "geo_v1_public_geo_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Geo V1 Public Geo Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Geo",
+        "tags": [
+          "geo"
         ]
       }
     },

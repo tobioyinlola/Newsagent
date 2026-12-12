@@ -64,6 +64,10 @@ celery_app.conf.beat_schedule = {
         "task": "research.autopilot",
         "schedule": 900.0,
     },  # starts a new run for each repeating research that is due
+    "prospect-agent": {
+        "task": "prospect_agent.tick",
+        "schedule": 600.0,
+    },  # the prospecting agent: keeps research on the platforms we publish to, and starts each region's emails once there are contacts
     "marketing-deliver": {
         "task": "marketing.deliver",
         "schedule": 60.0,
@@ -189,6 +193,16 @@ def research_autopilot() -> int:
 
     async def go() -> dict:
         return {"n": await research.autopilot()}
+
+    return int(_run(go)["n"])
+
+
+@celery_app.task(name="prospect_agent.tick", ignore_result=True)
+def prospect_agent_tick() -> int:
+    from app.services import prospect_agent
+
+    async def go() -> dict:
+        return {"n": 1 if (await prospect_agent.tick()).get("on") else 0}
 
     return int(_run(go)["n"])
 

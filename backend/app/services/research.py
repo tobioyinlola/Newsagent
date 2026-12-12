@@ -1143,7 +1143,7 @@ async def approve(db: AsyncSession, run: ResearchRun, ids: list[str] | None, by:
             else ""
         )
         p = Prospect(
-            key=key, company=(f.outlet or f.domain)[:300], website=f.website, domain=f.domain, country=f.country, city=f.city, source=run.list_name,
+            key=key, company=(f.outlet or f.domain)[:300], website=f.website, domain=f.domain, country=f.country, region=plist.region_for_country(f.country or run.country) or "other", city=f.city, source=run.list_name,
             source_page=f.article_url or f.website, one_liner=f.one_liner, notes=said[:1000], contact_name=f.contact_name, contact_title=f.contact_title,
             email=email, email_kind=f.email_kind, email_source=f.email_source, status=status, excluded_reason=reason, updated_by=by,
             sources={k: v for k, v in (("email", f.email_source), ("contact_name", f.name_source), ("announcement", f.article_url), ("research_run", run.id)) if v},
