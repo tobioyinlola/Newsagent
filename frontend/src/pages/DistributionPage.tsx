@@ -128,15 +128,27 @@ export function DistributionPage() {
 
         <OutletBrowser />
 
-        <section className="bg-ink px-4 py-20 md:px-8">
-          <div className="mx-auto max-w-6xl">
-            <div className="text-center"><Eyebrow>How it works</Eyebrow><h2 className="mt-3 text-3xl text-white md:text-5xl">From your newsroom to theirs.</h2></div>
-            <div className="mt-10 grid border border-white/10 md:grid-cols-4">
-              {[["Make your story", "Produce your news segment and feature in the AI Newsroom."], ["Choose your reach", "Pick regions and outlet categories. See the credits first."], ["We distribute", "Your video, story, headline and links go out to matching outlets."], ["Track placements", "A report shows where your story appeared."]].map(([t, d], i) => (
-                <div key={t} className={`p-6 ${i < 3 ? "border-b border-white/10 md:border-b-0 md:border-r" : ""}`}><p className="text-xs font-bold text-brand-aqua">0{i + 1}</p><h3 className="mt-5 text-lg text-white">{t}</h3><p className="mt-2 text-sm text-white/70">{d}</p></div>
-              ))}
+        <section className="px-4 py-16 md:px-8 md:py-24">
+          <Reveal y={30}>
+            <div className="keep-dark mx-auto max-w-6xl overflow-hidden rounded-3xl border-[1.5px] border-[#222] bg-[#222] px-6 py-12 md:px-12 md:py-16" style={{ backgroundImage: "radial-gradient(ellipse 50% 80% at 0% 0%, rgba(192,254,115,0.28), transparent 70%)" }}>
+              <div className="mx-auto max-w-2xl text-center">
+                <h2 className="text-3xl tracking-tight text-white md:text-5xl">From your newsroom to theirs.</h2>
+                <p className="mt-3 text-sm text-white/75 md:text-base">Four steps from a finished video to coverage you can see.</p>
+              </div>
+              <ol className="relative mt-12 grid gap-8 md:grid-cols-4 md:gap-6">
+                <span aria-hidden="true" className="absolute left-[12.5%] right-[12.5%] top-7 hidden h-px bg-gradient-to-r from-[#c0fe73] via-[#c0fe73]/40 to-[#c0fe73] md:block" />
+                {[["Make your story", "Produce your news segment and feature in the AI Newsroom."], ["Choose your reach", "Pick regions and outlet categories. See the credits first."], ["We distribute", "Your video, story, headline and links go out to matching outlets."], ["Track placements", "A report shows where your story appeared."]].map(([t, d], i) => (
+                  <Reveal key={t} as="li" delay={i * 0.12} y={30} className="group relative flex gap-4 md:block md:text-center">
+                    <span className="relative z-10 flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-[#c0fe73] bg-[#222] text-lg font-bold text-[#c0fe73] transition duration-300 group-hover:scale-110 group-hover:bg-[#c0fe73] group-hover:text-[#222] md:mx-auto">0{i + 1}</span>
+                    <div className="md:mt-6">
+                      <h3 className="text-lg tracking-tight text-white">{t}</h3>
+                      <p className="mt-2 text-sm leading-relaxed text-white/75">{d}</p>
+                    </div>
+                  </Reveal>
+                ))}
+              </ol>
             </div>
-          </div>
+          </Reveal>
         </section>
 
         <section id="coverage" className="px-4 py-16 md:px-8 md:py-24">
