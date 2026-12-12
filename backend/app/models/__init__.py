@@ -9,6 +9,7 @@ from app.models.analytics import (
 )
 from app.models.bank_receipt import BankReceipt
 from app.models.base import Base
+from app.models.blog_post import BlogPost
 from app.models.case_study import CaseStudy, CaseStudyImage
 from app.models.distribution import (
     DistributionActivity,
@@ -76,6 +77,7 @@ __all__ = [
     "SupportAttachment",
     "SupportMessage",
     "SupportTicket",
+    "BlogPost",
     "CaseStudy",
     "Prospect",
     "ProspectCampaign",

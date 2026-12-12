@@ -1,13 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { Reveal } from "../components/Motion";
-import { casePath, getJson, type CaseCard } from "../components/CaseStudyParts";
-import { dateText, POSTS, postPath, type Post } from "../lib/blogPosts";
+import { dateText, fetchJson, fromApi, POSTS, postPath, type ApiCard, type Post } from "../lib/blogPosts";
 import { SiteShell } from "./Landing";
 
-type Kind = "all" | "blog" | "kb" | "case";
-const CHIPS: { key: Kind; label: string }[] = [{ key: "all", label: "All" }, { key: "blog", label: "Blog" }, { key: "kb", label: "Knowledge Base" }, { key: "case", label: "Case studies" }];
-type Item = { key: string; kind: Exclude<Kind, "all">; label: string; title: string; excerpt: string; date: string | null; mins: number | null; to: string; cover: Post["cover"]; image: string | null };
+type Kind = "all" | "blog" | "kb";
+const CHIPS: { key: Kind; label: string }[] = [{ key: "all", label: "All" }, { key: "blog", label: "Blog" }, { key: "kb", label: "Knowledge Base" }];
+type Item = { key: string; kind: Exclude<Kind, "all">; label: string; title: string; excerpt: string; date: string | null; mins: number | null; to: string; cover: Post["cover"]; };
 
 const COVER: Record<Post["cover"], string> = {
   green: "bg-[#c0fe73] text-[#222]",
@@ -29,9 +28,7 @@ function Card({ item }: { item: Item }) {
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border-[1.5px] border-[#222]/20 bg-[#fff] text-[#222] transition duration-300 focus-within:border-[#222] hover:-translate-y-1 hover:border-[#222] hover:shadow-[5px_5px_0_#222]">
       <Link to={item.to} className="block">
-        {item.image
-          ? <img src={item.image} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" />
-          : <CoverTile label={item.label} title={item.title} cover={item.cover} />}
+        <CoverTile label={item.label} title={item.title} cover={item.cover} />
       </Link>
       <div className="flex flex-1 flex-col p-5">
         <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em]"><span className="bg-[#c0fe73] px-1.5 py-0.5">{item.label}</span></p>
@@ -43,15 +40,13 @@ function Card({ item }: { item: Item }) {
   );
 }
 
-const fromPost = (p: Post): Item => ({ key: p.slug, kind: p.category === "Blog" ? "blog" : "kb", label: p.category, title: p.title, excerpt: p.excerpt, date: p.date, mins: p.mins, to: postPath(p.slug), cover: p.cover, image: null });
-const fromCase = (c: CaseCard): Item => ({ key: "case-" + c.slug, kind: "case", label: "Case study", title: `${c.org_name}: ${c.title}`, excerpt: c.summary, date: c.published_at ? c.published_at.slice(0, 10) : null, mins: null, to: casePath(c.slug), cover: "white", image: c.cover_url });
-
+const fromPost = (p: Post): Item => ({ key: p.slug, kind: p.category === "Blog" ? "blog" : "kb", label: p.category, title: p.title, excerpt: p.excerpt, date: p.date, mins: p.mins, to: postPath(p.slug), cover: p.cover });
 export function Blog() {
   const [params, setParams] = useSearchParams();
   const kind = (CHIPS.find((c) => c.key === params.get("type"))?.key ?? "all") as Kind;
   const q = params.get("q") ?? "";
-  const cases = useQuery({ queryKey: ["case-studies"], queryFn: () => getJson<CaseCard[]>("/v1/public/case-studies"), staleTime: 300000, retry: false });
-  const all: Item[] = [...POSTS.map(fromPost), ...(cases.data ?? []).map(fromCase)].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+  const mine = useQuery({ queryKey: ["blog-posts"], queryFn: () => fetchJson<ApiCard[]>("/v1/public/blog-posts"), staleTime: 300000, retry: false });
+  const all: Item[] = [...POSTS, ...(mine.data ?? []).map((c) => fromApi(c))].map(fromPost).sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
   const needle = q.trim().toLowerCase();
   const shown = all.filter((i) => (kind === "all" || i.kind === kind) && (!needle || `${i.title} ${i.excerpt}`.toLowerCase().includes(needle)));
   const set = (next: { type?: Kind; q?: string }) => {
@@ -66,7 +61,7 @@ export function Blog() {
         <div className="mx-auto max-w-7xl">
           <nav aria-label="Breadcrumb" className="text-sm text-white/65"><Link to="/" className="hover:underline">Home</Link> <span aria-hidden="true">/</span> Resources</nav>
           <Reveal><h1 className="mt-4 text-5xl font-extrabold tracking-tight text-white md:text-7xl">Resources</h1></Reveal>
-          <Reveal delay={0.08}><p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/75">Guides, answers and case studies about press releases, founder videos, getting your announcement noticed and using Cover Founder.</p></Reveal>
+          <Reveal delay={0.08}><p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/75">Guides and answers about press releases, founder videos, getting your announcement noticed and using Cover Founder.</p></Reveal>
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
             <div role="group" aria-label="Filter by type" className="flex flex-wrap gap-2">
               {CHIPS.map((c) => (
@@ -81,7 +76,7 @@ export function Blog() {
               <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#222]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             </label>
           </div>
-          <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-busy={cases.isLoading}>
+          <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-busy={mine.isLoading}>
             {shown.map((i, n) => <Reveal as="li" key={i.key} delay={(n % 4) * 0.06} y={22} className="relative"><Card item={i} /></Reveal>)}
           </ul>
           {!shown.length && <p className="mt-12 rounded-2xl border-[1.5px] border-dashed border-[#222]/40 p-10 text-center text-white/75">Nothing matches that yet. Try another word, or <button type="button" onClick={() => setParams({}, { replace: true })} className="font-bold underline">see everything</button>.</p>}
