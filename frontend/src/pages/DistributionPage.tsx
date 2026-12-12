@@ -153,25 +153,37 @@ export function DistributionPage() {
           </div>
         </section>
 
-        <section className="border-t border-white/10 bg-ink px-4 py-20 md:px-8">
+        <section className="px-4 py-16 md:px-8 md:py-24">
           <div className="mx-auto max-w-6xl">
-            <div className="text-center"><Eyebrow>Outlet categories</Eyebrow><h2 className="mt-3 text-3xl text-white md:text-5xl">Reach the right readers.</h2></div>
-            <div className="mt-10 grid gap-px border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-3">
-              {CATEGORIES.map(([t, d]) => <div key={t} className="bg-ink p-6"><h3 className="text-lg text-white">{t}</h3><p className="mt-2 text-sm text-white/70">{d}</p></div>)}
-            </div>
+            <Reveal y={30} className="mx-auto max-w-2xl text-center">
+              <h2 className="text-3xl tracking-tight text-white md:text-5xl">Reach the right readers.</h2>
+              <p className="mt-3 text-sm text-white/65 md:text-base">Pick the kind of outlet that fits your story, then choose the exact publications.</p>
+            </Reveal>
+            <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {CATEGORIES.map(([t, d], i) => (
+                <Reveal key={t} as="li" delay={i * 0.07} y={30} className="group relative overflow-hidden rounded-2xl border-[1.5px] border-[#222] bg-[#fff] p-6 transition duration-300 hover:-translate-y-1 hover:bg-[#c0fe73] hover:shadow-[5px_5px_0_#222]">
+                  <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#c0fe73] text-sm font-bold text-[#222] transition group-hover:bg-[#222] group-hover:text-[#c0fe73]">{String(i + 1).padStart(2, "0")}</span>
+                  <h3 className="mt-5 text-xl tracking-tight text-[#222]">{t}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#222]/70">{d}</p>
+                </Reveal>
+              ))}
+            </ul>
           </div>
         </section>
 
-        <section className="border-t border-white/10 bg-ink px-4 py-20 md:px-8">
+        <section className="px-4 pb-16 md:px-8 md:pb-24">
           <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-[1fr_2fr]">
-            <div><Eyebrow>FAQ</Eyebrow><h2 className="mt-3 text-3xl text-white md:text-4xl">Distribution questions.</h2></div>
-            <div className="divide-y divide-white/10 border-y border-white/10">
+            <div className="md:sticky md:top-28 md:self-start">
+              <h2 className="text-3xl tracking-tight text-white md:text-5xl">Distribution questions.</h2>
+              <p className="mt-3 max-w-xs text-sm text-white/65 md:text-base">Quick answers before you submit a request.</p>
+            </div>
+            <div className="space-y-3">
               {QUESTIONS.map(([q, a]) => {
                 const isOpen = open === q;
                 return (
-                  <div key={q}>
-                    <h3 className="m-0"><button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? "" : q)} className="flex w-full items-center justify-between gap-4 py-4 text-left text-base font-bold text-white hover:text-brand-green">{q}<span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border text-lg transition-transform ${isOpen ? "rotate-45 border-brand-green text-brand-green" : "border-white/30 text-white/70"}`}>+</span></button></h3>
-                    <div hidden={!isOpen} className="pb-5 pr-10 text-white/75">{a}</div>
+                  <div key={q} className={`rounded-2xl border-[1.5px] border-[#222] px-5 transition-colors duration-300 ${isOpen ? "bg-[#c0fe73]" : "bg-[#fff] hover:bg-[#c0fe73]/25"}`}>
+                    <h3 className="m-0"><button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? "" : q)} className="flex w-full items-center justify-between gap-4 py-4 text-left text-base font-bold text-[#222] md:text-lg">{q}<span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#222] text-lg leading-none text-[#c0fe73] transition-transform duration-300 ${isOpen ? "rotate-45" : ""}`}>+</span></button></h3>
+                    <div hidden={!isOpen} className="pb-5 pr-10 text-sm leading-relaxed text-[#222]/80 md:text-base">{a}</div>
                   </div>
                 );
               })}
