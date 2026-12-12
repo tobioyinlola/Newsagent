@@ -6,6 +6,7 @@ import { Pager } from "../components/Pager";
 import { usePaged } from "../lib/usePaged";
 import { Button, Card, ErrorBox, Notice } from "../components/ui";
 import { downloadAuthed } from "../lib/download";
+import { useVisitorCountry } from "../lib/locale";
 
 const money = (v: string | number) => Number(v).toLocaleString(undefined, { style: "currency", currency: "USD" });
 type Methods = { ngn_per_usd: string; usd_card: boolean; ngn_card: boolean; ngn_bank_transfer: boolean; usd_bank_transfer?: boolean; manual_review?: boolean; stripe?: boolean; sandbox?: boolean; min_fund_usd?: string; bank_transfer?: boolean };
@@ -33,7 +34,9 @@ export function Billing() {
   useEffect(() => { if (cardOnly) setCurrency("USD"); }, [cardOnly]);
   // A Nigerian business sees naira first when naira can be paid; it can still switch to dollars.
   const me = useQuery({ queryKey: ["me"], queryFn: () => unwrap(api.GET("/v1/me")), retry: false });
-  const nigerian = /^nigeria$/i.test(((me.data as { country?: string | null } | undefined)?.country ?? "").trim());
+  const seen = useVisitorCountry(); // where they are now, used only when their profile does not say
+  const profileCountry = ((me.data as { country?: string | null } | undefined)?.country ?? "").trim();
+  const nigerian = profileCountry ? /^nigeria$/i.test(profileCountry) : seen === "NG";
   const nairaPayable = !cardOnly && (methods.data?.ngn_card === true || methods.data?.ngn_bank_transfer === true);
   const nairaView = currency === "USD" && nigerian && !nairaPayable && !!rate; // prices shown in naira; the card is still charged in dollars by Stripe
   const pickedNaira = useRef(false);
