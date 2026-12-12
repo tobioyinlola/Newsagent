@@ -108,3 +108,86 @@ async def test_contacts_it_found_are_written_to_by_region_with_no_further_input(
     ).status_code == 422
     off = (await client.put(A, headers=OPS, json={"enabled": False})).json()
     assert {c["status"] for c in off["campaigns"]} == {"paused"}  # switching off stops every email
+
+
+async def test_a_follow_up_goes_to_people_who_have_not_replied_once_and_in_the_same_thread(
+    client, maker, workspace, no_route, google
+):
+    from datetime import timedelta
+
+    from app.models import ProspectSend
+    from app.models.base import utcnow
+    from app.services import prospect_outreach as svc
+    from tests.test_outreach_gmail import FakeGmailSmtp
+
+    await _ready(client)
+    await _contacts(
+        client,
+        [
+            {"email": "ada@acme.ng", "company": "Acme", "country": "Nigeria"},
+        ],
+        "Techpoint Africa",
+    )
+    async with maker() as db:
+        for p in (await db.execute(select(Prospect))).scalars():
+            p.region = "africa"
+        await db.commit()
+    s = (await client.put(A, headers=OPS, json={"enabled": True, "pitch": "We help.", "regions": ["africa"]})).json()
+    card = s["campaigns"][0]
+    assert card["followup_body"] and card["followup_after_days"] == 4  # a follow-up is there from the start
+    ok = await client.put(
+        f"{A}/emails/{card['id']}",
+        headers=OPS,
+        json={
+            "subject": "Hello {{company}}",
+            "body": "Hi {{first_name|there}},\n\n{{personal_line}}\n\nWe help.",
+            "followup_subject": "",
+            "followup_body": "Hi {{first_name|there}}, any thoughts on this?",
+            "followup_after_days": 3,
+        },
+    )
+    assert ok.status_code == 200
+    assert await svc.deliver_due() == 1
+    async with maker() as db:  # time passes; Ada's turn is first, Jo is still waiting for a first email
+        for x in (await db.execute(select(ProspectSend))).scalars():
+            x.sent_at = utcnow() - timedelta(days=2)
+        await db.commit()
+    assert await svc.deliver_due() == 0  # only two days: not yet due, and nobody else is waiting
+    async with maker() as db:
+        for x in (await db.execute(select(ProspectSend))).scalars():
+            x.sent_at = utcnow() - timedelta(days=4)
+        await db.commit()
+        for c in (await db.execute(select(ProspectCampaign))).scalars():
+            c.gap_minutes = 1
+        await db.commit()
+    assert await svc.deliver_due() == 1
+    follow = FakeGmailSmtp.sent[-1]
+    assert (
+        follow["to"] == "ada@acme.ng" and follow["subject"].startswith("Re: Hello") and "any thoughts" in follow["text"]
+    )
+    assert follow["headers"]["In-Reply-To"] == follow["headers"]["References"]  # in the same thread
+    async with maker() as db:
+        sends = list((await db.execute(select(ProspectSend))).scalars())
+        assert len(sends) == 1 and sends[0].followup_sent_at is not None
+        for x in sends:
+            x.followup_sent_at = x.followup_sent_at - timedelta(minutes=30)
+        await db.commit()
+    await _contacts(client, [{"email": "jo@cedar.ng", "company": "Cedar", "country": "Nigeria"}], "Techpoint Africa")
+    async with maker() as db:
+        for p in (await db.execute(select(Prospect).where(Prospect.email == "jo@cedar.ng"))).scalars():
+            p.region = "africa"
+        await db.commit()
+    n = len(FakeGmailSmtp.sent)
+    await svc.deliver_due()  # Jo gets a first email; Ada is never followed up twice
+    assert [m["to"] for m in FakeGmailSmtp.sent[n:]] == ["jo@cedar.ng"]
+    off = await client.put(
+        f"{A}/emails/{card['id']}",
+        headers=OPS,
+        json={
+            "subject": "Hello {{company}}",
+            "body": "Hi {{personal_line}}",
+            "followup_body": "",
+            "followup_after_days": 3,
+        },
+    )
+    assert off.json()["campaigns"][0]["followup_body"] == ""

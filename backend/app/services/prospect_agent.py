@@ -160,6 +160,10 @@ def fallback_email(pitch: str) -> tuple[str, str]:
     )
 
 
+FOLLOWUP_DAYS = 4
+FOLLOWUP_BODY = "Hi {{first_name|there}},\n\nJust following up on my last note in case it got buried. If getting {{company}} covered in the press would be useful, reply here and we will send the details. If it is not for you, no problem at all.\n\n{{sender_name}}\n{{sender_title}}"
+
+
 async def _email_for(region: str, pitch: str, cfg: outreach.OutreachConfig) -> tuple[str, str]:
     brief = f"Introduce Cover Founder to a startup in {REGIONS.get(region, 'their region')} that was recently featured in the press. What we offer: {pitch} Keep it under 120 words, warm and specific, with one clear next step (reply to this email)."
     try:
@@ -204,7 +208,7 @@ async def _sync_campaigns(db: AsyncSession, cfg: AgentConfig, ocfg: outreach.Out
             subject, body = await _email_for(region, pitch, ocfg)
             c = ProspectCampaign(
                 name=CAMPAIGN_PREFIX + label, subject=subject, body=body, audience={"region": region}, daily_cap=cfg.daily_per_region, gap_minutes=5,
-                personalise=True, personal_brief="Mention one specific, true thing about what they do or the coverage they had.", status="running", started_at=utcnow(), created_by=BY,
+                personalise=True, personal_brief="Mention one specific, true thing about what they do or the coverage they had.", status="running", started_at=utcnow(), created_by=BY, followup_body=FOLLOWUP_BODY, followup_after_days=FOLLOWUP_DAYS,
             )  # fmt: skip
             db.add(c)
             made.append(label)
@@ -275,6 +279,6 @@ async def status(db: AsyncSession) -> dict:
         "enabled": cfg.enabled, "pitch": cfg.pitch, "default_pitch": DEFAULT_PITCH, "regions": cfg.regions, "extra_sites": cfg.extra_sites, "daily_per_region": cfg.daily_per_region,
         "all_regions": [{"key": k, "label": v} for k, v in REGIONS.items()],
         "places": len(sources(cfg)), "watching": sum(1 for w in watches if w.enabled), "found": found, "ready": ready, "contacted": contacted,
-        "campaigns": [{"id": c.id, "name": c.name, "subject": c.subject, "body": c.body, "status": c.status, "sent_today": await po.sent_today(db, c.id), "waiting": await po.waiting(db, c)} for c in camps],
+        "campaigns": [{"id": c.id, "name": c.name, "subject": c.subject, "body": c.body, "followup_subject": c.followup_subject, "followup_body": c.followup_body, "followup_after_days": c.followup_after_days, "status": c.status, "sent_today": await po.sent_today(db, c.id), "waiting": await po.waiting(db, c)} for c in camps],
         "blocker": await blockers(db),
     }  # fmt: skip

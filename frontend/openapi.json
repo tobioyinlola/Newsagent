@@ -2499,6 +2499,25 @@
             "title": "Body",
             "type": "string"
           },
+          "followup_after_days": {
+            "default": 4,
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Followup After Days",
+            "type": "integer"
+          },
+          "followup_body": {
+            "default": "",
+            "maxLength": 8000,
+            "title": "Followup Body",
+            "type": "string"
+          },
+          "followup_subject": {
+            "default": "",
+            "maxLength": 250,
+            "title": "Followup Subject",
+            "type": "string"
+          },
           "subject": {
             "maxLength": 250,
             "minLength": 1,

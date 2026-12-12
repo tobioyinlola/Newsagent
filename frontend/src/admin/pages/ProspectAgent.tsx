@@ -12,7 +12,7 @@ const field = "min-h-10 rounded-lg border border-line bg-white px-3 py-1.5 text-
 type Agent = {
   enabled: boolean; pitch: string; default_pitch: string; regions: string[]; extra_sites: string[]; daily_per_region: number;
   all_regions: { key: string; label: string }[]; places: number; watching: number; found: number; ready: number; contacted: number;
-  campaigns: { id: string; name: string; subject: string; body: string; status: string; sent_today: number; waiting: number }[]; blocker: string;
+  campaigns: { id: string; name: string; subject: string; body: string; followup_subject: string; followup_body: string; followup_after_days: number; status: string; sent_today: number; waiting: number }[]; blocker: string;
 };
 
 const Stat = ({ n, label }: { n: number; label: string }) => (
@@ -22,25 +22,38 @@ const Stat = ({ n, label }: { n: number; label: string }) => (
 function EmailCard({ c, canEdit }: { c: Agent["campaigns"][number]; canEdit: boolean }) {
   const qc = useQueryClient();
   const [edit, setEdit] = useState(false);
-  const [subject, setSubject] = useState(c.subject);
-  const [body, setBody] = useState(c.body);
-  const save = useMutation({ mutationFn: () => call<Agent>(`${AGENT}/emails/${c.id}`, "PUT", { subject, body }), onSuccess: (d) => { qc.setQueryData(["po-agent"], d); setEdit(false); } });
+  const [f, setF] = useState({ subject: c.subject, body: c.body, followup_subject: c.followup_subject, followup_body: c.followup_body, followup_after_days: c.followup_after_days });
+  const save = useMutation({ mutationFn: () => call<Agent>(`${AGENT}/emails/${c.id}`, "PUT", f), onSuccess: (d) => { qc.setQueryData(["po-agent"], d); setEdit(false); } });
+  const followOn = f.followup_body.trim() !== "";
   return (
     <li className="rounded-xl border border-line bg-white p-3 text-sm">
       <strong>{c.name.replace("Autopilot · ", "")}</strong> <span className="text-muted">· {c.status}</span>
       <p className="text-muted">{c.sent_today} sent today · {c.waiting} waiting</p>
-      <details className="mt-1" onToggle={(e) => { if (!(e.target as HTMLDetailsElement).open) setEdit(false); }}><summary className="cursor-pointer font-semibold text-muted">The email</summary>
+      <details className="mt-1" onToggle={(e) => { if (!(e.target as HTMLDetailsElement).open) setEdit(false); }}><summary className="cursor-pointer font-semibold text-muted">The emails</summary>
         {edit ? (
-          <div className="mt-2 space-y-2">
-            <input aria-label="Subject" className={`${field} w-full`} value={subject} onChange={(e) => setSubject(e.target.value)} />
-            <textarea aria-label="Email" rows={9} className={`${field} w-full font-sans`} value={body} onChange={(e) => setBody(e.target.value)} />
-            <p className="text-xs text-muted">Keep {"{{personal_line}}"}: the agent writes one real line about each person there. Emails already sent keep their words.</p>
-            <div className="flex gap-2"><Button disabled={save.isPending} onClick={() => save.mutate()}>Save email</Button><Button variant="secondary" onClick={() => setEdit(false)}>Cancel</Button></div>
+          <div className="mt-2 space-y-3">
+            <fieldset className="space-y-2"><legend className="font-semibold">First email</legend>
+              <input aria-label="Subject" className={`${field} w-full`} value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} />
+              <textarea aria-label="Email" rows={8} className={`${field} w-full font-sans`} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
+              <p className="text-xs text-muted">Keep {"{{personal_line}}"}: the agent writes one real line about each person there.</p>
+            </fieldset>
+            <fieldset className="space-y-2"><legend className="font-semibold">Follow-up <span className="font-normal text-muted">(once, to people who have not replied)</span></legend>
+              <label className="flex items-center gap-2">Send after <input type="number" min={1} max={30} aria-label="Days before the follow-up" className={`${field} w-20`} value={f.followup_after_days} onChange={(e) => setF({ ...f, followup_after_days: Number(e.target.value) || 1 })} /> days</label>
+              <input aria-label="Follow-up subject" className={`${field} w-full`} placeholder="Leave blank to reply in the same thread (Re: …)" value={f.followup_subject} onChange={(e) => setF({ ...f, followup_subject: e.target.value })} />
+              <textarea aria-label="Follow-up email" rows={6} className={`${field} w-full font-sans`} placeholder="Leave empty for no follow-up" value={f.followup_body} onChange={(e) => setF({ ...f, followup_body: e.target.value })} />
+              {!followOn && <p className="text-xs text-muted">No follow-up will be sent.</p>}
+            </fieldset>
+            <div className="flex gap-2"><Button disabled={save.isPending} onClick={() => save.mutate()}>Save emails</Button><Button variant="secondary" onClick={() => setEdit(false)}>Cancel</Button></div>
+            <p className="text-xs text-muted">Emails already sent keep their words.</p>
             <ErrorBox error={save.error} />
           </div>
         ) : (
-          <div className="mt-2"><p className="font-semibold">{c.subject}</p><pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap font-sans text-muted">{c.body}</pre>
-            {canEdit && <Button variant="secondary" onClick={() => { setSubject(c.subject); setBody(c.body); setEdit(true); }}>Edit</Button>}</div>
+          <div className="mt-2 space-y-3">
+            <div><p className="text-xs font-bold uppercase tracking-wide text-muted">First email</p><p className="font-semibold">{c.subject}</p><pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap font-sans text-muted">{c.body}</pre></div>
+            <div><p className="text-xs font-bold uppercase tracking-wide text-muted">{c.followup_body ? `Follow-up · after ${c.followup_after_days} days, if no reply` : "Follow-up"}</p>
+              {c.followup_body ? <><p className="font-semibold">{c.followup_subject || "Re: (the first subject)"}</p><pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap font-sans text-muted">{c.followup_body}</pre></> : <p className="text-muted">None.</p>}</div>
+            {canEdit && <Button variant="secondary" onClick={() => { setF({ subject: c.subject, body: c.body, followup_subject: c.followup_subject, followup_body: c.followup_body, followup_after_days: c.followup_after_days }); setEdit(true); }}>Edit</Button>}
+          </div>
         )}
       </details>
     </li>

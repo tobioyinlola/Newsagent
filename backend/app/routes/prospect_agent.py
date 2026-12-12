@@ -75,6 +75,9 @@ async def save_agent(
 class EmailIn(BaseModel):
     subject: str = Field(min_length=1, max_length=250)
     body: str = Field(min_length=1, max_length=8000)
+    followup_subject: str = Field(default="", max_length=250)  # blank = "Re: " and the first subject
+    followup_body: str = Field(default="", max_length=8000)  # blank = no follow-up
+    followup_after_days: int = Field(default=4, ge=1, le=30)
 
 
 @router.put("/emails/{cid}")
@@ -87,9 +90,16 @@ async def edit_email(
         raise HTTPException(404, "Not found.")
     try:
         po.check_copy(body.subject.strip(), body.body.strip(), personalised=True)
+        if body.followup_body.strip():
+            po.check_copy(body.followup_subject.strip(), body.followup_body.strip())
     except po.Invalid as e:
         raise HTTPException(422, str(e)) from e
     c.subject, c.body = body.subject.strip(), body.body.strip()
+    c.followup_subject, c.followup_body, c.followup_after_days = (
+        body.followup_subject.strip(),
+        body.followup_body.strip(),
+        body.followup_after_days,
+    )
     audit(db, p.user.email, "prospect_agent.email_edited", target_type="prospect_campaign", target_id=cid)
     await db.commit()
     return await svc.status(db)

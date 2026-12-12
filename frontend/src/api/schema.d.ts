@@ -7231,6 +7231,21 @@ export interface components {
         EmailIn: {
             /** Body */
             body: string;
+            /**
+             * Followup After Days
+             * @default 4
+             */
+            followup_after_days: number;
+            /**
+             * Followup Body
+             * @default
+             */
+            followup_body: string;
+            /**
+             * Followup Subject
+             * @default
+             */
+            followup_subject: string;
             /** Subject */
             subject: string;
         };
