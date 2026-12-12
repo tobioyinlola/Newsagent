@@ -39,7 +39,7 @@ export function PackageCards({ packages, currencies = [], theme, onChoose, chose
           <section key={g.key} aria-label={g.label}>
             {key === "all" && <h3 className={`mb-4 text-sm font-bold uppercase tracking-widest ${soft}`}>{g.key === "campaign" && <span aria-hidden="true">🔥 </span>}{g.label}</h3>}
             {g.key === "campaign" && <p className={`mb-5 max-w-2xl text-sm ${soft}`}><strong className={ink}>The year is almost over.</strong> Your business has done the work. Now it is time to make sure people know about it. Limited slots, 27 to 30 November.</p>}
-            <div className="mx-auto flex max-w-3xl flex-col gap-4">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {g.items.map((p) => <PackageCard key={p.id} p={p} dark={dark} chosen={chosenId === p.id} onChoose={onChoose} label={chooseLabel} busy={busy} currencies={currencies} currency={currencyFor_(p)} />)}
             </div>
           </section>
