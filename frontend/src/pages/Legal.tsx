@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Eyebrow, SiteShell } from "./Landing";
+import { SiteShell } from "./Landing";
 
 // The Terms of Use and the Privacy Policy. They describe the platform as it works today. When the wording changes in a way people
 // must agree to again, change EFFECTIVE here AND TERMS_VERSION in backend/app/services/legal.py (sign-up records that version).
@@ -13,19 +13,18 @@ type Table = { head: string[]; rows: string[][] };
 type Item = string | string[] | Table;
 type Section = { id: string; title: string; body: Item[] };
 
-const mail = <a className="underline hover:text-brand-green" href={`mailto:${EMAIL}`}>{EMAIL}</a>;
 
 function Block({ item }: { item: Item }) {
   if (typeof item === "string") {
     const lead = /^(\d+\.\d+ [^.]+\.)(.*)$/s.exec(item); // "7.1 Licence." leads its paragraph in bold
-    return <p className="mt-3 leading-relaxed text-white/85">{lead ? <><strong className="text-white">{lead[1]}</strong>{lead[2]}</> : item}</p>;
+    return <p className="mt-3 leading-relaxed text-[#222]/85">{lead ? <><strong className="text-[#222]">{lead[1]}</strong>{lead[2]}</> : item}</p>;
   }
-  if (Array.isArray(item)) return <ul className="mt-3 list-disc space-y-1.5 pl-6 text-white/85">{item.map((x) => <li key={x} className="leading-relaxed">{x}</li>)}</ul>;
+  if (Array.isArray(item)) return <ul className="mt-3 list-disc space-y-1.5 pl-6 text-[#222]/85 marker:text-[#222]">{item.map((x) => <li key={x} className="leading-relaxed">{x}</li>)}</ul>;
   return (
-    <div className="mt-4 overflow-x-auto">
+    <div className="mt-4 overflow-x-auto rounded-xl border-[1.5px] border-[#222]">
       <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
-        <thead><tr>{item.head.map((h) => <th key={h} className="border border-white/15 bg-white/5 px-3 py-2 font-bold text-white">{h}</th>)}</tr></thead>
-        <tbody>{item.rows.map((r) => <tr key={r[0]}>{r.map((c, i) => <td key={i} className="border border-white/15 px-3 py-2 align-top text-white/85">{c}</td>)}</tr>)}</tbody>
+        <thead><tr>{item.head.map((h) => <th key={h} className="border-b-[1.5px] border-[#222] bg-[#c0fe73] px-3 py-2 font-bold text-[#222]">{h}</th>)}</tr></thead>
+        <tbody>{item.rows.map((r) => <tr key={r[0]} className="border-t border-[#222]/15">{r.map((c, i) => <td key={i} className="px-3 py-2 align-top text-[#222]/85">{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
   );
@@ -39,27 +38,35 @@ function LegalPage({ title, intro, sections, other }: { title: string; intro: st
     if (section) section.scrollIntoView(); else window.scrollTo(0, 0);
   }, [pathname, hash]);
   useEffect(() => { const old = document.title; document.title = `${title} | ${NAME}`; return () => { document.title = old; }; }, [title]);
+  const [first, ...rest] = title.split(" ");
   return (
     <SiteShell>
-      <main className="px-4 py-10 md:px-8">
-        <div className="mx-auto max-w-4xl">
-          <Eyebrow>Legal</Eyebrow>
-          <h1 className="mt-3 text-3xl text-white md:text-5xl">{title}</h1>
-          <p className="mt-3 text-sm text-white/60">Effective {EFFECTIVE}. <Link className="underline hover:text-brand-green" to={other.to}>{other.label}</Link></p>
-          {intro.map((p) => <p key={p} className="mt-4 leading-relaxed text-white/85">{p}</p>)}
-          <nav aria-label="Contents" className="mt-8 rounded-sm border border-white/15 bg-white/[0.03] p-5">
-            <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-brand-peach">Contents</p>
-            <ol className="mt-3 columns-1 gap-8 space-y-1 text-sm md:columns-2">
-              {sections.map((s, i) => <li key={s.id} className="break-inside-avoid"><a className="inline-flex min-h-10 items-center text-white/80 hover:text-brand-green md:min-h-0" href={`#${s.id}`}>{i + 1}. {s.title}</a></li>)}
-            </ol>
-          </nav>
-          {sections.map((s, i) => (
-            <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="mt-10 scroll-mt-24">
-              <h2 id={`${s.id}-h`} className="text-xl font-bold text-white md:text-2xl">{i + 1}. {s.title}</h2>
-              {s.body.map((b, j) => <Block key={j} item={b} />)}
-            </section>
-          ))}
-          <p className="mt-12 border-t border-white/15 pt-6 text-sm text-white/60">Questions about this page? Email {mail}.</p>
+      <main className="px-4 pb-24 pt-10 md:px-8 md:pt-14">
+        <div className="mx-auto max-w-6xl">
+          <nav aria-label="Breadcrumb" className="text-sm text-white/65"><Link to="/" className="hover:underline">Home</Link> <span aria-hidden="true">/</span> Legal</nav>
+          <h1 className="mt-4 text-5xl font-extrabold tracking-tight text-white md:text-7xl">{first} <span className="cf-mark">{rest.join(" ")}</span></h1>
+          <p className="mt-4 text-sm font-bold text-white/70"><span className="rounded-full bg-[#c0fe73] px-3 py-1 text-[#222]">Effective {EFFECTIVE}</span> <Link className="ml-2 underline" to={other.to}>{other.label}</Link></p>
+          {intro.map((p) => <p key={p} className="mt-6 max-w-3xl text-lg leading-relaxed text-white/80">{p}</p>)}
+          <div className="mt-10 grid items-start gap-8 lg:grid-cols-[18rem_minmax(0,1fr)]">
+            <nav aria-label="Contents" className="rounded-2xl border-[1.5px] border-[#222] bg-[#fff] p-5 text-[#222] lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+              <p className="text-sm font-extrabold">Contents</p>
+              <ol className="mt-3 space-y-0.5 text-sm">
+                {sections.map((s, i) => <li key={s.id}><a className="flex min-h-10 items-center gap-2 rounded-lg px-2 text-[#222]/80 hover:bg-[#c0fe73] hover:text-[#222] md:min-h-9" href={`#${s.id}`}><span className="w-5 shrink-0 text-xs font-bold">{i + 1}</span>{s.title}</a></li>)}
+              </ol>
+            </nav>
+            <div className="min-w-0 space-y-5">
+              {sections.map((s, i) => (
+                <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-24 rounded-2xl border-[1.5px] border-[#222] bg-[#fff] p-6 text-[#222] md:p-8">
+                  <h2 id={`${s.id}-h`} className="flex items-start gap-3 text-xl font-extrabold text-[#222] md:text-2xl"><span aria-hidden="true" className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#222] bg-[#c0fe73] text-sm">{i + 1}</span><span>{s.title}</span></h2>
+                  {s.body.map((b, j) => <Block key={j} item={b} />)}
+                </section>
+              ))}
+              <div className="keep-dark rounded-3xl border-[1.5px] border-[#222] bg-[#222] p-6 md:p-8" style={{ backgroundImage: "radial-gradient(ellipse 50% 140% at 95% 50%, rgba(192,254,115,0.4), transparent 70%)" }}>
+                <p className="text-xl font-extrabold text-white">Questions about this page?</p>
+                <p className="mt-2 text-white/85">Email <a className="font-bold text-[#c0fe73] underline" href={`mailto:${EMAIL}`}>{EMAIL}</a> and a person will reply.</p>
+              </div>
+            </div>
+          </div>
         </div>
       </main>
     </SiteShell>
