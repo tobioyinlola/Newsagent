@@ -1,5 +1,5 @@
 import { NewsletterForm } from "../components/NewsletterForm";
-import { CountUp, DrawLine, MotionRoot, PageFade, Reveal, Rise, ScrollBar } from "../components/Motion";
+import { CountUp, MotionRoot, PageFade, Reveal, Rise, ScrollBar } from "../components/Motion";
 import { BackButton } from "../components/BackButton";
 import { useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -254,34 +254,59 @@ function Banner() {
   );
 }
 
+const HOW_STEPS: { n: string; title: string; text: string; rows: [string, string][] }[] = [
+  { n: "01", title: "Your details", text: "Company, founder, website and what you're announcing. Two minutes.", rows: [["Company", "Acme Water"], ["Founder", "Ada Okafor"], ["Website", "acmewater.com"], ["Announcing", "A $12M round to reach 40 cities"]] },
+  { n: "02", title: "AI interview", text: "Our interviewer greets you by name and asks four questions out loud. You answer on camera.", rows: [["AI", "Hi Ada! What does Acme Water do?"], ["You", "We bring clean water to growing cities."], ["AI", "Why raise this round now?"], ["You", "Demand doubled in a year."]] },
+  { n: "03", title: "Story & pictures", text: "We write the feature and the social post from what you said. You check it and add two or three pictures.", rows: [["Headline", "Acme Water raises $12M for 40 cities"], ["Story", "Written from your own answers"], ["Social post", "Ready to copy and share"], ["Pictures", "Add two or three of your own"]] },
+  { n: "04", title: "Your video", text: "The presenter records the opening, the questions and the sign-off; we cut your answers in and render it.", rows: [["Video (16:9)", "Ready"], ["Written story", "Ready"], ["Social post", "Ready"], ["Share link", "Ready"]] },
+];
+const STEP_MS = 6500;
+
 function HowItWorks() {
-  const steps = [
-    ["01", "Your details", "Company, founder, website and what you're announcing. Two minutes."],
-    ["02", "AI interview", "Our interviewer greets you by name and asks four questions out loud. You answer on camera."],
-    ["03", "Story & pictures", "We write the feature and the social post from what you said. You check it and add two or three pictures."],
-    ["04", "Your video", "The presenter records the opening, the questions and the sign-off; we cut your answers in and render it."],
-  ];
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  useEffect(() => {
+    if (paused || reduced) return;
+    const t = window.setTimeout(() => setActive((x) => (x + 1) % HOW_STEPS.length), STEP_MS);
+    return () => window.clearTimeout(t);
+  }, [active, paused, reduced]);
+  const cur = HOW_STEPS[active];
   return (
-    <section id="how" className="border-t border-white/10 bg-ink px-4 py-20 md:px-8">
+    <section id="how" className="px-4 py-16 md:px-8 md:py-24">
       <div className="mx-auto max-w-6xl">
-        <Reveal className="text-center"><Eyebrow>How it works</Eyebrow><h2 className="mt-3 text-3xl text-white md:text-5xl">From details to on-air<br />in four steps.</h2><p className="mx-auto mt-3 max-w-2xl text-white/70">One founder presses go. The platform writes the questions, runs the interview, writes the story, records the presenter and edits the segment.</p></Reveal>
-        <div className="mt-10 border border-white/10">
-          <div className="relative grid md:grid-cols-4">
-            <DrawLine className="absolute left-0 right-0 top-0 hidden h-0.5 bg-brand-green md:block" />
-            {steps.map(([n, t, d], i) => (
-              <Reveal key={n} delay={i * 0.12} className={`cf-lift p-6 ${i < 3 ? "border-b border-white/10 md:border-b-0 md:border-r" : ""}`}>
-                <p className="font-mono text-xs text-brand-aqua">{n}</p><h3 className="mt-6 text-lg text-white">{t}</h3><p className="mt-2 text-sm text-white/70">{d}</p>
-              </Reveal>
-            ))}
-          </div>
-          <div data-band="green" className="cf-grid-lines hidden items-center justify-between gap-4 border-t border-white/10 bg-ink px-8 py-10 md:flex">
-            <div className="flex flex-col items-center gap-2 font-mono text-[11px] text-white/60"><div className="flex h-14 w-14 items-center justify-center rounded-sm border border-brand-green text-2xl text-brand-green" aria-hidden="true">☺</div>1 FOUNDER</div>
-            <span className="text-white/30" aria-hidden="true">→</span>
-            <Panel title="Newsroom pipeline" className="w-56">{["AI writes questions", "AI interviews you", "AI writes the story", "Presenter records"].map((x) => <p key={x} className="mt-1 rounded-sm border border-white/10 px-2 py-1">{x}</p>)}</Panel>
-            <span className="text-white/30" aria-hidden="true">→</span>
-            <Panel title="Edit & render" className="w-56">{["Answers cut in", "Brand graphics", "Captions", "Quality check"].map((x) => <p key={x} className="mt-1 flex justify-between rounded-sm border border-white/10 px-2 py-1">{x}<span className="text-brand-green">OK</span></p>)}</Panel>
-            <span className="text-white/30" aria-hidden="true">→</span>
-            <Panel title="Ready to share" className="w-56">{["Video (16:9)", "Written story", "Social post", "Share link"].map((x) => <p key={x} className="mt-1 flex items-center gap-2 rounded-sm border border-white/10 px-2 py-1"><span className="text-brand-red" aria-hidden="true">▶</span>{x}</p>)}</Panel>
+        <Reveal className="mx-auto max-w-2xl text-center"><h2 className="text-3xl tracking-tight text-white md:text-5xl">From details to on-air<br />in four steps.</h2><p className="mt-3 text-white/70">One founder presses go. The platform writes the questions, runs the interview, writes the story, records the presenter and edits the segment.</p></Reveal>
+        <div className="mt-12 grid gap-6 md:grid-cols-[1fr_1.1fr]" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+          <ol className="space-y-3">
+            {HOW_STEPS.map((st, i) => {
+              const on = i === active;
+              return (
+                <li key={st.n}>
+                  <button type="button" aria-pressed={on} onClick={() => setActive(i)} className={`relative block w-full overflow-hidden rounded-2xl border-[1.5px] border-[#222] p-5 text-left transition-colors duration-300 ${on ? "bg-[#c0fe73]" : "bg-[#fff] hover:bg-[#c0fe73]/30"}`}>
+                    <span className="flex items-center gap-4">
+                      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors ${on ? "bg-[#222] text-[#c0fe73]" : "bg-[#c0fe73] text-[#222]"}`}>{st.n}</span>
+                      <span className="text-lg font-bold tracking-tight text-[#222]">{st.title}</span>
+                    </span>
+                    <span className={`grid transition-all duration-300 ${on ? "mt-3 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}><span className="overflow-hidden text-sm leading-relaxed text-[#222]/80">{st.text}</span></span>
+                    {on && !reduced && <span aria-hidden="true" key={`p${active}${paused}`} className="absolute bottom-0 left-0 h-1 bg-[#222]" style={paused ? { width: "100%" } : { animation: `cf-fill ${STEP_MS}ms linear forwards` }} />}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="keep-dark relative min-h-[22rem] overflow-hidden rounded-3xl border-[1.5px] border-[#222] bg-[#222] p-6 md:p-8" style={{ backgroundImage: "radial-gradient(ellipse 60% 70% at 100% 0%, rgba(192,254,115,0.32), transparent 70%)" }} aria-live="polite">
+            <p className="text-sm font-bold text-[#c0fe73]">Step {cur.n} · {cur.title}</p>
+            <div key={active} className="mt-5 space-y-3">
+              {cur.rows.map(([k, v], i) => (
+                <Reveal key={k + i} delay={i * 0.1} y={16}>
+                  <div className={`flex items-center justify-between gap-4 rounded-xl border px-4 py-3 text-sm ${active === 1 && k === "You" ? "ml-8 border-[#c0fe73] bg-[#c0fe73] text-[#222]" : "border-white/20 bg-white/5 text-white"}`}>
+                    <span className={`font-bold ${active === 1 && k === "You" ? "text-[#222]" : "text-[#c0fe73]"}`}>{k}</span>
+                    <span className="text-right">{active === 3 ? <span aria-hidden="true">✓ </span> : null}{v}</span>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+            <p className="mt-6 text-xs text-white/60">Tap a step to jump to it.</p>
           </div>
         </div>
       </div>
@@ -289,28 +314,42 @@ function HowItWorks() {
   );
 }
 
+const DIST_REGIONS = ["United States", "Canada", "United Kingdom", "Nigeria", "Kenya"];
+
 function Distribution() {
-  const regions = ["United States", "Canada", "United Kingdom", "Nigeria", "Kenya", "More countries"];
+  const [picked, setPicked] = useState<string[]>(["United States"]);
+  const toggle = (r: string) => setPicked((x) => (x.includes(r) ? x.filter((y) => y !== r) : [...x, r]));
   return (
-    <section id="distribution" data-band="green" className="border-t border-white/10 bg-ink px-4 py-20 md:px-8">
+    <section id="distribution" data-band="green" className="px-4 py-16 md:px-8 md:py-24">
       <div className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-2">
-        <div>
-          <Eyebrow>Distribution</Eyebrow>
-          <h2 className="mt-3 text-3xl text-white md:text-5xl">Take your news across borders.</h2>
-          <p className="mt-4 text-white/70">Businesses in one market rarely reach the next. Distribution places your segment and story with audiences in the regions you choose, paid for with the same credits you use to make the video.</p>
-          <ul className="mt-6 space-y-3 text-white/90">
-            {["Pick one region or several for each announcement", "Credits per region, shown before you confirm", "Your video and story stay yours to share anywhere"].map((x) => <li key={x} className="flex gap-3"><span className="text-brand-green" aria-hidden="true">✓</span>{x}</li>)}
+        <Reveal>
+          <h2 className="text-3xl tracking-tight text-[#222] md:text-5xl">Take your news across borders.</h2>
+          <p className="mt-4 text-[#222]/75">Businesses in one market rarely reach the next. Distribution places your segment and story with audiences in the regions you choose, paid for with the same credits you use to make the video.</p>
+          <ul className="mt-6 space-y-3 text-[#222]">
+            {["Pick one region or several for each announcement", "Credits per region, shown before you confirm", "Your video and story stay yours to share anywhere"].map((x) => <li key={x} className="flex gap-3"><span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#222] text-[11px] text-[#c0fe73]">✓</span>{x}</li>)}
           </ul>
           <div className="mt-8 flex flex-wrap gap-3"><Cta to="/press-distribution#choose" primary>Choose your outlets</Cta><Cta to="/press-distribution">See how distribution works</Cta></div>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          {regions.map((r, i) => (
-            <div key={r} className="rounded-sm border border-white/10 bg-white/5 p-4">
-              <p className="font-mono text-[11px] text-white/50">REGION 0{i + 1}</p>
-              <p className="mt-2 font-bold text-white">{r}</p>
+        </Reveal>
+        <Reveal delay={0.1}>
+          <div className="rounded-3xl border-[1.5px] border-[#222] bg-[#fff] p-5 md:p-6">
+            <p className="text-sm font-bold text-[#222]">Where should your story run? Tap to choose.</p>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              {DIST_REGIONS.map((r) => {
+                const on = picked.includes(r);
+                return (
+                  <button key={r} type="button" aria-pressed={on} onClick={() => toggle(r)} className={`flex items-center justify-between gap-2 rounded-2xl border-[1.5px] border-[#222] px-4 py-4 text-left text-base font-bold transition duration-300 hover:-translate-y-0.5 ${on ? "bg-[#222] text-[#c0fe73]" : "bg-[#fff] text-[#222] hover:bg-[#c0fe73]/40"}`}>
+                    {r}<span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs transition ${on ? "bg-[#c0fe73] text-[#222]" : "border border-[#222]/40 text-transparent"}`}>✓</span>
+                  </button>
+                );
+              })}
+              <div className="flex items-center rounded-2xl border-[1.5px] border-dashed border-[#222]/50 px-4 py-4 text-base font-bold text-[#222]/60">More countries soon</div>
             </div>
-          ))}
-        </div>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#c0fe73] px-4 py-3" aria-live="polite">
+              <p className="text-sm font-bold text-[#222]">{picked.length === 0 ? "Choose at least one country" : `Your story reaches ${picked.length} ${picked.length === 1 ? "country" : "countries"}`}</p>
+              <Link to="/press-distribution#choose" className="text-sm font-bold text-[#222] underline underline-offset-4">See outlets →</Link>
+            </div>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -339,32 +378,31 @@ const FAQ: { group: string; items: [string, string][] }[] = [
 function Faq() {
   const [open, setOpen] = useState<string>(FAQ[0].items[0][0]);
   return (
-    <section id="faq" className="border-t border-white/10 bg-ink px-4 py-20 md:px-8">
+    <section id="faq" className="px-4 py-16 md:px-8 md:py-24">
       <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-[1fr_2fr]">
-        <div>
-          <Eyebrow>FAQ</Eyebrow>
-          <h2 className="mt-3 text-3xl text-white md:text-4xl">Questions, answered.</h2>
-          <p className="mt-3 text-white/70">Everything businesses ask before their first segment. Something else on your mind?</p>
-          <a href="mailto:coverfounder@gmail.com" className="mt-5 inline-flex items-center gap-2 font-bold text-brand-green hover:underline">Ask us directly <span aria-hidden="true">→</span></a>
+        <div className="md:sticky md:top-28 md:self-start">
+          <h2 className="text-3xl tracking-tight text-white md:text-5xl">Questions, answered.</h2>
+          <p className="mt-3 max-w-xs text-white/70">Everything businesses ask before their first segment. Something else on your mind?</p>
+          <a href="mailto:coverfounder@gmail.com" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-[#222] bg-[#c0fe73] px-5 text-sm font-bold text-[#222] transition hover:-translate-y-0.5">Ask us directly <span aria-hidden="true">→</span></a>
         </div>
         <div className="space-y-8">
           {FAQ.map((g) => (
             <div key={g.group}>
-              <p className="mb-2 font-mono text-xs font-bold uppercase tracking-[0.2em] text-brand-peach">{g.group}</p>
-              <div className="divide-y divide-white/10 border-y border-white/10">
+              <p className="mb-3 text-sm font-bold text-white/60">{g.group}</p>
+              <div className="space-y-3">
                 {g.items.map(([q, a]) => {
                   const isOpen = open === q;
                   const id = `faq-${q.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`;
                   return (
-                    <div key={q}>
+                    <div key={q} className={`rounded-2xl border-[1.5px] border-[#222] px-5 transition-colors duration-300 ${isOpen ? "bg-[#c0fe73]" : "bg-[#fff] hover:bg-[#c0fe73]/25"}`}>
                       <h3 className="m-0">
                         <button type="button" aria-expanded={isOpen} aria-controls={id} onClick={() => setOpen(isOpen ? "" : q)}
-                          className="flex w-full items-center justify-between gap-4 py-4 text-left font-sans text-base font-bold text-white hover:text-brand-green">
+                          className="flex w-full items-center justify-between gap-4 py-4 text-left font-sans text-base font-bold text-[#222] md:text-lg">
                           {q}
-                          <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border text-lg transition-transform ${isOpen ? "rotate-45 border-brand-green text-brand-green" : "border-white/30 text-white/70"}`}>+</span>
+                          <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#222] text-lg leading-none text-[#c0fe73] transition-transform duration-300 ${isOpen ? "rotate-45" : ""}`}>+</span>
                         </button>
                       </h3>
-                      <div id={id} hidden={!isOpen} className="pb-5 pr-10 text-white/75">{a}</div>
+                      <div id={id} hidden={!isOpen} className="pb-5 pr-10 text-sm leading-relaxed text-[#222]/80 md:text-base">{a}</div>
                     </div>
                   );
                 })}
@@ -500,7 +538,7 @@ function CFNewsRow() {
 
 export function SiteShell({ children }: { children: ReactNode }) {
   const location = useLocation();
-  const light = location.pathname === "/" || location.pathname.startsWith("/blog") || location.pathname === "/press-distribution"; // the white and green pages
+  const light = location.pathname === "/" || location.pathname.startsWith("/blog") || location.pathname === "/press-distribution" || location.pathname.startsWith("/latest-stories") || location.pathname === "/cf-news"; // the white and green pages
   return <div className={`min-h-screen bg-ink text-white ${light ? "theme-wg" : ""}`}><ScrollBar /><PublicNavigation /><PageFade id={location.pathname}>{!light && <div className="px-4 pt-4 md:px-8"><BackButton fallback={location.pathname.startsWith("/latest-stories/") ? "/latest-stories" : "/"} /></div>}{children}</PageFade><Footer /></div>;
 }
 
