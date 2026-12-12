@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 const SHOT = process.env.SHOT_DIR ?? "/tmp";
 const pct = async (page: Page) => Number(await page.getByRole("progressbar").getAttribute("aria-valuenow"));
 
-test("the logo fills 0 to 100%, the welcome types itself out, and Enter lets the visitor in", async ({ page }) => {
+test("the logo fills 0 to 100%, the welcome types itself out, and a click anywhere lets the visitor in", async ({ page }) => {
   await page.goto("/?intro=1");
   const intro = page.getByTestId("intro");
   await expect(intro).toBeVisible();
@@ -22,7 +22,7 @@ test("the logo fills 0 to 100%, the welcome types itself out, and Enter lets the
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await expect.poll(() => letter.evaluate((el) => (el as HTMLElement).style.transform)).toContain("scale(1.");
   await page.screenshot({ path: `${SHOT}/intro-3-play.png` });
-  await page.getByRole("button", { name: /Enter/ }).click();
+  await page.mouse.click(640, 120); // anywhere
   await expect(intro).toHaveCount(0, { timeout: 4000 });
   await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
   await expect(page.getByRole("link", { name: /Press distribution/i }).first()).toBeVisible(); // the site is there, ready to use
@@ -32,6 +32,14 @@ test("it lets go on its own, and remembers it has been shown", async ({ page }) 
   await page.goto("/?intro=1");
   await expect(page.getByTestId("intro")).toHaveCount(0, { timeout: 15000 }); // loading, welcome, then out
   expect(await page.evaluate(() => sessionStorage.getItem("cf-intro-seen"))).toBe("1");
+});
+
+test("there is no Enter button; the Enter key still goes in", async ({ page }) => {
+  await page.goto("/?intro=1");
+  await expect(page.getByRole("heading", { name: "Welcome to Cover Founder" })).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole("button", { name: /Enter/ })).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("intro")).toHaveCount(0, { timeout: 3000 });
 });
 
 test("Skip and Escape get a visitor in at once", async ({ page }) => {

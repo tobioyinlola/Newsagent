@@ -3,7 +3,7 @@ import { Logo } from "./Logo";
 
 // The first thing a visitor sees on the domain: the logo fills with green as the page loads, 0 to 100%, then
 // "Welcome to Cover Founder" types itself out. Move a finger or the mouse across the letters and they lift and
-// light up under it. Tap anywhere (or press Enter or Escape) to go in. Shown once per visit, on the home page only.
+// light up under it. Tap or click anywhere (or press Enter or Escape) to go in. Shown once per visit, on the home page only.
 export const INTRO_KEY = "cf-intro-seen";
 const LOAD_MS = 2000; // the least time the fill takes, so the animation reads even on a fast connection
 const WELCOME_MS = 4200; // how long the welcome stays before it lets go on its own (it waits while they play)
@@ -116,7 +116,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
   }, [phase, onDone]);
 
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape" || (e.key === "Enter" && phase === "welcome")) leave(); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" || e.key === "Enter") leave(); };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [phase, leave]);
@@ -154,8 +154,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
               ))}
             </h1>
             <p className="cf-intro-tag">Your story, on the news.</p>
-            <button type="button" className="cf-intro-enter" onClick={(e) => { e.stopPropagation(); leave(); }}>Enter <span aria-hidden="true">→</span></button>
-            <p className="cf-intro-hint" aria-hidden="true">Move over the letters</p>
+            <p className="cf-intro-hint" aria-hidden="true"><span className="cf-intro-hint-mouse">Move over the letters · click to enter</span><span className="cf-intro-hint-touch">Tap to enter</span></p>
           </div>
         </div>
         {phase === "load" && <button type="button" className="cf-intro-skip" onClick={leave}>Skip</button>}
