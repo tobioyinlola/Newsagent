@@ -1,5 +1,5 @@
 import { NewsletterForm } from "../components/NewsletterForm";
-import { CountUp, DrawLine, MotionRoot, Reveal, Rise } from "../components/Motion";
+import { CountUp, DrawLine, MotionRoot, PageFade, Reveal, Rise, ScrollBar } from "../components/Motion";
 import { BackButton } from "../components/BackButton";
 import { useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -7,6 +7,12 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, unwrap } from "../api/client";
 import { Logo } from "../components/Logo";
+import { OutletLogoStrip } from "../components/OutletLogoStrip";
+import { PillPile } from "../components/PillPile";
+import { RegionalPackages } from "../components/RegionalPackages";
+import { Testimonials } from "../components/Testimonials";
+import { FeaturedOutlets } from "../components/FeaturedOutlets";
+import { HowDistributionWorks } from "../components/HowDistributionWorks";
 import { ScrollRow, StoryTile, useStories } from "../components/StoryCards";
 import { PublicNavigation, SiteLink } from "../components/PublicNavigation";
 import { getToken } from "../lib/auth";
@@ -83,12 +89,12 @@ export function CardArt({ variant }: { variant: "video" | "story" }) {
 
 // ---------- small building blocks ----------
 export function Eyebrow({ children }: { children: ReactNode }) {
-  return <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-brand-green"><span aria-hidden="true">● </span>{children}</p>;
+  return <p className="cf-eyebrow font-mono text-xs font-bold uppercase tracking-[0.2em] text-brand-green"><span aria-hidden="true">● </span>{children}</p>;
 }
 
 export function Panel({ title, right, children, className = "" }: { title: string; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <div className={`rounded-sm border border-white/10 bg-[#141522]/95 p-3 font-mono text-[11px] text-white/80 shadow-2xl ${className}`}>
+    <div className={`rounded-sm border border-white/10 cf-panel bg-ink p-3 font-mono text-[11px] text-white/80 shadow-2xl ${className}`}>
       <div className="mb-2 flex items-center justify-between uppercase tracking-wider text-white/50"><span>{title}</span>{right}</div>
       {children}
     </div>
@@ -268,7 +274,7 @@ function HowItWorks() {
               </Reveal>
             ))}
           </div>
-          <div className="cf-grid-lines hidden items-center justify-between gap-4 border-t border-white/10 bg-[#1b1c22] px-8 py-10 md:flex">
+          <div data-band="green" className="cf-grid-lines hidden items-center justify-between gap-4 border-t border-white/10 bg-ink px-8 py-10 md:flex">
             <div className="flex flex-col items-center gap-2 font-mono text-[11px] text-white/60"><div className="flex h-14 w-14 items-center justify-center rounded-sm border border-brand-green text-2xl text-brand-green" aria-hidden="true">☺</div>1 FOUNDER</div>
             <span className="text-white/30" aria-hidden="true">→</span>
             <Panel title="Newsroom pipeline" className="w-56">{["AI writes questions", "AI interviews you", "AI writes the story", "Presenter records"].map((x) => <p key={x} className="mt-1 rounded-sm border border-white/10 px-2 py-1">{x}</p>)}</Panel>
@@ -286,7 +292,7 @@ function HowItWorks() {
 function Distribution() {
   const regions = ["United States", "Canada", "United Kingdom", "Nigeria", "Kenya", "More countries"];
   return (
-    <section id="distribution" className="border-t border-white/10 bg-ink px-4 py-20 md:px-8">
+    <section id="distribution" data-band="green" className="border-t border-white/10 bg-ink px-4 py-20 md:px-8">
       <div className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-2">
         <div>
           <Eyebrow>Distribution</Eyebrow>
@@ -380,7 +386,7 @@ export const SOCIAL_LINKS: { name: string; href: string; icon: ReactNode }[] = [
 
 export function Footer() {
   const cols: { title: string; links: [string, string][] }[] = [
-    { title: "Product", links: [["Featured Stories", "/latest-stories"], ["News", "/cf-news"], ["AI Newsroom", "/ai-newsroom"], ["Press Distribution", "/press-distribution"], ["Case studies", "/case-studies"], ["How it works", "/#how"], ["FAQ", "/#faq"]] },
+    { title: "Product", links: [["Featured Stories", "/latest-stories"], ["News", "/cf-news"], ["AI Newsroom", "/ai-newsroom"], ["Press Distribution", "/press-distribution"], ["Case studies", "/case-studies"], ["Blog", "/blog"], ["How it works", "/#how"], ["FAQ", "/#faq"]] },
     { title: "Members", links: [["Sign in", "/login"], ["Reset password", "/forgot"], ["Sign up", "/signup"], ["Contact support", "/contact"]] },
     { title: "Trust", links: [["Terms of Use", "/terms"], ["Privacy Policy", "/privacy"], ["AI disclosure", "/#faq"], ["Your data", "/account"], ["Security", "/security"]] },
   ];
@@ -390,7 +396,7 @@ export function Footer() {
       <div className="mx-auto max-w-6xl">
         <div className="grid grid-cols-2 gap-10 border-t border-white/15 pt-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="col-span-2 md:col-span-1">
-            <Logo className="h-auto w-[200px] text-brand-green" />
+            <Logo className="cf-logo-tile h-auto w-[240px] text-brand-green" />
             <p className="mt-5 max-w-xs text-white/80">The AI newsroom for businesses. Your announcement, told like news, in your own words.</p>
             <NewsletterForm className="relative mt-6 max-w-sm" />
             <ul aria-label="Follow Cover Founder" className="mt-6 flex gap-3">
@@ -494,7 +500,49 @@ function CFNewsRow() {
 
 export function SiteShell({ children }: { children: ReactNode }) {
   const location = useLocation();
-  return <div className="min-h-screen bg-ink text-white"><PublicNavigation />{location.pathname !== "/" && <div className="px-4 pt-4 md:px-8"><BackButton fallback={location.pathname.startsWith("/latest-stories/") ? "/latest-stories" : "/"} /></div>}{children}<Footer /></div>;
+  return <div className={`min-h-screen bg-ink text-white ${(location.pathname === "/" || location.pathname.startsWith("/blog")) ? "theme-wg" : ""}`}><ScrollBar /><PublicNavigation /><PageFade id={location.pathname}>{location.pathname !== "/" && !location.pathname.startsWith("/blog") && <div className="px-4 pt-4 md:px-8"><BackButton fallback={location.pathname.startsWith("/latest-stories/") ? "/latest-stories" : "/"} /></div>}{children}</PageFade><Footer /></div>;
+}
+
+function Outlets() {
+  return (
+    <section aria-labelledby="home-outlets-h" className="border-t border-white/15 px-4 py-16 md:px-8">
+      <Reveal>
+        <div className="mx-auto max-w-6xl text-center">
+          <Eyebrow>Distribution channels</Eyebrow>
+          <h2 id="home-outlets-h" className="mt-3 text-3xl text-white md:text-5xl">Outlets your story can reach.</h2>
+        </div>
+        <div className="cf-marquee-wrap mt-10 space-y-4 motion-reduce:mx-auto motion-reduce:max-w-6xl motion-reduce:space-y-0"><OutletLogoStrip /></div>
+      </Reveal>
+    </section>
+  );
+}
+
+const PAIN_POINTS: { label: string; tilt: number; icon: ReactNode }[] = [
+  { label: "Writing the press release", tilt: -7, icon: <path d="M5 4h10l4 4v12H5zM8 12h8M8 16h6" /> },
+  { label: "No video of the founder", tilt: 5, icon: <path d="M3 7h12v10H3zM15 11l6-3v8l-6-3" /> },
+  { label: "Finding the right journalists", tilt: -4, icon: <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5" /> },
+  { label: "Agency retainers", tilt: 8, icon: <path d="M12 3v18M16 7H10a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H7" /> },
+  { label: "Cold pitches, no reply", tilt: -6, icon: <path d="M3 6h18v12H3zM3 7l9 7 9-7" /> },
+  { label: "Weeks of waiting", tilt: 4, icon: <path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2" /> },
+  { label: "Unknown outlets", tilt: -9, icon: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /> },
+  { label: "Launch day, no coverage", tilt: 6, icon: <path d="M4 20l5-5M14 4c4 0 6 2 6 6l-7 7-6-6zM15 9h.01" /> },
+];
+
+function Problem() {
+  return (
+    <section id="problem" className="border-t border-white/15 px-4 py-20 md:px-8" aria-labelledby="problem-title">
+      <div className="mx-auto max-w-5xl text-center">
+        <Reveal><p className="font-mono text-xs font-bold uppercase tracking-widest text-white/70">( The problem )</p></Reveal>
+        <Reveal><h2 id="problem-title" className="mt-5 text-4xl leading-[1.05] tracking-tight text-white md:text-7xl">
+          Businesses spend too long chasing coverage
+        </h2></Reveal>
+        <Reveal><p className="mx-auto mt-6 max-w-xl text-sm text-white/80 md:text-base">Big news deserves to be seen. But getting it in front of the press means a release, a video, a media list and a lot of waiting, so most announcements go out quietly or not at all.</p></Reveal>
+        <div className="mt-12 md:mt-16"><PillPile pills={PAIN_POINTS} /></div>
+        <Reveal><p className="mx-auto mt-14 max-w-xl text-lg font-semibold text-white md:text-xl">Cover Founder does all of it in one 10 minute interview.</p></Reveal>
+        <p className="mt-3 font-mono text-[11px] uppercase tracking-widest text-white/50">Pick the cards up and move them around</p>
+      </div>
+    </section>
+  );
 }
 
 export function Landing() {
@@ -507,35 +555,49 @@ export function Landing() {
   return (
     <SiteShell><MotionRoot>
       <main>
-        <section className="cf-grain relative overflow-hidden px-4 pb-16 pt-16 md:px-8 md:pt-24">
-          <HeroPhoto />
-          <div aria-hidden="true" className="cf-hero-glow absolute inset-0 bg-[radial-gradient(ellipse_at_50%_30%,rgba(25,26,48,0.72)_0%,rgba(25,26,48,0.4)_45%,transparent_72%)]" />
+        <section className="relative overflow-hidden px-4 pb-16 pt-16 md:px-8 md:pt-24">
           <div className="relative z-10 mx-auto max-w-4xl text-center">
             <Rise order={0}><p className="inline-block rounded-sm border border-white/20 bg-ink/70 px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-white"><span className="cf-live-dot text-brand-green" aria-hidden="true">● </span>AI newsroom for businesses</p></Rise>
-            <Rise order={1}><h1 className="mt-6 text-4xl leading-tight text-white md:text-6xl">AI newsroom for businesses.<br /><span className="text-brand-green">Press Creation &amp; Distribution</span></h1></Rise>
+            <Rise order={1}><h1 className="mt-6 text-4xl leading-tight text-white md:text-6xl">AI newsroom for businesses.<br /><span className="cf-mark">Press Creation &amp; Distribution</span></h1></Rise>
             <Rise order={2}><p className="mx-auto mt-5 max-w-2xl text-lg text-white/85">In 10 minutes, we interview you on video, produce your news coverage, write your press release, and give you access to 2,500+ media channels for distribution, all in one place.</p></Rise>
             <Rise order={3}><div className="mt-8 flex flex-wrap justify-center gap-3">
               {signedIn ? <Cta to="/ai-newsroom/new" primary>Make a video</Cta> : <Cta to="/signup" primary>Sign up here</Cta>}
               <Cta to="/press-distribution">Get media attention</Cta>
             </div></Rise>
           </div>
+          <Rise order={4}><div className="cf-hero-frame relative z-10 mx-auto mt-12 max-w-5xl"><img src="/hero-studio.jpg" alt="The Cover Founder news studio set" width={1920} height={1071} fetchPriority="high" decoding="async" className="aspect-[16/8] w-full object-cover" style={{ objectPosition: "57% 46%" }} /></div></Rise>
         </section>
+        <Outlets />
+        <Problem />
+        <HowDistributionWorks cta={<Cta to="/press-distribution" primary>See how distribution works</Cta>} />
+        <FeaturedOutlets />
+        <RegionalPackages />
         <div className="overflow-hidden border-y border-brand-green/40 bg-ink py-3" aria-hidden="true">
           <div className="cf-ticker flex w-max whitespace-nowrap font-mono text-sm text-white/80"><span>{ticker.repeat(4)}</span><span>{ticker.repeat(4)}</span></div>
         </div>
-        <LatestStoriesRow />
-        <CFNewsRow />
+        <Reveal y={40}><LatestStoriesRow /></Reveal>
+        <Reveal y={40}><CFNewsRow /></Reveal>
         {SHOW_HOME_STATS && <StatsStrip />}
-        <UseCases />
-        <TwoWays />
-        <Banner />
-        <HowItWorks />
-        <Distribution />
-        <Faq />
-        <section className="cf-stripes border-t border-white/10 px-4 py-20 text-center md:px-8">
-          <h2 className="text-3xl text-white md:text-5xl">Ready to go on air?</h2>
-          <p className="mx-auto mt-3 max-w-xl text-white/70">Tell us about your next announcement. We'll send you an invitation and your first credits.</p>
-          <div className="mt-8 flex justify-center gap-3">{signedIn ? <Cta to="/ai-newsroom/new" primary>Make a video</Cta> : <Cta to="/signup" primary>Sign up here</Cta>}<Cta to="/login">Sign in</Cta></div>
+        <Reveal y={40}><UseCases /></Reveal>
+        <Reveal y={40}><TwoWays /></Reveal>
+        <Reveal y={40}><Banner /></Reveal>
+        <Reveal y={40}><HowItWorks /></Reveal>
+        <Reveal y={40}><Distribution /></Reveal>
+        <Testimonials />
+        <Reveal y={40}><Faq /></Reveal>
+        <section className="px-4 py-16 md:px-8 md:py-20" aria-labelledby="final-cta-h">
+          <Reveal y={30}>
+            <div className="keep-dark mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-8 overflow-hidden rounded-3xl border-[1.5px] border-[#222] bg-[#222] px-7 py-9 md:px-12 md:py-12" style={{ backgroundImage: "radial-gradient(ellipse 45% 130% at 88% 50%, rgba(192,254,115,0.42), transparent 70%)" }}>
+              <div className="max-w-xl">
+                <h2 id="final-cta-h" className="text-3xl tracking-tight text-white md:text-4xl">Ready to go on air?</h2>
+                <p className="mt-3 text-sm leading-relaxed text-white/85 md:text-base">Tell us about your next announcement. We'll send you an invitation and your first credits. Creating an account is free.</p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Link to={signedIn ? "/ai-newsroom/new" : "/signup"} className="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-[#c0fe73] bg-[#c0fe73] px-6 text-sm font-bold text-[#222] transition hover:-translate-y-0.5 hover:shadow-[0_0_0_4px_rgba(192,254,115,0.3)]">{signedIn ? "Make a video" : "Get started"} <span aria-hidden="true">→</span></Link>
+                <a href="#how-distribution" className="inline-flex min-h-12 items-center rounded-full border-2 border-white/80 px-6 text-sm font-bold text-white transition hover:bg-white hover:text-[#222]">How it works</a>
+              </div>
+            </div>
+          </Reveal>
         </section>
       </main>
     </MotionRoot></SiteShell>

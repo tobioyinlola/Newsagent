@@ -21,6 +21,10 @@ export const PUBLIC_PAGES: Record<string, { title: string; description: string }
     title: "Case studies: how organisations use Cover Founder | Cover Founder",
     description: "Real organisations, what they announced, and the coverage and results they got with Cover Founder.",
   },
+  "/blog": {
+    title: "Resources: guides, answers and case studies | Cover Founder",
+    description: "Guides and answers about press releases, founder videos and getting your announcement noticed, plus case studies from Cover Founder.",
+  },
   "/latest-stories": {
     title: "Latest founder stories | Cover Founder",
     description: "News videos and stories from founders, produced with Cover Founder.",
@@ -50,7 +54,7 @@ export function RouteSeo() {
   useEffect(() => {
     const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
     const page = PUBLIC_PAGES[path];
-    const story = /^\/(latest-stories|case-studies)\/[^/]+$/.test(path);
+    const story = /^\/(latest-stories|case-studies|blog)\/[^/]+$/.test(path);
     // Old WordPress-style search addresses (/?s=...) are not pages: keep them out even though they open the home page.
     const oldSearch = new URLSearchParams(search).has("s");
     setMeta("robots", (page || story) && !oldSearch ? "index, follow" : "noindex, nofollow");
