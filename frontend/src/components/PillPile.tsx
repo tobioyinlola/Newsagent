@@ -50,7 +50,8 @@ function start(Matter: typeof import("matter-js"), el: HTMLUListElement) {
   let walls: Matter.Body[] = [];
   const buildWalls = () => {
     Composite.remove(engine.world, walls);
-    walls = [wall(width / 2, height + 30, width * 3, 60), wall(-30, height / 2 - 400, 60, height + 1000), wall(width + 30, height / 2 - 400, 60, height + 1000)];
+    // Thick walls, so a hard throw cannot pass through them.
+    walls = [wall(width / 2, height + 300, width * 3 + 1200, 600), wall(-300, height / 2 - 600, 600, height + 2400), wall(width + 300, height / 2 - 600, 600, height + 2400)];
     Composite.add(engine.world, walls);
   };
   buildWalls();
@@ -95,8 +96,15 @@ function start(Matter: typeof import("matter-js"), el: HTMLUListElement) {
       n.style.zIndex = drag.body === b ? "30" : "";
     });
   };
+  // Keeps every pill on the stage: no faster than a throw can reasonably be, and one that still escapes is put back.
+  const keep = () => bodies.forEach((b) => {
+    const v = b.velocity, speed = Math.hypot(v.x, v.y);
+    if (speed > 28) Body.setVelocity(b, { x: (v.x / speed) * 28, y: (v.y / speed) * 28 });
+    const out = b.position.x < -20 || b.position.x > width + 20 || b.position.y > height + 60;
+    if (out) { Body.setPosition(b, { x: Math.min(Math.max(b.position.x, 60), width - 60), y: height - 40 }); Body.setVelocity(b, { x: 0, y: 0 }); }
+  });
   const tick = () => {
-    if (visible) { Engine.update(engine, 1000 / 60); paint(); }
+    if (visible) { Engine.update(engine, 1000 / 60); keep(); paint(); }
     raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);

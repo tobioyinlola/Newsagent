@@ -379,10 +379,13 @@ html.cf-intro-pending, html.cf-intro-pending body { background: #222222; }
 
 /* Problem section: a pile of tilted pills, like a heap of chores. */
 .cf-pill { display:inline-flex; align-items:center; gap:.6rem; padding:.9rem 1.4rem; border-radius:999px; background:#fff; color:#222; border:1.5px solid #222; box-shadow:3px 3px 0 #222; font-weight:600; font-size:.95rem; white-space:nowrap; user-select:none; -webkit-user-select:none; }
-.cf-pile-live { position:relative; height:30rem; max-width:56rem; margin:0 auto; touch-action:pan-y; }
+.cf-pile-live { position:relative; overflow-x:clip; height:30rem; max-width:56rem; margin:0 auto; touch-action:pan-y; }
 .cf-pile-live .cf-pill { position:absolute; left:0; top:0; cursor:grab; touch-action:none; will-change:transform; }
 .cf-pile-live .cf-pill:hover, .cf-pile-live[data-held] .cf-pill:active { background:#c0fe73; }
 .cf-pile-live[data-held] { cursor:grabbing; }
 .cf-pile-still { display:flex; flex-wrap:wrap; justify-content:center; gap:1rem .75rem; max-width:56rem; margin:0 auto; }
 @media (min-width:768px) { .cf-pill { font-size:1.05rem; padding:1.1rem 1.8rem; } .cf-pile-live { height:20rem; } }
 .theme-wg .keep-dark h1, .theme-wg .keep-dark h2, .theme-wg .keep-dark h3, .theme-wg .keep-dark h4 { color:#fff; }
+
+/* Nothing on the home page may widen it: a stray card or shadow must never make the page scroll sideways. */
+.theme-wg { overflow-x: clip; }
