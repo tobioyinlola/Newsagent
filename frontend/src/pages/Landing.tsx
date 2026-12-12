@@ -10,6 +10,7 @@ import { Logo } from "../components/Logo";
 import { OutletLogoStrip } from "../components/OutletLogoStrip";
 import { PillPile } from "../components/PillPile";
 import { RegionalPackages } from "../components/RegionalPackages";
+import { BannerArt } from "../components/BannerArt";
 import { Testimonials } from "../components/Testimonials";
 import { FeaturedOutlets } from "../components/FeaturedOutlets";
 import { HowDistributionWorks } from "../components/HowDistributionWorks";
@@ -251,10 +252,7 @@ function Banner() {
           </ul>
         </div>
         <Reveal y={30} delay={0.1}>
-          <div className="cf-hero-frame relative">
-            <BannerPhoto />
-            <span className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#222] bg-[#c0fe73] px-3 py-1 text-xs font-bold text-[#222]"><span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-[#222]" />On air</span>
-          </div>
+          <div className="cf-hero-frame"><BannerArt /></div>
         </Reveal>
       </div>
     </section>
