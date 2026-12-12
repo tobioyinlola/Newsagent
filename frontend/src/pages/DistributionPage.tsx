@@ -13,6 +13,7 @@ import { CHANNELS, Cta, Eyebrow, SiteShell } from "./Landing";
 // Dedicated page for distribution (press-distribution style): reach, how it works, coverage by region, outlet types,
 // credit-based packages, the placement report and questions. Distribution is launching: the page says so plainly.
 
+const REGION_CODE: Record<string, string> = { "United States": "US", Canada: "CA", "United Kingdom": "GB", Nigeria: "NG", Kenya: "KE" };
 const REGIONS: { name: string; places: string; outlets: string[] }[] = [
   { name: "United States", places: "National and state outlets", outlets: ["Business & finance", "Technology", "Startups & VC", "Local news"] },
   { name: "Canada", places: "National and provincial outlets", outlets: ["Business", "Technology", "Regional news"] },
@@ -138,18 +139,29 @@ export function DistributionPage() {
           </div>
         </section>
 
-        <section id="coverage" className="border-t border-white/10 bg-ink px-4 py-20 md:px-8">
+        <section id="coverage" className="px-4 py-16 md:px-8 md:py-24">
           <div className="mx-auto max-w-6xl">
-            <div className="text-center"><Eyebrow>Coverage</Eyebrow><h2 className="mt-3 text-3xl text-white md:text-5xl">Where your story can run.</h2></div>
-            <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              {REGIONS.map((r) => (
-                <div key={r.name} className="rounded-sm border border-white/10 bg-white/5 p-5">
-                  <h3 className="text-lg text-white">{r.name}</h3>
-                  <p className="mt-1 text-xs text-white/60">{r.places}</p>
-                  <ul className="mt-4 space-y-1.5 text-sm text-white/85">{r.outlets.map((o) => <li key={o} className="flex gap-2"><span className="text-brand-green" aria-hidden="true">✓</span>{o}</li>)}</ul>
-                </div>
+            <Reveal y={30} className="mx-auto max-w-2xl text-center">
+              <h2 className="text-3xl tracking-tight text-white md:text-5xl">Where your story can run.</h2>
+              <p className="mt-3 text-sm text-white/65 md:text-base">Distribution is open in {REGIONS.length} countries today, with more on the way.</p>
+            </Reveal>
+            <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+              {REGIONS.map((r, i) => (
+                <Reveal key={r.name} as="li" delay={i * 0.07} y={30} className={`group flex flex-col rounded-2xl border-[1.5px] border-[#222] bg-[#fff] p-6 transition duration-300 hover:-translate-y-1 hover:bg-[#c0fe73] hover:shadow-[5px_5px_0_#222] lg:col-span-2 ${i === 3 ? "lg:col-span-3" : i === 4 ? "lg:col-span-3" : ""}`}>
+                  <div className="flex items-center gap-3">
+                    <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#222] text-sm font-bold tracking-wider text-[#c0fe73]">{REGION_CODE[r.name] ?? r.name.slice(0, 2).toUpperCase()}</span>
+                    <div>
+                      <h3 className="text-xl tracking-tight text-[#222]">{r.name}</h3>
+                      <p className="text-xs text-[#222]/65">{r.places}</p>
+                    </div>
+                  </div>
+                  <ul className="mt-5 flex flex-wrap gap-2">
+                    {r.outlets.map((o) => <li key={o} className="rounded-full border border-[#222]/60 px-3 py-1 text-xs font-bold text-[#222] transition group-hover:border-[#222] group-hover:bg-[#fff]">{o}</li>)}
+                  </ul>
+                </Reveal>
               ))}
-            </div>
+            </ul>
+            <p className="mt-6 text-center text-sm text-white/65"><a href="#choose" className="font-bold underline underline-offset-4">Choose outlets in your country</a></p>
           </div>
         </section>
 
