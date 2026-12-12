@@ -54,8 +54,7 @@ export function HowDistributionWorks({ cta }: { cta: ReactNode }) {
         <div className="mx-auto max-w-6xl">
           <div className="grid gap-6 md:grid-cols-[1fr_1.4fr] md:items-end">
             <div>
-              <p className="font-mono text-xs font-bold uppercase tracking-widest text-white/70">( How it works )</p>
-              <h2 id="how-distribution-title" className="mt-4 text-4xl leading-[1.05] tracking-tight text-white md:text-6xl">One interview. Every newsroom that matters.</h2>
+              <h2 id="how-distribution-title" className="text-4xl leading-[1.05] tracking-tight text-white md:text-6xl">One interview. Every newsroom that matters.</h2>
             </div>
             <p className="text-base text-white/80 md:text-lg">You talk for ten minutes. We turn it into a video and a press release, then put it in front of the outlets in the regions you choose, and show you where it landed.</p>
           </div>
@@ -63,8 +62,7 @@ export function HowDistributionWorks({ cta }: { cta: ReactNode }) {
           <div ref={ref} className="mt-14 grid items-start gap-6 md:grid-cols-3">
             <Card delay={0} from={50} className="rounded-3xl border-[1.5px] border-[#222] bg-[#c0fe73] p-6 text-[#222] shadow-[6px_6px_0_#222] md:min-h-[26rem]">
               <CFSymbol className="h-8 w-auto text-[#222]" />
-              <p className="mt-8 font-mono text-[11px] font-bold uppercase tracking-widest">( Distribution )</p>
-              <h3 className="mt-3 text-3xl leading-tight tracking-tight text-[#222]">Your news, in the right newsrooms.</h3>
+              <h3 className="mt-8 text-3xl leading-tight tracking-tight text-[#222]">Your news, in the right newsrooms.</h3>
               <ul className="mt-8 flex flex-wrap gap-2" aria-label="Regions you can reach">
                 {REGIONS.map((r, i) => (
                   <m.li key={r} className="rounded-full border-[1.5px] border-[#222] bg-[#fff] px-3 py-1.5 text-sm font-semibold text-[#222]"
@@ -78,8 +76,7 @@ export function HowDistributionWorks({ cta }: { cta: ReactNode }) {
             </Card>
 
             <Card delay={0.15} from={70} className="keep-dark rounded-3xl border-[1.5px] border-[#222] bg-[#222] p-6 text-white md:mt-16 md:min-h-[26rem]">
-              <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#c0fe73]">( 4 steps )</p>
-              <h3 className="mt-3 text-3xl leading-tight tracking-tight text-white">From your story to the press.</h3>
+              <h3 className="text-3xl leading-tight tracking-tight text-white">From your story to the press.</h3>
               <ol className="mt-8">
                 {STEPS.map((s, i) => {
                   const on = step === i;
