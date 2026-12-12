@@ -428,36 +428,48 @@ export function Footer() {
     { title: "Members", links: [["Sign in", "/login"], ["Reset password", "/forgot"], ["Sign up", "/signup"], ["Contact support", "/contact"]] },
     { title: "Trust", links: [["Terms of Use", "/terms"], ["Privacy Policy", "/privacy"], ["AI disclosure", "/#faq"], ["Your data", "/account"], ["Security", "/security"]] },
   ];
-  const link = (label: string, href: string) => <SiteLink to={href} className="inline-flex min-h-11 items-center text-white/80 hover:text-brand-green md:min-h-0">{label}</SiteLink>;
+  const link = (label: string, href: string) => <SiteLink to={href} className="inline-flex min-h-11 items-center text-white/80 transition hover:translate-x-1 hover:text-[#c0fe73] md:min-h-0">{label}</SiteLink>;
   return (
-    <footer className="relative overflow-hidden border-t border-white/10 bg-navy px-4 pt-14 md:px-8">
+    <footer className="keep-dark relative overflow-hidden rounded-t-[2rem] bg-[#222] px-4 pt-14 text-white md:rounded-t-[3rem] md:px-8" style={{ backgroundImage: "radial-gradient(ellipse 50% 60% at 100% 0%, rgba(192,254,115,0.22), transparent 70%)" }}>
       <div className="mx-auto max-w-6xl">
-        <div className="grid grid-cols-2 gap-10 border-t border-white/15 pt-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <div className="grid gap-10 border-b border-white/15 pb-12 md:grid-cols-[1fr_1fr] md:items-center">
+          <div>
+            <h2 className="text-3xl leading-tight tracking-tight text-white md:text-4xl">Your announcement, <span className="text-[#c0fe73]">told like news.</span></h2>
+            <p className="mt-3 max-w-md text-white/75">News from the AI newsroom, founder stories and tips for getting your announcement noticed.</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <SiteLink to="/signup" className="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-[#c0fe73] bg-[#c0fe73] px-6 text-sm font-bold text-[#222] transition hover:-translate-y-0.5 hover:shadow-[0_0_0_4px_rgba(192,254,115,0.3)]">Get started <span aria-hidden="true">→</span></SiteLink>
+              <SiteLink to="/contact" className="inline-flex min-h-12 items-center rounded-full border-2 border-white/70 px-6 text-sm font-bold text-white transition hover:bg-white hover:text-[#222]">Contact us</SiteLink>
+            </div>
+          </div>
+          <div className="rounded-3xl border border-white/20 bg-white/5 p-5 md:p-6"><NewsletterForm className="relative" /></div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-10 py-12 md:grid-cols-[1.3fr_1fr_1fr_1fr]">
           <div className="col-span-2 md:col-span-1">
-            <Logo className="cf-logo-tile h-auto w-[240px] text-brand-green" />
-            <p className="mt-5 max-w-xs text-white/80">The AI newsroom for businesses. Your announcement, told like news, in your own words.</p>
-            <NewsletterForm className="relative mt-6 max-w-sm" />
+            <Logo className="cf-logo-tile h-auto w-[110px]" />
+            <p className="mt-5 max-w-xs text-sm leading-relaxed text-white/75">The AI newsroom for businesses. Your announcement, told like news, in your own words.</p>
             <ul aria-label="Follow Cover Founder" className="mt-6 flex gap-3">
               {SOCIAL_LINKS.map((l) => (
                 <li key={l.name}>
-                  <a href={l.href} target="_blank" rel="noopener noreferrer" aria-label={`Cover Founder on ${l.name} (opens in a new tab)`} title={l.name} className="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 text-white/80 transition hover:border-brand-green hover:text-brand-green focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green">{l.icon}</a>
+                  <a href={l.href} target="_blank" rel="noopener noreferrer" aria-label={`Cover Founder on ${l.name} (opens in a new tab)`} title={l.name} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 text-white/85 transition hover:-translate-y-0.5 hover:border-[#c0fe73] hover:bg-[#c0fe73] hover:text-[#222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c0fe73]">{l.icon}</a>
                 </li>
               ))}
             </ul>
           </div>
           {cols.map((c) => (
-            <nav key={c.title} aria-label={c.title}>
-              <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-brand-peach">{c.title}</p>
-              <ul className="mt-4 space-y-2.5">{c.links.map(([l, h]) => <li key={l}>{link(l, h)}</li>)}</ul>
+            <nav key={c.title} aria-label={c.title} className={c.title === "Product" ? "col-span-2 md:col-span-1" : ""}>
+              <p className="text-sm font-bold text-[#c0fe73]">{c.title}</p>
+              <ul className={`mt-4 text-sm ${c.title === "Product" ? "grid grid-cols-2 gap-x-6 md:block md:space-y-2.5" : "space-y-2.5"}`}>{c.links.map(([l, h]) => <li key={l}>{link(l, h)}</li>)}</ul>
             </nav>
           ))}
         </div>
-        <div className="mt-12 flex flex-wrap items-center justify-between gap-3 text-xs text-white/60">
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/15 py-6 text-xs text-white/65">
           <p className="font-bold">© {new Date().getFullYear()} Cover Founder. All rights reserved.</p>
-          <p className="flex flex-wrap gap-4">{link("Terms of Use", "/terms")}{link("Privacy Policy", "/privacy")}{trackingConfigured && <button type="button" onClick={openCookieSettings} className="inline-flex min-h-11 items-center text-white/80 hover:text-brand-green md:min-h-0">Cookie settings</button>}</p>
+          <p className="flex flex-wrap gap-x-5">{link("Terms of Use", "/terms")}{link("Privacy Policy", "/privacy")}{trackingConfigured && <button type="button" onClick={openCookieSettings} className="inline-flex min-h-11 items-center text-white/80 transition hover:text-[#c0fe73] md:min-h-0">Cookie settings</button>}</p>
         </div>
       </div>
-      <p aria-hidden="true" className="pointer-events-none mt-6 select-none whitespace-nowrap bg-gradient-to-b from-white/35 to-transparent bg-clip-text text-center font-mono text-[11vw] font-bold leading-[0.85] text-transparent md:text-[9.5rem]">COVER FOUNDER</p>
+      <p aria-hidden="true" className="pointer-events-none select-none whitespace-nowrap bg-gradient-to-b from-white/30 to-transparent bg-clip-text text-center font-mono text-[11vw] font-bold leading-[0.85] text-transparent md:text-[9.5rem]">COVER FOUNDER</p>
     </footer>
   );
 }
