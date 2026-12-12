@@ -500,7 +500,7 @@ function CFNewsRow() {
 
 export function SiteShell({ children }: { children: ReactNode }) {
   const location = useLocation();
-  const light = location.pathname === "/" || location.pathname.startsWith("/blog") || location.pathname === "/press-distribution"; // the white and green pages
+  const light = location.pathname === "/" || location.pathname.startsWith("/blog") || location.pathname === "/press-distribution" || location.pathname.startsWith("/latest-stories") || location.pathname === "/cf-news"; // the white and green pages
   return <div className={`min-h-screen bg-ink text-white ${light ? "theme-wg" : ""}`}><ScrollBar /><PublicNavigation /><PageFade id={location.pathname}>{!light && <div className="px-4 pt-4 md:px-8"><BackButton fallback={location.pathname.startsWith("/latest-stories/") ? "/latest-stories" : "/"} /></div>}{children}</PageFade><Footer /></div>;
 }
 
