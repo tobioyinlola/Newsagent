@@ -14,7 +14,7 @@ import { peekAfterAuth, readPick, takeAfterAuth } from "../lib/distributionFilte
 type Session = Schemas["SessionOut"];
 
 function Shell({ children, signup = false }: { children: ReactNode; signup?: boolean }) {
-  return <div className="auth-page"><PublicNavigation />
+  return <div className="auth-page"><div className="theme-wg"><PublicNavigation /></div>
     <main className="auth-layout">
       <AuthShowcase />
       <section className="auth-form-panel" aria-label={signup ? "Create your account" : "Account access"} tabIndex={0}>
