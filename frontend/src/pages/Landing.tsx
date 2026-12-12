@@ -538,7 +538,6 @@ function Problem() {
         <Reveal><p className="mx-auto mt-6 max-w-xl text-sm text-white/80 md:text-base">Big news deserves to be seen. But getting it in front of the press means a release, a video, a media list and a lot of waiting, so most announcements go out quietly or not at all.</p></Reveal>
         <div className="mt-12 md:mt-16"><PillPile pills={PAIN_POINTS} /></div>
         <Reveal><p className="mx-auto mt-14 max-w-xl text-lg font-semibold text-white md:text-xl">Cover Founder does all of it in one 10 minute interview.</p></Reveal>
-        <p className="mt-3 font-mono text-[11px] uppercase tracking-widest text-white/50">Pick the cards up and move them around</p>
       </div>
     </section>
   );
