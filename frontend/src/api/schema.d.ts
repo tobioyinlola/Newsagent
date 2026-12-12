@@ -2397,6 +2397,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/prospect-outreach/agent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agent Status */
+        get: operations["agent_status_v1_admin_prospect_outreach_agent_get"];
+        /** Save Agent */
+        put: operations["save_agent_v1_admin_prospect_outreach_agent_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/prospect-outreach/agent/emails/{cid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Edit Email
+         * @description Change what the agent writes to one region. Emails already sent keep their own words; the next ones use these.
+         */
+        put: operations["edit_email_v1_admin_prospect_outreach_agent_emails__cid__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/prospect-outreach/campaigns": {
         parameters: {
             query?: never;
@@ -5614,6 +5652,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Geo */
+        get: operations["geo_v1_public_geo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/pages/{page}": {
         parameters: {
             query?: never;
@@ -6115,6 +6170,25 @@ export interface components {
              * @default false
              */
             include_existing: boolean;
+        };
+        /** AgentIn */
+        AgentIn: {
+            /**
+             * Daily Per Region
+             * @default 25
+             */
+            daily_per_region: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Extra Sites */
+            extra_sites?: string[];
+            /**
+             * Pitch
+             * @default
+             */
+            pitch: string;
+            /** Regions */
+            regions?: string[];
         };
         /** AnnouncementBody */
         AnnouncementBody: {
@@ -7152,6 +7226,28 @@ export interface components {
         EmailBody: {
             /** Confirm Count */
             confirm_count: number;
+        };
+        /** EmailIn */
+        EmailIn: {
+            /** Body */
+            body: string;
+            /**
+             * Followup After Days
+             * @default 4
+             */
+            followup_after_days: number;
+            /**
+             * Followup Body
+             * @default
+             */
+            followup_body: string;
+            /**
+             * Followup Subject
+             * @default
+             */
+            followup_subject: string;
+            /** Subject */
+            subject: string;
         };
         /** EmailStep */
         EmailStep: {
@@ -16192,6 +16288,115 @@ export interface operations {
             };
         };
     };
+    agent_status_v1_admin_prospect_outreach_agent_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_agent_v1_admin_prospect_outreach_agent_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_email_v1_admin_prospect_outreach_agent_emails__cid__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                cid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     campaigns_v1_admin_prospect_outreach_campaigns_get: {
         parameters: {
             query?: never;
@@ -23225,6 +23430,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    geo_v1_public_geo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

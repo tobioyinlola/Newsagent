@@ -44,6 +44,31 @@ def clean_domain(value: str) -> str:
     return v.removeprefix("www.")
 
 
+_AFRICA = {"nigeria", "ghana", "kenya", "uganda", "tanzania", "rwanda", "ethiopia", "south africa", "egypt", "morocco", "senegal", "cameroon", "zambia", "zimbabwe", "botswana", "namibia", "ivory coast", "côte d'ivoire", "cote d'ivoire", "tunisia", "algeria", "angola", "mozambique", "mauritius", "sierra leone", "liberia", "gambia", "benin", "togo", "malawi", "sudan", "somalia", "africa"}  # fmt: skip
+_EU = {"germany", "france", "spain", "italy", "netherlands", "belgium", "ireland", "portugal", "sweden", "norway", "denmark", "finland", "poland", "austria", "switzerland", "liechtenstein", "estonia", "lithuania", "latvia", "greece", "czechia", "czech republic", "romania", "hungary", "luxembourg", "europe"}  # fmt: skip
+_MENA = {"united arab emirates", "uae", "dubai", "abu dhabi", "saudi arabia", "qatar", "kuwait", "bahrain", "oman", "jordan", "lebanon", "iraq"}
+
+
+def region_for_country(country: str) -> str:
+    """The region a country sits in, for sorting contacts into audiences: us | ca | uk | eu | africa | mena | other. Empty when no country is known."""
+    c = (country or "").strip().lower()
+    if not c:
+        return ""
+    if c in ("united states", "usa", "us", "united states of america"):
+        return "us"
+    if c in ("canada", "ca"):
+        return "ca"
+    if c in ("united kingdom", "uk", "england", "scotland", "wales", "great britain", "gb"):
+        return "uk"
+    if c in _AFRICA:
+        return "africa"
+    if c in _EU:
+        return "eu"
+    if c in _MENA:
+        return "mena"
+    return "other"
+
+
 def classify(email: str, hint: str = "") -> str:
     """person | role | general | unusable, from the part before the @."""
     local = email.split("@")[0].lower().replace(".", "").replace("_", "").replace("+", "")
