@@ -10,7 +10,7 @@ test("autopilot: switch on with one line, then it reports what it is doing", asy
     if (r.request().method() === "PUT") {
       const b = r.request().postDataJSON();
       puts.push(b);
-      state = { ...state, enabled: b.enabled, pitch: b.pitch, watching: b.enabled ? 27 : 0, found: b.enabled ? 143 : 0, ready: b.enabled ? 96 : 0, contacted: b.enabled ? 31 : 0, campaigns: b.enabled ? [{ id: "c1", name: "Autopilot · Africa", status: "running", sent_today: 12, waiting: 40 }, { id: "c2", name: "Autopilot · Canada", status: "running", sent_today: 3, waiting: 9 }] : [] };
+      state = { ...state, enabled: b.enabled, pitch: b.pitch, watching: b.enabled ? 27 : 0, found: b.enabled ? 143 : 0, ready: b.enabled ? 96 : 0, contacted: b.enabled ? 31 : 0, campaigns: b.enabled ? [{ id: "c1", name: "Autopilot · Africa", subject: "Getting {{company}} in front of more readers", body: "Hi {{first_name|there}},\n\n{{personal_line}}\n\nWe get startups into the news.", status: "running", sent_today: 12, waiting: 40 }, { id: "c2", name: "Autopilot · Canada", subject: "S", body: "B {{personal_line}}", status: "running", sent_today: 3, waiting: 9 }] : [] };
     }
     await r.fulfill({ json: state });
   });
@@ -25,6 +25,17 @@ test("autopilot: switch on with one line, then it reports what it is doing", asy
   await expect(page.getByText("Startups found")).toBeVisible();
   await expect(page.getByText("12 sent today · 40 waiting")).toBeVisible();
   expect(puts[0]).toMatchObject({ enabled: true, pitch: "We get startups into the news." });
+  await page.route("**/v1/admin/prospect-outreach/agent/emails/c1", async (r) => { const b = r.request().postDataJSON(); state = { ...state, campaigns: state.campaigns.map((c) => (c.id === "c1" ? { ...c, ...b } : c)) }; await r.fulfill({ json: state }); });
+  await page.locator("summary", { hasText: "The email" }).first().click();
+  await expect(page.getByText("Getting {{company}} in front of more readers")).toBeVisible();
+  await page.getByRole("button", { name: "Edit" }).first().click();
+  await page.getByLabel("Subject").fill("A better subject");
+  await page.getByRole("button", { name: "Save email" }).click();
+  await expect(page.getByText("A better subject")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Advanced" })).toBeVisible(); // the hand tools stay out of the way
+  await expect(page.getByRole("link", { name: "Templates" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Advanced" }).click();
+  await expect(page.getByRole("link", { name: "Templates" })).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.screenshot({ path: `${SHOT}/autopilot.png` });
   await page.getByRole("button", { name: "Switch off" }).click();

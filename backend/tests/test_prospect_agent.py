@@ -90,5 +90,21 @@ async def test_contacts_it_found_are_written_to_by_region_with_no_further_input(
         and africa.created_by == agent.BY
     )
     assert (await client.get(A, headers=OPS)).json()["campaigns"][0]["waiting"] == 1
+    cid = next(c["id"] for c in s["campaigns"] if c["name"].endswith("Africa"))
+    ok = await client.put(
+        f"{A}/emails/{cid}",
+        headers=OPS,
+        json={
+            "subject": "Hello {{company}}",
+            "body": "Hi {{first_name|there}},\n\n{{personal_line}}\n\nWe help.\n\n{{sender_name}}",
+        },
+    )
+    assert (
+        ok.status_code == 200
+        and next(c for c in ok.json()["campaigns"] if c["id"] == cid)["subject"] == "Hello {{company}}"
+    )
+    assert (
+        await client.put(f"{A}/emails/{cid}", headers=OPS, json={"subject": "Hi", "body": "No personal line {{who}}"})
+    ).status_code == 422
     off = (await client.put(A, headers=OPS, json={"enabled": False})).json()
     assert {c["status"] for c in off["campaigns"]} == {"paused"}  # switching off stops every email

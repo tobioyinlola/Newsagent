@@ -9,7 +9,9 @@ from app.auth import Principal, require
 from app.db import get_session
 from app.models import ProspectCampaign
 from app.services import prospect_agent as svc
+from app.services import prospect_outreach as po
 from app.services import research
+from app.services.audit import audit
 
 router = APIRouter(prefix="/v1/admin/prospect-outreach/agent", tags=["prospect-agent"])
 VIEW, MANAGE = "marketing.view", "marketing.manage"
@@ -67,4 +69,27 @@ async def save_agent(
     await db.commit()
     if cfg.enabled:
         await svc.tick()  # starts now rather than at the next round
+    return await svc.status(db)
+
+
+class EmailIn(BaseModel):
+    subject: str = Field(min_length=1, max_length=250)
+    body: str = Field(min_length=1, max_length=8000)
+
+
+@router.put("/emails/{cid}")
+async def edit_email(
+    cid: str, body: EmailIn, p: Principal = Depends(require(MANAGE)), db: AsyncSession = Depends(get_session)
+) -> dict:
+    """Change what the agent writes to one region. Emails already sent keep their own words; the next ones use these."""
+    c = await db.get(ProspectCampaign, cid)
+    if c is None or c.created_by != svc.BY:
+        raise HTTPException(404, "Not found.")
+    try:
+        po.check_copy(body.subject.strip(), body.body.strip(), personalised=True)
+    except po.Invalid as e:
+        raise HTTPException(422, str(e)) from e
+    c.subject, c.body = body.subject.strip(), body.body.strip()
+    audit(db, p.user.email, "prospect_agent.email_edited", target_type="prospect_campaign", target_id=cid)
+    await db.commit()
     return await svc.status(db)

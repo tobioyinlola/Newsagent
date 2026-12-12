@@ -12,12 +12,40 @@ const field = "min-h-10 rounded-lg border border-line bg-white px-3 py-1.5 text-
 type Agent = {
   enabled: boolean; pitch: string; default_pitch: string; regions: string[]; extra_sites: string[]; daily_per_region: number;
   all_regions: { key: string; label: string }[]; places: number; watching: number; found: number; ready: number; contacted: number;
-  campaigns: { id: string; name: string; status: string; sent_today: number; waiting: number }[]; blocker: string;
+  campaigns: { id: string; name: string; subject: string; body: string; status: string; sent_today: number; waiting: number }[]; blocker: string;
 };
 
 const Stat = ({ n, label }: { n: number; label: string }) => (
   <div className="rounded-xl border border-line bg-white p-3"><p className="text-2xl font-bold">{n.toLocaleString()}</p><p className="text-xs text-muted">{label}</p></div>
 );
+
+function EmailCard({ c, canEdit }: { c: Agent["campaigns"][number]; canEdit: boolean }) {
+  const qc = useQueryClient();
+  const [edit, setEdit] = useState(false);
+  const [subject, setSubject] = useState(c.subject);
+  const [body, setBody] = useState(c.body);
+  const save = useMutation({ mutationFn: () => call<Agent>(`${AGENT}/emails/${c.id}`, "PUT", { subject, body }), onSuccess: (d) => { qc.setQueryData(["po-agent"], d); setEdit(false); } });
+  return (
+    <li className="rounded-xl border border-line bg-white p-3 text-sm">
+      <strong>{c.name.replace("Autopilot · ", "")}</strong> <span className="text-muted">· {c.status}</span>
+      <p className="text-muted">{c.sent_today} sent today · {c.waiting} waiting</p>
+      <details className="mt-1" onToggle={(e) => { if (!(e.target as HTMLDetailsElement).open) setEdit(false); }}><summary className="cursor-pointer font-semibold text-muted">The email</summary>
+        {edit ? (
+          <div className="mt-2 space-y-2">
+            <input aria-label="Subject" className={`${field} w-full`} value={subject} onChange={(e) => setSubject(e.target.value)} />
+            <textarea aria-label="Email" rows={9} className={`${field} w-full font-sans`} value={body} onChange={(e) => setBody(e.target.value)} />
+            <p className="text-xs text-muted">Keep {"{{personal_line}}"}: the agent writes one real line about each person there. Emails already sent keep their words.</p>
+            <div className="flex gap-2"><Button disabled={save.isPending} onClick={() => save.mutate()}>Save email</Button><Button variant="secondary" onClick={() => setEdit(false)}>Cancel</Button></div>
+            <ErrorBox error={save.error} />
+          </div>
+        ) : (
+          <div className="mt-2"><p className="font-semibold">{c.subject}</p><pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap font-sans text-muted">{c.body}</pre>
+            {canEdit && <Button variant="secondary" onClick={() => { setSubject(c.subject); setBody(c.body); setEdit(true); }}>Edit</Button>}</div>
+        )}
+      </details>
+    </li>
+  );
+}
 
 // The prospecting agent: one switch and one line about what we offer. It finds startups on the platforms we publish to, gathers their published contact details and location, and writes to each region.
 export function AgentTab() {
@@ -66,7 +94,7 @@ export function AgentTab() {
       </section>
       {a.campaigns.length > 0 && (
         <section className="space-y-2"><h3 className="text-sm font-bold">Writing to</h3>
-          <ul className="grid gap-2 sm:grid-cols-2">{a.campaigns.map((c) => <li key={c.id} className="rounded-xl border border-line bg-white p-3 text-sm"><strong>{c.name.replace("Autopilot · ", "")}</strong> <span className="text-muted">· {c.status}</span><p className="text-muted">{c.sent_today} sent today · {c.waiting} waiting</p></li>)}</ul>
+          <ul className="grid items-start gap-2 sm:grid-cols-2">{a.campaigns.map((c) => <EmailCard key={c.id} c={c} canEdit={canEdit} />)}</ul>
         </section>
       )}
     </div>

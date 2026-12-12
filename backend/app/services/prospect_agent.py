@@ -275,6 +275,6 @@ async def status(db: AsyncSession) -> dict:
         "enabled": cfg.enabled, "pitch": cfg.pitch, "default_pitch": DEFAULT_PITCH, "regions": cfg.regions, "extra_sites": cfg.extra_sites, "daily_per_region": cfg.daily_per_region,
         "all_regions": [{"key": k, "label": v} for k, v in REGIONS.items()],
         "places": len(sources(cfg)), "watching": sum(1 for w in watches if w.enabled), "found": found, "ready": ready, "contacted": contacted,
-        "campaigns": [{"id": c.id, "name": c.name, "status": c.status, "sent_today": await po.sent_today(db, c.id), "waiting": await po.waiting(db, c)} for c in camps],
+        "campaigns": [{"id": c.id, "name": c.name, "subject": c.subject, "body": c.body, "status": c.status, "sent_today": await po.sent_today(db, c.id), "waiting": await po.waiting(db, c)} for c in camps],
         "blocker": await blockers(db),
     }  # fmt: skip

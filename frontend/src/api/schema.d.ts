@@ -2415,6 +2415,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/prospect-outreach/agent/emails/{cid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Edit Email
+         * @description Change what the agent writes to one region. Emails already sent keep their own words; the next ones use these.
+         */
+        put: operations["edit_email_v1_admin_prospect_outreach_agent_emails__cid__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/prospect-outreach/campaigns": {
         parameters: {
             query?: never;
@@ -7206,6 +7226,13 @@ export interface components {
         EmailBody: {
             /** Confirm Count */
             confirm_count: number;
+        };
+        /** EmailIn */
+        EmailIn: {
+            /** Body */
+            body: string;
+            /** Subject */
+            subject: string;
         };
         /** EmailStep */
         EmailStep: {
@@ -16291,6 +16318,45 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AgentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_email_v1_admin_prospect_outreach_agent_emails__cid__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                cid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailIn"];
             };
         };
         responses: {

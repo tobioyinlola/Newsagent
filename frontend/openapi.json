@@ -2491,6 +2491,28 @@
         "title": "EmailBody",
         "type": "object"
       },
+      "EmailIn": {
+        "properties": {
+          "body": {
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "subject": {
+            "maxLength": 250,
+            "minLength": 1,
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "body"
+        ],
+        "title": "EmailIn",
+        "type": "object"
+      },
       "EmailStep": {
         "properties": {
           "copy_id": {
@@ -21434,6 +21456,77 @@
           }
         },
         "summary": "Save Agent",
+        "tags": [
+          "prospect-agent"
+        ]
+      }
+    },
+    "/v1/admin/prospect-outreach/agent/emails/{cid}": {
+      "put": {
+        "description": "Change what the agent writes to one region. Emails already sent keep their own words; the next ones use these.",
+        "operationId": "edit_email_v1_admin_prospect_outreach_agent_emails__cid__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cid",
+            "required": true,
+            "schema": {
+              "title": "Cid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Edit Email V1 Admin Prospect Outreach Agent Emails  Cid  Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Email",
         "tags": [
           "prospect-agent"
         ]
