@@ -12,6 +12,12 @@ test.beforeEach(async ({ request }) => {
   for (const p of rows.filter((x) => x.campaign)) await request.patch(`${API}/v1/admin/distribution-packages/${p.id}`, { headers: admin, data: { starts_at: new Date(Date.now() - 86400000).toISOString(), ends_at: soon } });
 });
 
+test.use({ timezoneId: "Etc/UTC" });
+test.beforeEach(async ({ page }) => { // no known visitor location: each package keeps its own region's currency
+  await page.addInitScript(() => { Object.defineProperty(navigator, "languages", { get: () => ["fr"] }); });
+  await page.route("**/v1/public/geo", (r) => r.fulfill({ json: { country: null } }));
+});
+
 test("the distribution page shows the media packages with their prices, slots and quotes", async ({ page }) => {
   await page.goto("/press-distribution");
   const section = page.locator("#packages");
