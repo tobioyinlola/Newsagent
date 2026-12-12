@@ -34,8 +34,7 @@ export function FeaturedOutlets() {
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-2xl">
-              <p className="font-mono text-xs font-bold uppercase tracking-widest text-white/70">( Outlets )</p>
-              <h2 id="featured-outlets-h" className="mt-3 text-3xl tracking-tight text-white md:text-5xl">Publications you can choose.</h2>
+              <h2 id="featured-outlets-h" className="text-3xl tracking-tight text-white md:text-5xl">Publications you can choose.</h2>
               <p className="mt-3 text-white/80">A few of the outlets in our network. Each one shows its topic, where it is based and its price in credits before you decide.{local.length > 0 ? ` Outlets in ${home} come first.` : ""}</p>
             </div>
             <Link to="/press-distribution#choose" className="inline-flex min-h-11 items-center rounded-full border-[1.5px] border-[#222] bg-[#c0fe73] px-5 text-sm font-bold text-[#222] shadow-[3px_3px_0_#222] transition hover:-translate-y-0.5">See all outlets <span aria-hidden="true" className="ml-2">→</span></Link>
