@@ -1,5 +1,5 @@
 // The articles on /blog. Written by the Cover Founder team and kept in the app, so they load with the page and need no setup.
-// "Blog" posts are opinion and how-to; "Knowledge Base" posts explain how the product works. Case studies come from the case studies list.
+// "Blog" posts are opinion and how-to; "Knowledge Base" posts explain how the product works. Articles written in the back office are added on top of these.
 export type Block = { h: string } | { p: string } | { ul: string[] };
 export type Post = { slug: string; title: string; excerpt: string; category: "Blog" | "Knowledge Base"; date: string; mins: number; cover: "green" | "dark" | "white"; body: Block[] };
 
@@ -111,3 +111,32 @@ export const POSTS: Post[] = [
 
 export const postPath = (slug: string) => `/blog/${slug}`;
 export const dateText = (iso: string) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+// Articles written in the back office (Case studies > Blog content), fetched from the API.
+export type ApiCard = { slug: string; title: string; excerpt: string; category: Post["category"]; cover: Post["cover"]; published_at: string | null; mins: number };
+
+export function parseBody(text: string): Block[] {
+  const out: Block[] = [];
+  for (const chunk of text.split(/\n{2,}/)) {
+    const lines = chunk.split("\n").map((l) => l.trim()).filter(Boolean);
+    let list: string[] = [];
+    const flush = () => { if (list.length) out.push({ ul: list }); list = []; };
+    let para: string[] = [];
+    const flushP = () => { if (para.length) out.push({ p: para.join(" ") }); para = []; };
+    for (const l of lines) {
+      if (l.startsWith("## ")) { flush(); flushP(); out.push({ h: l.slice(3).trim() }); }
+      else if (/^[-*] /.test(l)) { flushP(); list.push(l.slice(2).trim()); }
+      else { flush(); para.push(l); }
+    }
+    flush(); flushP();
+  }
+  return out;
+}
+
+export const fromApi = (c: ApiCard, body: Block[] = []): Post => ({ slug: c.slug, title: c.title, excerpt: c.excerpt, category: c.category, date: (c.published_at ?? "").slice(0, 10), mins: c.mins, cover: c.cover, body });
+
+export async function fetchJson<T>(path: string): Promise<T> {
+  const r = await fetch(`${import.meta.env.VITE_API_URL ?? ""}${path}`);
+  if (!r.ok) throw new Error(r.status === 404 ? "not-found" : "failed");
+  return r.json() as Promise<T>;
+}

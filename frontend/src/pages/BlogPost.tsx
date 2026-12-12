@@ -1,13 +1,17 @@
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
-import { dateText, POSTS, postPath } from "../lib/blogPosts";
+import { useQuery } from "@tanstack/react-query";
+import { dateText, fetchJson, fromApi, parseBody, POSTS, postPath, type ApiCard } from "../lib/blogPosts";
 import { CoverTile } from "./Blog";
 import { SiteShell } from "./Landing";
 
 export function BlogPost() {
   const { slug } = useParams();
-  const post = POSTS.find((p) => p.slug === slug);
+  const fixed = POSTS.find((p) => p.slug === slug);
+  const remote = useQuery({ queryKey: ["blog-post", slug], queryFn: () => fetchJson<ApiCard & { body: string }>(`/v1/public/blog-posts/${encodeURIComponent(slug ?? "")}`), enabled: !fixed && !!slug, retry: false, staleTime: 300000 });
+  const post = fixed ?? (remote.data ? fromApi(remote.data, parseBody(remote.data.body)) : undefined);
   useEffect(() => { if (post) document.title = `${post.title} | Cover Founder`; }, [post]);
+  if (!post && remote.isLoading) return <SiteShell><main className="mx-auto max-w-3xl px-4 py-24" aria-busy="true"><div className="h-64 animate-pulse rounded-2xl bg-[#222]/10" /></main></SiteShell>;
   if (!post) return (
     <SiteShell><main className="mx-auto max-w-2xl px-4 py-24 text-center"><h1 className="text-3xl font-extrabold text-white">We could not find that article.</h1><p className="mt-3 text-white/75">It may have moved.</p><Link to="/blog" className="mt-6 inline-flex min-h-12 items-center rounded-full border-2 border-[#222] bg-[#c0fe73] px-6 text-sm font-bold text-[#222]">See all resources</Link></main></SiteShell>
   );
@@ -19,7 +23,7 @@ export function BlogPost() {
           <nav aria-label="Breadcrumb" className="text-sm text-white/65"><Link to="/" className="hover:underline">Home</Link> <span aria-hidden="true">/</span> <Link to="/blog" className="hover:underline">Resources</Link></nav>
           <p className="mt-6 font-mono text-[11px] font-bold uppercase tracking-[0.18em]"><span className="bg-[#c0fe73] px-1.5 py-0.5 text-[#222]">{post.category}</span></p>
           <h1 className="mt-4 text-4xl font-extrabold leading-[1.08] tracking-tight text-white md:text-6xl">{post.title}</h1>
-          <p className="mt-4 text-sm text-white/65">{dateText(post.date)} · {post.mins} min read · Cover Founder team</p>
+          <p className="mt-4 text-sm text-white/65">{post.date ? `${dateText(post.date)} · ` : ""}{post.mins} min read · Cover Founder team</p>
           <div className="mt-8 overflow-hidden rounded-2xl border-[1.5px] border-[#222]"><CoverTile label={post.category} title={post.title} cover={post.cover} ratio="aspect-[16/6]" /></div>
           <div className="mt-10 space-y-5 text-lg leading-relaxed text-white/85">
             {post.body.map((b, i) => "h" in b ? <h2 key={i} className="pt-4 text-2xl font-bold tracking-tight text-white md:text-3xl">{b.h}</h2>

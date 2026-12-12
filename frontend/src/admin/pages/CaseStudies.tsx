@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Pager } from "../../components/Pager";
 import { Button, ErrorBox, Notice } from "../components/ui";
 import { getToken } from "../lib/auth";
+import { BlogPostsAdmin } from "./BlogPostsAdmin";
 
 type Result = { value: string; label: string };
 type Img = { id: string; url: string; filename: string };
@@ -29,7 +30,7 @@ function Block({ n, title, hint, children }: { n: number; title: string; hint: s
   return <section className="rounded-xl border border-line bg-white p-5 sm:p-6"><h2 className="text-lg font-bold">{n}. {title}</h2><p className="mt-0.5 text-sm text-muted">{hint}</p><div className="mt-4 space-y-4">{children}</div></section>;
 }
 
-export function CaseStudiesAdmin() {
+function CaseStudiesList() {
   const [rows, setRows] = useState<Page>({ items: [], total: 0 });
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
@@ -131,6 +132,18 @@ export function CaseStudiesAdmin() {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+export function CaseStudiesAdmin() {
+  const [tab, setTab] = useState<"cases" | "blog">("cases");
+  return (
+    <div className="space-y-6">
+      <div role="tablist" aria-label="Content" className="flex gap-2">
+        {([["cases", "Case studies"], ["blog", "Blog content"]] as const).map(([k, l]) => <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-11 rounded-full border px-5 text-sm font-bold ${tab === k ? "border-ink bg-brand-green" : "border-line bg-white hover:border-ink"}`}>{l}</button>)}
+      </div>
+      {tab === "cases" ? <CaseStudiesList /> : <BlogPostsAdmin />}
     </div>
   );
 }
