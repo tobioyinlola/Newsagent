@@ -310,6 +310,11 @@ class PublicationOut(BaseModel):
     slug: str | None
     path: str | None  # the address on the site, e.g. /latest-stories/acme-raises-a-round-1a2b3c
     published_at: datetime | None
+    can_resume: bool = False  # the owner switched it off themselves, so they can switch it back on
+
+
+class PublicationIn(BaseModel):
+    published: bool
 
 
 class ShareCreated(BaseModel):

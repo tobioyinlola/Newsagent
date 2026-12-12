@@ -31,6 +31,7 @@ async def get_config(
     from app.config import get_settings
 
     cfg = await outreach.get_config(db)
+    team_row = await catalog_service.settings(db)
     return {
         "config": cfg.model_dump(mode="json"),
         "variables": outreach.VARIABLE_NAMES,
@@ -39,6 +40,8 @@ async def get_config(
             for k, v in outreach_agent.STEPS.items()
         ],
         "engine_on": outreach.enabled(),
+        "team_emails": [str(e) for e in (team_row.value if team_row else {}).get("team_emails", [])],  # saved under Distribution
+        "team_copies": await outreach.team_copies(db, cfg),
         "mailbox": await outreach_gmail.status(db),
         "needs_contact": (
             await db.execute(select(func.count()).select_from(DistributionPlacement).where(DistributionPlacement.outreach_state == "needs_contact"))
@@ -109,9 +112,9 @@ async def preview(
             text = body.body.format_map(values).rstrip() + "\n\n--\n" + outreach.footer(cfg)
         except (ValueError, KeyError) as e:
             raise HTTPException(422, str(e)) from e
-        return {"template_id": None, "subject": subject, "body": text}
+        return {"template_id": None, "subject": subject, "body": text, "html": outreach.html_for(cfg, text)}
     tid, subject, text = outreach.render_template(cfg, body.template_id, values)
-    return {"template_id": tid, "subject": subject, "body": text}
+    return {"template_id": tid, "subject": subject, "body": text, "html": outreach.html_for(cfg, text)}
 
 
 # ---------- contacts ----------
@@ -625,6 +628,7 @@ async def test_send(
         body.to,
         "[Test] " + subject,
         text,
+        html=outreach.html_for(cfg, text),
         plain=True,
         reply_to=outreach.reply_address("0123456789abcdef0123", box),
         provider=await outreach_gmail.provider(db),

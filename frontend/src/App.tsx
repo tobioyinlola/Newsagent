@@ -1,6 +1,7 @@
 import { Suspense, lazy, useLayoutEffect, type ComponentType, type ReactNode } from "react";
 import { Navigate, Route, Routes, useParams, useLocation, useNavigationType } from "react-router-dom";
 import { TrackingConsent } from "./components/Analytics";
+import { RouteSeo } from "./components/RouteSeo";
 import { BackButton } from "./components/BackButton";
 import { RequireAuth } from "./components/RequireAuth";
 
@@ -15,6 +16,11 @@ const Newsroom = named(() => import("./pages/Newsroom"), "Newsroom");
 const LatestStories = named(() => import("./pages/LatestStories"), "LatestStories");
 const CFNews = named(() => import("./pages/CFNews"), "CFNews");
 const StoryPage = named(() => import("./pages/StoryPage"), "StoryPage");
+const Support = named(() => import("./pages/Support"), "Support");
+const Contact = named(() => import("./pages/Contact"), "Contact");
+const ContactThread = named(() => import("./pages/Contact"), "ContactThread");
+const CaseStudies = named(() => import("./pages/CaseStudies"), "CaseStudies");
+const CaseStudyPage = named(() => import("./pages/CaseStudyPage"), "CaseStudyPage");
 const DistributionPage = named(() => import("./pages/DistributionPage"), "DistributionPage");
 const Login = named(() => import("./pages/Login"), "Login");
 const Signup = named(() => import("./pages/Login"), "Signup");
@@ -69,11 +75,16 @@ export function App() {
   return (
     <>
     <ScrollToTop />
+    <RouteSeo />
     <TrackingConsent />
     <Routes>
       <Route path="/" element={dark(<Landing />)} />
       <Route path="/ai-newsroom" element={dark(<Newsroom />)} />
       <Route path="/press-distribution" element={dark(<DistributionPage />)} />
+      <Route path="/contact" element={dark(<Contact />)} />
+      <Route path="/contact/t/:token" element={dark(<ContactThread />)} />
+      <Route path="/case-studies" element={dark(<CaseStudies />)} />
+      <Route path="/case-studies/:slug" element={dark(<CaseStudyPage />)} />
       <Route path="/latest-stories" element={dark(<LatestStories />)} />
       <Route path="/cf-news" element={dark(<CFNews />)} />
       <Route path="/terms" element={dark(<TermsPage />)} />
@@ -97,6 +108,8 @@ export function App() {
         <Route element={plain(<Layout />)}>
           <Route path="/distribution/request" element={plain(<DistributionRequestPage />)} />
           <Route path="/referrals" element={plain(<Referrals />)} />
+          <Route path="/support" element={plain(<Support />)} />
+          <Route path="/support/:id" element={plain(<Support />)} />
           <Route path="/dashboard" element={plain(<Dashboard />)} />
           <Route path="/ai-newsroom/videos" element={plain(<Projects />)} />
           <Route path="/ai-newsroom/new" element={plain(<NewProject />)} />

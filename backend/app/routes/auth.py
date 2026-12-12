@@ -35,7 +35,7 @@ from app.schemas.api import (
     SignupVerifyIn,
 )
 from app.services import email_templates as templates
-from app.services import ledger, onboarding, passwords, ratelimit, rbac, referrals
+from app.services import ledger, newsletter, onboarding, passwords, ratelimit, rbac, referrals
 from app.services import sessions as sess
 from app.services.audit import audit
 from app.services.legal import TERMS_VERSION
@@ -189,6 +189,7 @@ async def signup_verify(body: SignupVerifyIn, request: Request, db: AsyncSession
     await db.flush()
     ws.brand_kit_id = kit.id
     await referrals.ensure_link(db, user)
+    await newsletter.add_account(db, user, ws.name)  # everyone who signs up joins the newsletter (they can unsubscribe)
     if inv is None:
         await referrals.reward(db, row.referral_code, user)
     row.password_hash = None  # not needed any more

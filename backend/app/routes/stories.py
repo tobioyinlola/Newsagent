@@ -15,8 +15,8 @@ from app.auth import Principal, current_principal
 from app.config import get_settings
 from app.db import get_session
 from app.integrations import registry
-from app.models import Asset, NewsStory, Project, Workspace
-from app.schemas.api import PublicationOut, StoryCardOut, StoryPageOut, StoryPictureOut
+from app.models import Asset, CaseStudy, NewsStory, Project, Workspace
+from app.schemas.api import PublicationIn, PublicationOut, StoryCardOut, StoryPageOut, StoryPictureOut
 from app.services import news_desk_public, stories
 from app.services.ratelimit import limit
 
@@ -97,6 +97,55 @@ async def public_stories(
         out.append(await stories.card(session, project, ws, story, await _assets(session, project.id)))
     out.sort(key=lambda item: item["published_at"].isoformat(), reverse=True)
     return out[offset : offset + limit_]
+
+
+SITEMAP_PAGES = ["/", "/ai-newsroom", "/press-distribution", "/case-studies", "/latest-stories", "/cf-news", "/terms", "/privacy"]
+
+
+@router.get(
+    "/v1/public/sitemap.xml",
+    include_in_schema=False,
+    dependencies=[Depends(limit("public-sitemap", 60, 600))],
+)
+async def sitemap(session: AsyncSession = Depends(get_session)) -> Response:
+    """Every page a search engine should know about: the public pages and each published story. The site serves it at /sitemap.xml."""
+    base = get_settings().app_base_url.rstrip("/")
+    entries: list[tuple[str, str | None]] = [(f"{base}{p}", None) for p in SITEMAP_PAGES]
+    projects = (
+        await session.execute(
+            select(Project.story_slug, Project.published_at)
+            .join(Workspace, Workspace.id == Project.workspace_id)
+            .where(
+                Project.state == "final_ready",
+                Project.published_at.is_not(None),
+                Project.story_slug.is_not(None),
+                Workspace.suspended.is_(False),
+                Workspace.share_disabled.is_(False),
+                Workspace.deleted_at.is_(None),
+                exists(select(Asset.id).where(Asset.project_id == Project.id, Asset.type == "render", Asset.format == "16x9")),
+            )
+            .order_by(Project.published_at.desc())
+            .limit(5000)
+        )
+    ).all()
+    editorial = (
+        await session.execute(
+            select(NewsStory.slug, NewsStory.published_at)
+            .where(NewsStory.status == "published", NewsStory.published_data.is_not(None), NewsStory.slug.is_not(None))
+            .order_by(NewsStory.published_at.desc())
+            .limit(5000)
+        )
+    ).all()
+    for slug, when in [*projects, *editorial]:
+        entries.append((f"{base}{stories.PATH_PREFIX}{slug}", when.date().isoformat() if when else None))
+    cases = (await session.execute(select(CaseStudy.slug, CaseStudy.published_at).where(CaseStudy.status == "published").limit(2000))).all()
+    for slug, when in cases:
+        entries.append((f"{base}/case-studies/{slug}", when.date().isoformat() if when else None))
+    rows = "".join(
+        f"<url><loc>{escape(loc)}</loc>{f'<lastmod>{mod}</lastmod>' if mod else ''}</url>" for loc, mod in entries
+    )
+    xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{rows}</urlset>'
+    return Response(xml, media_type="application/xml", headers={"Cache-Control": "public, max-age=3600"})
 
 
 @router.get(
@@ -319,6 +368,7 @@ def _out(project: Project, live: bool) -> PublicationOut:
         slug=project.story_slug,
         path=f"{stories.PATH_PREFIX}{project.story_slug}" if project.story_slug else None,
         published_at=project.published_at,
+        can_resume=project.published_at is None and project.story_paused_from is not None,
     )
 
 
@@ -333,4 +383,21 @@ async def publication(
         await stories.publish(session, project)
         await session.commit()
     ws = await session.get(Workspace, project.workspace_id)
+    return _out(project, stories.listed(project, ws))
+
+
+@router.put("/v1/projects/{project_id}/publication", response_model=PublicationOut)
+async def set_publication(
+    project_id: str, body: PublicationIn, p: Principal = Depends(current_principal), session: AsyncSession = Depends(get_session)
+) -> PublicationOut:
+    """The owner switches their story off Latest Stories, or back on, whenever they like. The link and the video stay as they were;
+    only the public page, the list and the search-engine listing come and go."""
+    project = await _owned(session, project_id, p)
+    ws = await session.get(Workspace, project.workspace_id)
+    if body.published:
+        if not stories.resume(project) and project.published_at is None:
+            raise HTTPException(409, "This story was taken down by our team. Contact support to have it put back.")
+    else:
+        stories.pause(project)
+    await session.commit()
     return _out(project, stories.listed(project, ws))

@@ -42,31 +42,44 @@ export function OverviewTab({ status }: { status: Status | undefined }) {
   ];
   const done = steps.filter((s) => s.done).length;
   const next = steps.find((s) => !s.done)?.key;
+  const pct = Math.round((done / steps.length) * 100);
+  const nextStep = steps.find((x) => !x.done);
   return (
     <div className="space-y-6">
-      <PageIntro title="Start here">New to this? Marketing works in three steps. Do them in order and you’ll have sent your first email in a few minutes.</PageIntro>
+      <PageIntro title="Start here">Pick who. Write what. Send.</PageIntro>
+      {status && (
+        <section aria-label="Where things stand">
+          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[["Sent today", num(status.sent_today), `of ${num(status.config.daily_cap)} a day`], ["Campaigns going out", String(liveCampaigns), "scheduled or sending"], ["Workflows running", String(runningFlows), "turned on"], ["Won’t be emailed", num(status.opted_out + status.suppressed), `${num(status.opted_out)} unsubscribed · ${num(status.suppressed)} blocked`]].map(([k, v, sub]) => (
+              <div key={k} className="rounded-xl border border-line bg-white p-4 shadow-sm"><dt className="text-xs font-semibold uppercase tracking-wide text-muted">{k}</dt><dd className="mt-1 text-3xl font-bold tabular-nums">{v}</dd><dd className="mt-0.5 text-xs text-muted">{sub}</dd></div>
+            ))}
+          </dl>
+          <p className="mt-3 text-sm"><Link className="font-semibold underline" to={`${MARKETING}/activity`}>See every email sent →</Link></p>
+        </section>
+      )}
+      <Card title={loading || !status ? "Get ready to send" : `Get ready to send · ${done} of ${steps.length} done`}>
+        <ErrorBox error={segments.error ?? copies.error ?? campaigns.error ?? workflows.error} />
+        {loading || !status ? <p aria-busy="true" className="text-sm text-muted">Checking what’s already done…</p> : <>
+          <div className="mb-4"><div className="h-2 overflow-hidden rounded-full bg-paper" role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><div className="h-full rounded-full bg-brand-green transition-all" style={{ width: `${pct}%` }} /></div>{nextStep ? <p className="mt-2 text-sm text-muted">Next up: <span className="font-semibold text-ink">{nextStep.key === "engine" ? "switch sending on" : nextStep.key === "bounces" ? "set up bounce reporting" : nextStep.key === "segment" ? "make a segment" : nextStep.key === "email" ? "write an email" : "send a campaign"}</span></p> : <p className="mt-2 text-sm font-semibold">Everything is set up. You’re ready to send.</p>}</div>
+          <ul className="divide-y divide-line">
+            {steps.map((s) => <Check key={s.key} done={s.done} action={s.key === next ? s.action : s.key === "bounces" ? s.action : undefined}>{s.key === next && <span className="mr-2 rounded-sm bg-brand-green px-1.5 py-0.5 text-xs font-bold">Next</span>}{s.node}</Check>)}
+          </ul></>}
+        <p id="setup-help" className="mt-3 text-xs text-muted">Setting up bounce reporting is a one-time job for whoever manages the server: it’s explained step by step in <code>docs/marketing-email-setup.md</code>.</p>
+      </Card>
       <ol className="grid gap-3 md:grid-cols-3" aria-label="The three steps">
         {[
-          { n: 1, title: "Who", text: "Build a segment: a saved group of people, like “joined this week and hasn’t made a video”.", to: "segments", count: `${nSeg} saved`, cta: "Segments" },
-          { n: 2, title: "What", text: "Write the email once: a subject, a message and a button. Use it again and again.", to: "copies", count: `${nCopy} written`, cta: "Email copy" },
-          { n: 3, title: "When", text: "Send it once now or later (a campaign), or set up emails that follow people over time (a workflow).", to: "campaigns", count: `${liveCampaigns} going out · ${runningFlows} workflow${runningFlows === 1 ? "" : "s"} on`, cta: "Campaigns" },
+          { n: 1, title: "Who", text: "Build a segment: a saved group of people, like “joined this week and hasn’t made a video”.", to: "segments", big: loading ? "…" : String(nSeg), unit: "saved", cta: "Open segments" },
+          { n: 2, title: "What", text: "Write the email once: a subject, a message and a button. Use it again and again.", to: "copies", big: loading ? "…" : String(nCopy), unit: "written", cta: "Open email copy" },
+          { n: 3, title: "When", text: "Send it once now or later (a campaign), or set up emails that follow people over time (a workflow).", to: "campaigns", big: loading ? "…" : String(liveCampaigns + runningFlows), unit: `going out · ${runningFlows} workflow${runningFlows === 1 ? "" : "s"} on`, cta: "Open campaigns" },
         ].map((c) => (
-          <li key={c.n} className="flex flex-col rounded-2xl border border-line bg-white p-4 shadow-sm">
-            <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full border border-ink bg-brand-green text-sm font-bold">{c.n}</span>
-            <h3 className="mt-2 text-lg font-bold">{c.title}</h3>
-            <p className="mt-1 flex-1 text-sm text-muted">{c.text}</p>
-            <p className="mt-3 text-xs text-muted">{loading ? "…" : c.count}</p>
-            <Link to={`${MARKETING}/${c.to}`} className="mt-2 text-sm font-semibold underline">{c.cta} →</Link>
+          <li key={c.n} className="flex flex-col rounded-xl border border-line bg-white p-5 shadow-sm">
+            <div className="flex items-center gap-3"><span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full border border-ink bg-brand-green text-sm font-bold">{c.n}</span><h3 className="text-lg font-bold">{c.title}</h3></div>
+            <p className="mt-3 flex-1 text-sm text-muted">{c.text}</p>
+            <p className="mt-4 text-sm"><span className="text-2xl font-bold tabular-nums">{c.big}</span> <span className="text-muted">{c.unit}</span></p>
+            <Link to={`${MARKETING}/${c.to}`} className="mt-3 inline-flex min-h-10 items-center justify-center rounded-lg border border-line px-3 text-sm font-semibold hover:border-ink">{c.cta} →</Link>
           </li>
         ))}
       </ol>
-      <Card title={loading || !status ? "Get ready to send" : `Get ready to send · ${done} of ${steps.length} done`}>
-        <ErrorBox error={segments.error ?? copies.error ?? campaigns.error ?? workflows.error} />
-        {loading || !status ? <p aria-busy="true" className="text-sm text-muted">Checking what’s already done…</p> : <ul className="divide-y divide-line">
-          {steps.map((s) => <Check key={s.key} done={s.done} action={s.key === next ? s.action : s.key === "bounces" ? s.action : undefined}>{s.key === next && <span className="mr-2 rounded-sm bg-brand-green px-1.5 py-0.5 text-xs font-bold">Next</span>}{s.node}</Check>)}
-        </ul>}
-        <p id="setup-help" className="mt-3 text-xs text-muted">Setting up bounce reporting is a one-time job for whoever manages the server: it’s explained step by step in <code>docs/marketing-email-setup.md</code>.</p>
-      </Card>
       {manage && (workflows.data?.length ?? 1) === 0 && (
         <Card title="Want a head start?">
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -74,16 +87,6 @@ export function OverviewTab({ status }: { status: Status | undefined }) {
             <Button disabled={starter.isPending} onClick={() => starter.mutate()}>{starter.isPending ? "Making it…" : "Create the welcome sequence"}</Button>
           </div>
           <ErrorBox error={starter.error} />
-        </Card>
-      )}
-      {status && (
-        <Card title="Where things stand">
-          <dl className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
-            {[["Sent today", num(status.sent_today), "marketing emails"], ["Campaigns going out", String(liveCampaigns), "scheduled or sending"], ["Workflows running", String(runningFlows), "turned on"], ["Won’t be emailed", num(status.opted_out + status.suppressed), `${num(status.opted_out)} unsubscribed · ${num(status.suppressed)} blocked`]].map(([k, v, sub]) => (
-              <div key={k}><dt className="text-xs text-muted">{k}</dt><dd className="text-2xl font-bold tabular-nums">{v}</dd><dd className="text-xs text-muted">{sub}</dd></div>
-            ))}
-          </dl>
-          <p className="mt-4 text-sm"><Link className="font-semibold underline" to={`${MARKETING}/activity`}>See every email sent →</Link></p>
         </Card>
       )}
       <details className="rounded-2xl border border-line bg-white p-4 text-sm shadow-sm">

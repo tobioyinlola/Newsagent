@@ -1,13 +1,17 @@
 import { AdminToolbar } from "./AdminToolbar";
 import { BackButton } from "../../components/BackButton";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { MARKETING_NAV } from "../lib/marketingNav";
 import { api } from "../api/client";
 import { signOut } from "../lib/auth";
 import { CFSymbol, SecondaryLogo } from "./Logo";
 import { ConfirmDialog } from "./ui";
 import { Toaster } from "./Toaster";
 import { useCan } from "../lib/can";
+import { useQuery } from "@tanstack/react-query";
+import { adminCall } from "../../lib/support";
+import { getToken as adminToken } from "../lib/auth";
 import { useMe } from "./RequireOperator";
 import { SHOW_OUTREACH } from "../lib/features";
 import { TourProvider } from "../../components/tour/TourProvider";
@@ -31,6 +35,7 @@ const I = {
   review: <Icon><path d="M4 4h16v12H8l-4 4z" /><path d="M8 9h8M8 12h5" /></Icon>,
   jobs: <Icon><rect x="3" y="4" width="18" height="16" /><path d="M3 9h18M8 4v5" /></Icon>,
   costs: <Icon><path d="M4 20V10M10 20V4M16 20v-8M22 20H2" /></Icon>,
+  support: <Icon><path d="M4 5h16v11H9l-5 4z" /></Icon>,
   clips: <Icon><rect x="3" y="5" width="18" height="14" /><path d="M10 9l5 3-5 3z" fill="currentColor" /></Icon>,
   packs: <Icon><path d="M3 8l9-5 9 5v8l-9 5-9-5z" /><path d="M3 8l9 5 9-5M12 13v8" /></Icon>,
   setup: <Icon><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" /></Icon>,
@@ -44,8 +49,8 @@ const I = {
 type Item = [string, string, ReactNode, string[]];
 const GROUPS: { title: string; items: Item[] }[] = [
   { title: "Business", items: [["/", "Overview", I.overview, ["overview.view"]], ["/customers", "Customers", I.customers, ["customers.view"]], ["/wallets", "Wallets", I.revenue, ["customers.view"]], ["/revenue", "Revenue", I.revenue, ["finance.view"]]] },
-  { title: "Operations", items: [["/analytics", "Reports & analytics", I.costs, ["operations.view"]], ["/distribution", "Distribution", I.ops, ["operations.view"]], ...(SHOW_OUTREACH ? ([["/outreach", "Outreach", I.ops, ["operations.view"]]] as Item[]) : []), ["/operations", "Operations", I.ops, ["operations.view"]], ["/review", "Review queue", I.review, ["review.manage"]], ["/jobs", "Jobs", I.jobs, ["operations.view"]], ["/costs", "Costs", I.costs, ["finance.view"]]] },
-  { title: "Admin", items: [["/news-desk", "News Desk", I.clips, []], ["/marketing", "Marketing", I.packs, ["marketing.view"]],["/presenter", "Presenter clips", I.clips, ["presenter.manage"]], ["/billing", "Credits", I.packs, ["finance.view"]], ["/setup", "Setup", I.setup, ["customers.manage", "finance.view"]], ["/team", "Team", I.team, ["team.manage"]], ["/audit", "Audit log", I.audit, ["audit.view"]]] },
+  { title: "Operations", items: [["/analytics", "Reports & analytics", I.costs, ["operations.view"]], ["/distribution", "Distribution", I.ops, ["operations.view"]], ["/support", "Support", I.support, ["support.manage"]], ...(SHOW_OUTREACH ? ([["/outreach", "Outreach", I.ops, ["operations.view"]], ["/prospect-outreach", "Prospect outreach", I.ops, ["marketing.view"]]] as Item[]) : []), ["/operations", "Operations", I.ops, ["operations.view"]], ["/review", "Review queue", I.review, ["review.manage"]], ["/jobs", "Jobs", I.jobs, ["operations.view"]], ["/costs", "Costs", I.costs, ["finance.view"]]] },
+  { title: "Admin", items: [["/news-desk", "News Desk", I.clips, []], ["/marketing", "Marketing", I.packs, ["marketing.view"]], ["/case-studies", "Case studies", I.clips, ["casestudies.manage"]],["/presenter", "Presenter clips", I.clips, ["presenter.manage"]], ["/billing", "Credits", I.packs, ["finance.view"]], ["/setup", "Setup", I.setup, ["customers.manage", "finance.view"]], ["/team", "Team", I.team, ["team.manage"]], ["/audit", "Audit log", I.audit, ["audit.view"]]] },
   { title: "You", items: [["/security", "Security", I.security, []]] },
 ];
 
@@ -53,10 +58,15 @@ const GROUPS: { title: string; items: Item[] }[] = [
 function LayoutInner() {
   const me = useMe();
   const can = useCan();
+  const summary = useQuery({ queryKey: ["support-summary"], queryFn: () => adminCall(adminToken)<{ open: number }>("/v1/admin/support/summary"), enabled: can("support.manage"), refetchInterval: 60000, retry: false });
+  const waiting = summary.data?.open ?? 0;
   const nav = useNavigate();
   const loc = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [open, setOpen] = useState(false);
+  const [mkShut, setMkShut] = useState(false); // the Marketing dropdown, closed with its arrow
+  const inMarketing = loc.pathname.startsWith("/marketing");
+  useEffect(() => { if (!inMarketing) setMkShut(false); }, [inMarketing]);
   useEffect(() => {
     document.documentElement.classList.add("admin-backoffice-page");
     return () => document.documentElement.classList.remove("admin-backoffice-page");
@@ -114,17 +124,33 @@ function LayoutInner() {
               {!rail && <p className="px-3 pt-2 font-mono text-[11px] font-bold uppercase tracking-widest text-brand-green">{g.title}</p>}
               {rail && <div className="mx-2 border-t-2 border-stripe" aria-hidden />}
               {g.items.map(([to, label, icon]) => (
+                <Fragment key={to}>
+                <div className="relative">
                 <NavLink
-                  key={to}
                   to={to}
                   data-tour={`nav-${to === "/" ? "overview" : to.slice(1)}`}
-                  end={to === "/"}
+                  end={to === "/" || to === "/marketing"}
                   title={rail ? label : undefined}
                   className={({ isActive }) => `flex items-center gap-3 rounded-sm px-3 py-2.5 text-sm font-bold ${rail ? "justify-center" : ""} ${isActive ? "bg-brand-green text-ink shadow-sm" : "text-white/85 hover:bg-white/10 hover:text-white"}`}
                 >
                   {icon}
                   <span className={rail ? "sr-only" : ""}>{label}</span>
+                  {to === "/support" && waiting > 0 && <span className={`rounded-full bg-brand-red px-2 py-0.5 text-[11px] font-bold text-white ${rail ? "absolute" : "ml-auto"}`} role="img" aria-label={`${waiting} requests need a reply`}>{waiting}</span>}
                 </NavLink>
+                {to === "/marketing" && !rail && inMarketing && (
+                  <button type="button" aria-expanded={!mkShut} aria-label={mkShut ? "Show Marketing sections" : "Hide Marketing sections"} onClick={() => setMkShut(!mkShut)} className={`absolute right-1 top-1/2 -translate-y-1/2 rounded-sm p-2 ${loc.pathname.replace(/\/$/, "") === "/marketing" ? "text-ink hover:bg-black/10" : "text-white hover:bg-white/15"}`}>
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={mkShut ? "" : "rotate-180"}><path d="M6 9l6 6 6-6" /></svg>
+                  </button>
+                )}
+                </div>
+                {to === "/marketing" && !rail && inMarketing && !mkShut && (
+                  <ul aria-label="Marketing sections" className="ml-5 space-y-0.5 border-l-2 border-stripe pl-2">
+                    {MARKETING_NAV.filter((m) => m.to).map((m) => (
+                      <li key={m.to}><NavLink end to={m.to ? `/marketing/${m.to}` : "/marketing"} title={m.hint} className={({ isActive }) => `block rounded-sm px-3 py-1.5 text-sm font-semibold ${isActive ? "bg-white/15 text-white" : "text-white/70 hover:bg-white/10 hover:text-white"}`}>{m.label}</NavLink></li>
+                    ))}
+                  </ul>
+                )}
+                </Fragment>
               ))}
             </div>
           ))}

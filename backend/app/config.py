@@ -158,9 +158,13 @@ class Settings(BaseSettings):
     marketing_default_timezone: str = "Africa/Lagos"  # for sending hours, when a customer's country is not one we know
     outlet_planner: str = "off"  # on | off: suggested outlet plans for customers and visitors. An operator can override this in the back office
     marketing_campaign_channel: str = "direct"  # direct (one email each through the sender) | broadcast (Resend Contacts + Broadcasts)
+    newsletter_segment_id: str = ""  # the Resend segment the newsletter list lives in; empty = made on first use and remembered
     resend_contact_limit: int = 1000  # contacts the Resend plan allows (Free = 1,000); a campaign bigger than this is stopped before anything is sent
     resend_segment_id: str = ""  # the one Resend segment campaigns are sent through; made on first use when empty
     marketing_email: str = "off"  # off | on | dry_run (dry_run only writes the log; nothing is sent)
+    # Research for outreach: reads the public pages of outlets. Finding outlets by search words needs a Brave Search API key (optional);
+    # without it, research still works from websites or a directory page you give it.
+    research_search_api_key: str = ""
     outreach_ai: str = "off"  # off | on
     outreach_reply_domain: str = ""  # replies come back to outreach+<token>@<this domain> (a domain that receives mail); blank = the plain reply-to address
     outreach_inbound_secret: str = ""  # the inbound-mail webhook's secret: a shared secret (X-Inbound-Secret header) or the provider's whsec_ signing secret

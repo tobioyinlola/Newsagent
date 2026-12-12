@@ -113,6 +113,22 @@ class ScriptLLM(ABC):
         """Write a first draft of a marketing email from an operator's brief: {"subject", "preheader", "body"}."""
         raise NotImplementedError("Marketing copy drafting is not configured for this provider")
 
+    async def draft_cold_email(self, brief: str, tags: list[str], sender: str) -> dict:
+        """Write a first-contact email to a company from the operator's brief: {"subject", "body"} using only the given merge tags."""
+        raise NotImplementedError("Outreach drafting is not configured for this provider")
+
+    async def write_personal_line(self, facts: dict, brief: str) -> dict:
+        """One or two sentences about this contact for the opening of an email, from the given facts only: {"line"} ("" when the facts say nothing real)."""
+        raise NotImplementedError("Outreach drafting is not configured for this provider")
+
+    async def extract_contacts(self, site: str, pages: list[dict]) -> dict:
+        """Read an outlet's own public pages (untrusted text) and name the people they present: {"outlet","country","city","people":[{name,title,email,url}]}."""
+        raise NotImplementedError("Research is not configured for this provider")
+
+    async def extract_companies(self, platform: str, title: str, text: str, links: list[dict]) -> dict:
+        """Read one article from a tech platform (untrusted text) and name the companies it is about: {"companies":[{name,what,event,website}]}."""
+        raise NotImplementedError("Research is not configured for this provider")
+
     async def write_news(self, source_text: str, source_name: str, feedback: str = "") -> NewsDraft:
         """`feedback`: why the last attempt was rejected (word counts, say), so the next one can fix exactly that."""
         raise NotImplementedError("News rewriting is not configured for this provider")

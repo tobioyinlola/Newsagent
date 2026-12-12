@@ -3,6 +3,21 @@ import { expect, test } from "@playwright/test";
 const API = "http://localhost:8000";
 const OPS = { Authorization: "Bearer dev:ops@example.com" };
 
+// The Black Friday and Cyber Monday packages close by themselves on 30 November. These tests use them, so each one first gives the campaign a
+// window that is open today (the same edit the team makes in the back office), and puts nothing back: the local test data starts fresh every run.
+test.beforeEach(async ({ request }) => {
+  const admin = { Authorization: "Bearer dev:ops@example.com" };
+  const rows = (await (await request.get(`${API}/v1/admin/distribution-packages`, { headers: admin })).json()).packages as { id: string; campaign: string }[];
+  const soon = new Date(Date.now() + 30 * 86400000).toISOString();
+  for (const p of rows.filter((x) => x.campaign)) await request.patch(`${API}/v1/admin/distribution-packages/${p.id}`, { headers: admin, data: { starts_at: new Date(Date.now() - 86400000).toISOString(), ends_at: soon } });
+});
+
+test.use({ timezoneId: "Etc/UTC" });
+test.beforeEach(async ({ page }) => { // no known visitor location: each package keeps its own region's currency
+  await page.addInitScript(() => { Object.defineProperty(navigator, "languages", { get: () => ["fr"] }); });
+  await page.route("**/v1/public/geo", (r) => r.fulfill({ json: { country: null } }));
+});
+
 test("the distribution page shows the media packages with their prices, slots and quotes", async ({ page }) => {
   await page.goto("/press-distribution");
   const section = page.locator("#packages");
@@ -21,9 +36,8 @@ test("the distribution page shows the media packages with their prices, slots an
   const launch = section.getByRole("article", { name: "The Nigeria Startup Launch Package" });
   await expect(launch).toContainText("₦912,203.49"); // Nigeria opens in naira, the document's own price
   await expect(launch).toContainText("241.32 credits");
-  await launch.getByLabel("Currency for The Nigeria Startup Launch Package").selectOption("USD");
-  await expect(launch).toContainText("US$651.57");
   await expect(launch).toContainText("Techpoint Africa");
+  await expect(section.getByRole("combobox")).toHaveCount(0); // no currency picker: the visitor's place decides
   await section.getByRole("tab", { name: "Middle East" }).click();
   await expect(section.getByRole("article", { name: "The Middle East Startup Entry Package" }).getByRole("link", { name: "Get a quote" })).toHaveAttribute("href", /^mailto:/); // no dollar price yet
   await section.getByRole("tab", { name: "Organisations" }).click();
@@ -44,9 +58,6 @@ test("each region opens in its own currency, as in the document, and a card's pi
   await expect(card("The Canadian Startup Entry Package")).not.toContainText("You pay");
   await expect(card("The Canadian Startup Entry Package")).toContainText("356.2 credits"); // the credits stay
 
-  await card("The Canadian Startup Entry Package").getByLabel("Currency for The Canadian Startup Entry Package").selectOption("USD");
-  await expect(card("The Canadian Startup Entry Package")).toContainText("US$961.74");
-  await expect(card("The Canadian Business Growth Package")).toContainText("US$9,480.51"); // the other card in the tab follows
 
   await section.getByRole("tab", { name: "Nigeria & West Africa" }).click();
   await expect(card("The Nigeria Startup Growth Package")).toContainText("₦1,678,059.10"); // the document's own naira price
@@ -56,21 +67,15 @@ test("each region opens in its own currency, as in the document, and a card's pi
   await expect(card("The European Business Expansion Package")).toContainText("€5,048.79");
   await section.getByRole("tab", { name: "Middle East" }).click();
   await expect(card("The Middle East Startup Entry Package")).toContainText("AED 1,820");
-  await card("The Middle East Startup Entry Package").getByLabel("Currency for The Middle East Startup Entry Package").selectOption("QAR");
-  await expect(card("The Middle East Startup Entry Package")).toContainText("QAR 1,805"); // the document's, exactly
-  await expect(card("The Middle East Business Authority Package")).toContainText("QAR 9,095");
   await section.getByRole("tab", { name: "Africa-wide" }).click();
   await expect(card("The Africa Startup Entry Package")).toContainText("US$1,533.24");
-  await card("The Africa Startup Entry Package").getByLabel("Currency for The Africa Startup Entry Package").selectOption("KES");
-  await expect(card("The Africa Startup Entry Package")).toContainText("KSh 199,199");
   await section.getByRole("tab", { name: "United States" }).click();
   await expect(card("The USA Startup Visibility Package")).toContainText("US$554.58");
-  await card("The USA Startup Visibility Package").getByLabel("Currency for The USA Startup Visibility Package").selectOption("NGN");
-  await expect(card("The USA Startup Visibility Package")).toContainText("₦776,412"); // converted, shown plainly
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
 test("an operator can change an exchange rate and customers see it", async ({ browser, request, page }) => {
+  await page.route("**/v1/public/geo", (r) => r.fulfill({ json: { country: "NG" } })); // a visitor in Nigeria sees naira
   const ap = await (await browser.newContext()).newPage();
   await ap.addInitScript(() => sessionStorage.setItem("newsagent.admin.token", "dev:ops@example.com"));
   await ap.goto("/admin/distribution");
@@ -84,7 +89,6 @@ test("an operator can change an exchange rate and customers see it", async ({ br
     const section = page.locator("#packages");
     await section.getByRole("tab", { name: "Black Friday & Cyber Monday" }).click();
     const deal = section.getByRole("article", { name: "The International Founder Visibility Deal" });
-    await deal.getByLabel("Currency for The International Founder Visibility Deal").selectOption("NGN");
     await expect(deal).toContainText("₦1,492,500"); // 995 x 1,500
   } finally {
     await request.put("http://localhost:8000/v1/admin/distribution-package-rates", { headers: { Authorization: "Bearer dev:ops@example.com" }, data: { rates: { NGN: "1400" } } });

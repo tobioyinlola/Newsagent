@@ -38,6 +38,8 @@ PERMISSIONS: tuple[Perm, ...] = (
     Perm("content.manage", "Delete videos and take stories down or put them back", "Content"),
     Perm("marketing.view", "See marketing segments, email copy and workflows", "Marketing"),
     Perm("marketing.manage", "Create segments, copy and workflows, and send marketing email", "Marketing"),
+    Perm("support.manage", "Read and answer customer support requests", "Support"),
+    Perm("casestudies.manage", "Write, publish and take down case studies", "Marketing"),
     Perm("audit.view", "See the audit log", "Security"),
     Perm("team.manage", "Invite and manage the back-office team", "Security"),
 )
@@ -57,9 +59,9 @@ ROLES: tuple[Role, ...] = (
     Role(
         "support",
         "Support",
-        "Helps customers and keeps videos moving: reviews, retries, and customer look-ups.",
+        "Helps customers and keeps videos moving: support requests, reviews, retries, and customer look-ups.",
         frozenset(
-            {"overview.view", "customers.view", "review.manage", "operations.view", "operations.manage"},
+            {"overview.view", "customers.view", "review.manage", "operations.view", "operations.manage", "support.manage"},
         ),
     ),
     Role(
@@ -69,10 +71,19 @@ ROLES: tuple[Role, ...] = (
         frozenset({"overview.view", "customers.view", "finance.view", "finance.manage"}),
     ),
     Role(
+        "marketing",
+        "Marketing",
+        "Everything in Marketing (segments, email copy, campaigns, newsletter, announcements) and case studies, plus support requests and read-only "
+        "sight of customers, the queue and the overview. No money, settings, team or audit access.",
+        frozenset(
+            {"overview.view", "customers.view", "operations.view", "marketing.view", "marketing.manage", "casestudies.manage", "support.manage"}
+        ),
+    ),
+    Role(
         "content",
         "Content",
-        "The presenter clip library, the review queue, and deleting videos or taking stories down.",
-        frozenset({"overview.view", "presenter.manage", "review.manage", "content.manage"}),
+        "The presenter clip library, the review queue, case studies, and deleting videos or taking stories down.",
+        frozenset({"overview.view", "presenter.manage", "review.manage", "content.manage", "casestudies.manage"}),
     ),
     Role(
         "viewer",

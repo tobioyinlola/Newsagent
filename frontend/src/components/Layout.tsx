@@ -5,6 +5,7 @@ import { AnnouncementPopup } from "./AnnouncementPopup";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, unwrap } from "../api/client";
 import { signOut } from "../lib/auth";
+import { customerCall } from "../lib/support";
 import { CFSymbol, SecondaryLogo } from "./Logo";
 import { BackButton, workspaceBackFallback } from "./BackButton";
 import { WorkspaceToolbar } from "./WorkspaceToolbar";
@@ -86,6 +87,8 @@ function LayoutInner() {
       <span className={rail ? "sr-only" : ""}>{label}</span>
     </NavLink>
   );
+  const unreadQ = useQuery({ queryKey: ["support-unread"], queryFn: () => customerCall<{ unread: number }>("/v1/support/unread"), refetchInterval: 60000, retry: false });
+  const unread = unreadQ.data?.unread ?? 0;
   const [confirmOut, setConfirmOut] = useState(false);
   const signOutNow = async () => { await api.POST("/v1/auth/logout").catch(() => undefined); signOut(); nav("/login"); };
 
@@ -127,6 +130,7 @@ function LayoutInner() {
           {item("/distribution/request", "Distribution", ICONS.videos, true, "nav-distribution")}
           {item("/analytics", "Analytics", ICONS.videos, true, "nav-analytics")}
           {item("/settings/billing", "Buy credits", ICONS.credits, true, "nav-credits")}
+          {item("/support", "Support", <span className="relative"><Icon><path d="M4 5h16v11H9l-5 4z" /></Icon>{unread > 0 && <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-brand-red ring-2 ring-ink" role="img" aria-label={`${unread} new replies`} />}</span>, true, "nav-support")}
           {item("/settings", "Settings", <Icon><circle cx="12" cy="12" r="3" /><path d="m9 3 6 0 1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1Z" /></Icon>, !loc.pathname.startsWith("/settings/billing"), "nav-settings")}
 
           <div className="mt-auto space-y-2 border-t-2 border-stripe pt-3">

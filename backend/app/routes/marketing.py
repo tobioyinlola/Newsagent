@@ -31,6 +31,7 @@ from app.services import marketing_campaigns as campaigns
 from app.services import marketing_copy as copies
 from app.services import marketing_segments as segs
 from app.services import marketing_workflows as workflows
+from app.services import newsletter as newsletter_service
 from app.services.audit import audit
 from app.services.ratelimit import limit
 
@@ -164,6 +165,18 @@ async def create_segment(
     audit(db, p.user.email, "marketing.segment_created", target_type="segment", target_id=s.id, request=request)
     await db.commit()
     return _seg(s)
+
+
+@router.post("/v1/admin/marketing/segments/everyone")
+async def everyone_segment(p: Principal = Depends(require("marketing.manage")), db: AsyncSession = Depends(get_session)) -> dict:
+    """The segment "Everyone on the platform" (made on first use): every account that can be emailed. People who unsubscribed are still left out."""
+    rules = {"match": "all", "conditions": [{"field": "joined_days_ago", "op": "gte", "value": 0}]}
+    s = (await db.execute(select(MarketingSegment).where(MarketingSegment.name == "Everyone on the platform", MarketingSegment.archived_at.is_(None)).limit(1))).scalar_one_or_none()
+    if s is None:
+        s = MarketingSegment(name="Everyone on the platform", description="Every account that can be emailed.", rules=rules, created_by=p.user.email)
+        db.add(s)
+        await db.commit()
+    return {"id": s.id, "name": s.name}
 
 
 @router.get("/v1/admin/marketing/segments/{segment_id}")
@@ -1250,5 +1263,6 @@ async def resend_events(request: Request, db: AsyncSession = Depends(get_session
     handled = await marketing.apply_delivery_event(db, action, emails) if action else 0
     if kind == "contact.updated" and data.get("unsubscribed") is True and data.get("email"):
         handled += await marketing.apply_resend_unsubscribe(db, [str(data["email"])])  # unsubscribed from a Resend Broadcast
+        handled += await newsletter_service.unsubscribe_emails(db, [str(data["email"])])
     await db.commit()
     return {"ok": True, "handled": handled}

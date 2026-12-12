@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, unwrap } from "../api/client";
 import { OutletLogoStrip } from "./OutletLogoStrip";
@@ -11,6 +11,11 @@ export function Delivery({ projectId }: { projectId: string }) {
   const caps = useQuery({ queryKey: ["captions", projectId], queryFn: () => unwrap(api.GET("/v1/projects/{project_id}/captions", p)) });
   const [copied, setCopied] = useState<string | null>(null);
   const pub = useQuery({ queryKey: ["publication", projectId], queryFn: () => unwrap(api.GET("/v1/projects/{project_id}/publication", p)) });
+  const qc = useQueryClient();
+  const setLive = useMutation({
+    mutationFn: (published: boolean) => unwrap(api.PUT("/v1/projects/{project_id}/publication", { ...p, body: { published } })),
+    onSuccess: (data) => qc.setQueryData(["publication", projectId], data),
+  });
   const storyUrl = pub.data?.path ? `${window.location.origin}${pub.data.path}` : null;
 
   const copy = async (key: string, text: string) => {
@@ -54,17 +59,21 @@ export function Delivery({ projectId }: { projectId: string }) {
               <div className="flex flex-wrap gap-2">
                 <a className="rounded-md border-2 border-ink bg-brand-green px-4 py-2 text-sm font-bold text-ink hover:bg-ink hover:text-brand-green" href={pub.data.path ?? "#"} target="_blank" rel="noreferrer">View your story</a>
               </div>
-              <p className="text-xs text-muted">Anyone with the link, and anyone browsing Latest Stories, can see it. The contact details in your press release are never shown. To have it removed, contact us.</p>
+              <p className="text-xs text-muted">Anyone with the link, and anyone browsing Latest Stories, can see it. The contact details in your press release are never shown. You can switch it off whenever you like and back on later: the link stays the same.</p>
+              <Button variant="secondary" disabled={setLive.isPending} onClick={() => { if (window.confirm("Take your story off Cover Founder Latest Stories? Its link will stop working until you switch it back on.")) setLive.mutate(false); }}>{setLive.isPending ? "Working…" : "Take it off Latest Stories"}</Button>
             </>
           ) : pub.data?.slug ? (
             <>
-              <p className="text-sm text-muted">Your story is not published right now. Contact us if you have questions.</p>
+              {pub.data.can_resume ? (<>
+                <p className="text-sm">Your story is switched off. It is not on Latest Stories and its link does not work right now. Your video and press release are safe, and you can switch it back on whenever you like.</p>
+                <Button disabled={setLive.isPending} onClick={() => setLive.mutate(true)}>{setLive.isPending ? "Working…" : "Put it back on Latest Stories"}</Button>
+              </>) : <p className="text-sm text-muted">Your story is not published right now. Contact us if you have questions.</p>}
             </>
           ) : pub.isLoading ? <p aria-busy="true" className="text-sm text-muted">Checking…</p> : (
             <p className="text-sm text-muted">This video has no written story, so there is nothing to publish.</p>
           )}
           <a className="inline-block min-h-11 py-2 text-sm font-semibold underline" href={`/analytics?project=${projectId}`}>View audience analytics</a>
-          <ErrorBox error={pub.error} />
+          <ErrorBox error={pub.error ?? setLive.error} />
         </div>
       </Card>
       <section aria-labelledby="ready-distribution-heading" className="min-w-0 overflow-hidden rounded-xl border border-line bg-white"><div className="p-5 sm:p-7"><p className="text-xs font-bold uppercase tracking-widest text-muted">Take your story further</p><h2 id="ready-distribution-heading" className="mt-3 text-2xl font-bold sm:text-3xl">Distribute to over 2,500 media outlets</h2><p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">Your video is ready. Share your video and announcement with selected media outlets, and review each channel’s credit cost before submitting.</p><a className="mt-5 inline-flex min-h-12 items-center justify-center rounded-lg border-2 border-ink bg-brand-green px-5 py-3 text-sm font-bold text-ink hover:bg-ink hover:text-brand-green" href={`/distribution/request?project=${projectId}`}>Choose distribution outlets <span aria-hidden="true" className="ml-3">→</span></a></div><div className="border-t border-line bg-paper px-3 py-4 sm:px-5"><OutletLogoStrip compact /><p className="mt-2 px-2 text-xs leading-relaxed text-muted">Examples from distribution networks. Available outlets and coverage are shown before you submit.</p></div></section>

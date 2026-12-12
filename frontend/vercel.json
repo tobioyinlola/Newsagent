@@ -3,10 +3,41 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm build",
   "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/after-seven-rejections-saheed-akinbiles-minicor-secures-3-8m-to-fix-ais-biggest-blindspot(/)?",
+      "destination": "/latest-stories/minicor-secures-3-8-million-seed-funding-to-bridge-ai-with-legacy-9e0159",
+      "permanent": true
+    },
+    {
+      "source": "/from-lagos-to-canada-how-onyeka-akumah-and-treepz-are-revolutionizing-corporate-mobility-across-continents(/)?",
+      "destination": "/cf-news",
+      "permanent": true
+    },
+    {
+      "source": "/onyeka-akumahs-mega-merger-connects-north-america-india-and-africa(/)?",
+      "destination": "/cf-news",
+      "permanent": true
+    },
+    {
+      "source": "/efosa-obanos-black-founders-network-empowering-black-tech-founders-to-scale-in-canada(/)?",
+      "destination": "/cf-news",
+      "permanent": true
+    },
+    {
+      "source": "/(wp-login\\.php|xmlrpc\\.php|wp-admin|wp-content|wp-includes|wp-json)(.*)",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/v1/(.*)",
       "destination": "https://backend-production-73a97.up.railway.app/v1/$1"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "https://backend-production-73a97.up.railway.app/v1/public/sitemap.xml"
     },
     {
       "source": "/latest-stories/:slug",
@@ -18,6 +49,61 @@
         }
       ],
       "destination": "https://backend-production-73a97.up.railway.app/v1/public/stories/:slug/preview"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|CCBot|Applebot|Amazonbot|meta-externalagent|DuckAssistBot|YouBot|bingbot).*"
+        }
+      ],
+      "destination": "https://backend-production-73a97.up.railway.app/v1/public/pages/home"
+    },
+    {
+      "source": "/ai-newsroom",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|CCBot|Applebot|Amazonbot|meta-externalagent|DuckAssistBot|YouBot|bingbot).*"
+        }
+      ],
+      "destination": "https://backend-production-73a97.up.railway.app/v1/public/pages/ai-newsroom"
+    },
+    {
+      "source": "/press-distribution",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|CCBot|Applebot|Amazonbot|meta-externalagent|DuckAssistBot|YouBot|bingbot).*"
+        }
+      ],
+      "destination": "https://backend-production-73a97.up.railway.app/v1/public/pages/press-distribution"
+    },
+    {
+      "source": "/case-studies/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|Facebot|WhatsApp|LinkedInBot|Twitterbot|Slackbot|TelegramBot|Discordbot|SkypeUriPreview|Pinterest|redditbot|Googlebot|bingbot|Applebot|Signal|Viber|Mastodon|Embedly|Iframely|MicrosoftPreview|Teams|Google-PageRenderer|vkShare|Bluesky|Cardyb).*"
+        }
+      ],
+      "destination": "https://backend-production-73a97.up.railway.app/v1/public/case-studies/:slug/preview"
+    },
+    {
+      "source": "/case-studies",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|CCBot|Applebot|Amazonbot|meta-externalagent|DuckAssistBot|YouBot|bingbot).*"
+        }
+      ],
+      "destination": "https://backend-production-73a97.up.railway.app/v1/public/pages/case-studies"
     },
     {
       "source": "/(.*)",
@@ -127,6 +213,42 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(dashboard|settings|billing|login|signup|otp|forgot|welcome|account|security|brand|analytics|referrals|projects)(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/(s|i)/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/distribution/request",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/ai-newsroom/:id(videos|new|new-classic|[0-9a-f]{32})",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         }
       ]
     }
