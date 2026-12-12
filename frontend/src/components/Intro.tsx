@@ -1,12 +1,14 @@
+import { LazyMotion, animate, domAnimation, m } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Logo } from "./Logo";
 
 // The first thing a visitor sees on the domain: the logo fills with green as the page loads, 0 to 100%, then
 // "Welcome to Cover Founder" types itself out. Move a finger or the mouse across the letters and they lift and
-// light up under it. Tap anywhere (or press Enter or Escape) to go in. Shown once per visit, on the home page only.
+// light up under it. A moment after the last letter it opens the site by itself; tap or click anywhere (or press Enter or
+// Escape) to go in sooner. Shown once per visit, on the home page only.
 export const INTRO_KEY = "cf-intro-seen";
 const LOAD_MS = 2000; // the least time the fill takes, so the animation reads even on a fast connection
-const WELCOME_MS = 4200; // how long the welcome stays before it lets go on its own (it waits while they play)
+const HOLD_MS = 1100; // how long the finished welcome stays up before the site opens by itself
 const LEAVE_MS = 950;
 const GREEN = [192, 254, 115];
 
@@ -26,16 +28,19 @@ export function introEnv(): IntroEnv {
   return { pathname: location.pathname, search: location.search, automated: navigator.webdriver === true, reducedMotion: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false, userAgent: navigator.userAgent, seen };
 }
 
-const WORDS = ["Welcome to", "Cover Founder"];
+const WORDS = ["Welcome", "to", "Cover", "Founder"];
+const TOTAL = WORDS.join("").length; // every typed character
+const TYPE_MS = 70; // per character, like a steady typist
 
 export function Intro({ onDone }: { onDone: () => void }) {
   const [pct, setPct] = useState(0);
   const [phase, setPhase] = useState<"load" | "welcome" | "leave">("load");
+  const [typed, setTyped] = useState(0); // how many characters are on the screen so far
+  const done = typed >= TOTAL;
   const loaded = useRef(typeof document !== "undefined" && document.readyState === "complete");
   const root = useRef<HTMLDivElement>(null);
   const letters = useRef<HTMLSpanElement[]>([]);
   const rects = useRef<{ x: number; y: number }[]>([]);
-  const lastMove = useRef(0);
 
   const welcomed = useRef(false);
   if (phase === "welcome") welcomed.current = true;
@@ -65,7 +70,14 @@ export function Intro({ onDone }: { onDone: () => void }) {
     return () => { cancelAnimationFrame(raf); window.removeEventListener("load", onLoad); };
   }, []);
 
-  // 2. the welcome: letters follow the pointer; with no pointer (a phone) a light sweeps across once; it lets go by itself.
+  // 2a. the welcome types itself out, one character at a time (Motion drives the count).
+  useEffect(() => {
+    if (phase !== "welcome") return;
+    const run = animate(0, TOTAL, { duration: (TOTAL * TYPE_MS) / 1000, delay: 0.35, ease: "linear", onUpdate: (v) => setTyped(Math.min(TOTAL, Math.floor(v + 0.0001))), onComplete: () => setTyped(TOTAL) });
+    return () => run.stop();
+  }, [phase]);
+
+  // 2b. while it types, letters near the pointer lift and light up; the light follows it.
   useEffect(() => {
     if (phase !== "welcome") return;
     const measure = () => {
@@ -84,28 +96,20 @@ export function Intro({ onDone }: { onDone: () => void }) {
         el.style.color = `rgb(${mix(255, GREEN[0])} ${mix(255, GREEN[1])} ${mix(255, GREEN[2])})`;
       });
     };
-    const settle = setTimeout(measure, 900); // after the letters have typed in
-    measure();
+    measure(); // hidden letters still take their place, so they can be measured before they are typed
+    const settle = setTimeout(measure, 400);
+    const move = (e: PointerEvent) => light(e.clientX, e.clientY);
     window.addEventListener("resize", measure);
-    const move = (e: PointerEvent) => { lastMove.current = performance.now(); light(e.clientX, e.clientY); };
     window.addEventListener("pointermove", move);
-    let raf = 0;
-    const sweepFrom = performance.now() + 1500;
-    const sweep = (now: number) => {
-      if (lastMove.current) return; // they are playing already
-      const t = (now - sweepFrom) / 1800;
-      if (t >= 0 && t <= 1) { const r = rects.current; if (r.length) light(r[0].x + (r[r.length - 1].x - r[0].x) * t, (r[0].y + r[r.length - 1].y) / 2); }
-      if (t < 1.05) raf = requestAnimationFrame(sweep);
-      else letters.current.forEach((el) => { if (el) { el.style.transform = ""; el.style.color = ""; } });
-    };
-    raf = requestAnimationFrame(sweep);
-    const first = performance.now();
-    const timer = setInterval(() => {
-      const idle = performance.now() - Math.max(lastMove.current, first);
-      if (idle > WELCOME_MS || performance.now() - first > 10000) leave();
-    }, 250);
-    return () => { clearTimeout(settle); clearInterval(timer); cancelAnimationFrame(raf); window.removeEventListener("resize", measure); window.removeEventListener("pointermove", move); };
-  }, [phase, leave]);
+    return () => { clearTimeout(settle); window.removeEventListener("resize", measure); window.removeEventListener("pointermove", move); };
+  }, [phase]);
+
+  // 2c. the last letter is typed: a moment to read it, then the site opens by itself.
+  useEffect(() => {
+    if (phase !== "welcome" || !done) return;
+    const t = setTimeout(leave, HOLD_MS);
+    return () => clearTimeout(t);
+  }, [phase, done, leave]);
 
   // 3. the way out: the dark sheet lifts and a green one follows it, then the page is theirs.
   useEffect(() => {
@@ -116,14 +120,15 @@ export function Intro({ onDone }: { onDone: () => void }) {
   }, [phase, onDone]);
 
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape" || (e.key === "Enter" && phase === "welcome")) leave(); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" || e.key === "Enter") leave(); };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [phase, leave]);
 
   let n = 0;
   return (
-    <div ref={root} className={`cf-intro ${phase === "welcome" || (phase === "leave" && welcomed.current) ? "is-welcome" : ""} ${phase === "leave" ? "is-leaving" : ""}`} style={{ ["--x" as string]: "50%", ["--y" as string]: "50%" }} role="dialog" aria-modal="true" aria-label="Welcome to Cover Founder" data-testid="intro">
+    <LazyMotion features={domAnimation}>
+    <div ref={root} className={`cf-intro ${phase === "welcome" || (phase === "leave" && welcomed.current) ? "is-welcome" : ""} ${phase === "leave" ? "is-leaving" : ""} ${done ? "is-typed" : ""}`} style={{ ["--x" as string]: "50%", ["--y" as string]: "50%" }} role="dialog" aria-modal="true" aria-label="Welcome to Cover Founder" data-testid="intro">
       <div className="cf-intro-green" aria-hidden="true" />
       <div className="cf-intro-sheet" onClick={phase === "welcome" ? leave : undefined}>
         <div className="cf-intro-glow" aria-hidden="true" />
@@ -138,29 +143,27 @@ export function Intro({ onDone }: { onDone: () => void }) {
             <span className="cf-intro-pct">{pct}<small>%</small></span>
           </div>
           <div className="cf-intro-welcome">
-            <h1 aria-label="Welcome to Cover Founder">
-              {WORDS.map((w, wi) => (
-                <span key={w} className={`cf-intro-line ${wi === 1 ? "cf-intro-big" : "cf-intro-small"}`} aria-hidden="true">
-                  {w.split(" ").map((word, k) => (
-                    <span key={k} className="cf-intro-word">
-                      {word.split("").map((ch) => {
-                        const i = n++;
-                        return <span key={i} className="cf-intro-type" style={{ ["--i" as string]: i }}><span ref={(el) => { if (el) letters.current[i] = el; }} className="cf-intro-letter">{ch}</span></span>;
-                      })}
-                    </span>
-                  ))}
-                  {wi === 1 && <span className="cf-intro-caret" />}
+            <h1 className="cf-intro-line" aria-label="Welcome to Cover Founder">
+              {WORDS.map((word, wi) => (
+                <span key={wi} className="cf-intro-word" aria-hidden="true">
+                  {word.split("").map((ch) => {
+                    const i = n++;
+                    return (
+                      <span key={i} className="cf-intro-type" style={{ visibility: i < typed ? "visible" : "hidden" }}>
+                        <span ref={(el) => { if (el) letters.current[i] = el; }} className="cf-intro-letter">{ch}</span>
+                        {(i === typed - 1 || (typed === 0 && i === 0)) && <span className={`cf-intro-caret-pos ${typed === 0 ? "is-pre" : ""}`} aria-hidden="true"><m.span className="cf-intro-caret" animate={done ? { opacity: [1, 0, 1] } : { opacity: 1 }} transition={done ? { duration: 0.9, repeat: Infinity, ease: "linear" } : { duration: 0 }} /></span>}
+                      </span>
+                    );
+                  })}
                 </span>
               ))}
             </h1>
-            <p className="cf-intro-tag">Your story, on the news.</p>
-            <button type="button" className="cf-intro-enter" onClick={(e) => { e.stopPropagation(); leave(); }}>Enter <span aria-hidden="true">→</span></button>
-            <p className="cf-intro-hint" aria-hidden="true">Move over the letters</p>
           </div>
         </div>
         {phase === "load" && <button type="button" className="cf-intro-skip" onClick={leave}>Skip</button>}
       </div>
     </div>
+    </LazyMotion>
   );
 }
 
