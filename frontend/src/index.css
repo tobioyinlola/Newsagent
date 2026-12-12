@@ -389,3 +389,10 @@ html.cf-intro-pending, html.cf-intro-pending body { background: #222222; }
 
 /* Nothing on the home page may widen it: a stray card or shadow must never make the page scroll sideways. */
 .theme-wg { overflow-x: clip; }
+
+/* Press distribution hero picture: the dashes travel from the story to each device; each device lifts when hovered. */
+@keyframes cf-flow { to { stroke-dashoffset: -28; } }
+.cf-flow { animation: cf-flow 1.1s linear infinite; }
+.cf-dev, .cf-dev-main { transition: transform 0.3s ease; transform-box: fill-box; transform-origin: center; }
+.cf-dev:hover, .cf-dev-main:hover { transform: scale(1.07); }
+@media (prefers-reduced-motion: reduce) { .cf-flow { animation: none; } .cf-dev, .cf-dev-main { transition: none; } }

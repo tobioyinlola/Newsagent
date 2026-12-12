@@ -7,6 +7,7 @@ import { PackageCards } from "../components/PackageCards";
 import { CountUp, Reveal } from "../components/Motion";
 import { setAfterAuth } from "../lib/distributionFilters";
 import type { PackageList } from "../lib/packages";
+import { DistributionArt } from "../components/DistributionArt";
 import { OutletLogoStrip } from "../components/OutletLogoStrip";
 import { CHANNELS, Cta, Eyebrow, SiteShell } from "./Landing";
 
@@ -105,7 +106,7 @@ export function DistributionPage() {
               <p className="mt-5 max-w-xl text-lg text-white/85">Submit your news segment and written announcement for distribution to outlets in the United States, Canada, the United Kingdom, Nigeria and Kenya, with more countries being added. Review the credits before submitting.</p>
               <div className="mt-8 flex flex-wrap gap-3"><Cta href="#choose" primary>Choose distribution outlets</Cta><Cta href="#coverage">See coverage</Cta></div>
             </div>
-            <div className="cf-hero-frame"><img src="/distribution-hero.webp" alt="A wall of devices all showing the same story, wired together" width={2000} height={848} fetchPriority="high" decoding="async" className="aspect-[4/3] w-full object-cover object-right md:aspect-[5/4]" /></div>
+            <div className="cf-hero-frame aspect-[4/3] md:aspect-[5/4]"><DistributionArt /></div>
           </div>
         </section>
 
