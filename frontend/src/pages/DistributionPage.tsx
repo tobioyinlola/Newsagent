@@ -111,9 +111,9 @@ export function DistributionPage() {
         <section aria-label="Distribution in numbers" className="overflow-hidden px-4 py-16 md:px-8 md:py-24">
           <div className="mx-auto grid max-w-6xl grid-cols-2 gap-y-10 md:grid-cols-4 md:items-end md:gap-y-0">
             {STATS.map((st, i) => (
-              <Reveal key={st.label} delay={i * 0.12} y={40} className={`${STAIR[i]} flex flex-col justify-end border-l border-[#222]/25 px-5 pb-6 pt-8 md:pl-8 md:pr-5 ${i === 3 ? "md:rounded-br-3xl md:bg-gradient-to-b md:from-[#fff] md:to-[#c0fe73]" : ""}`}>
-                <p className="text-[2.6rem] font-light leading-none tracking-tight text-white md:text-[4.25rem]"><CountUp value={st.value} /></p>
-                <span aria-hidden="true" className="mt-5 block h-px w-3/4 bg-gradient-to-r from-[#222] to-transparent" />
+              <Reveal key={st.label} delay={i * 0.12} y={40} className={`${STAIR[i]} group cursor-default flex flex-col justify-end border-l border-[#222]/25 transition-colors duration-300 hover:border-[#222] hover:bg-[#c0fe73]/30 active:bg-[#c0fe73]/30 px-5 pb-6 pt-8 md:pl-8 md:pr-5 ${i === 3 ? "md:rounded-br-3xl md:bg-gradient-to-b md:from-[#fff] md:to-[#c0fe73]" : ""}`}>
+                <p className="text-[2.6rem] font-light leading-none tracking-tight text-white origin-left transition-transform duration-300 ease-out group-hover:scale-110 group-active:scale-110 md:text-[4.25rem]"><CountUp value={st.value} /></p>
+                <span aria-hidden="true" className="mt-5 block h-px w-3/4 bg-gradient-to-r from-[#222] to-transparent transition-all duration-500 group-hover:w-full group-hover:h-[3px] group-hover:to-[#222]" />
                 <p className="mt-6 text-sm font-bold text-white md:text-base">{st.label}</p>
                 <p className="mt-2 max-w-[16rem] text-xs leading-relaxed text-white/60 md:text-sm">{st.note}</p>
               </Reveal>
