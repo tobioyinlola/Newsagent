@@ -532,8 +532,7 @@ function Problem() {
   return (
     <section id="problem" className="border-t border-white/15 px-4 py-20 md:px-8" aria-labelledby="problem-title">
       <div className="mx-auto max-w-5xl text-center">
-        <Reveal><p className="font-mono text-xs font-bold uppercase tracking-widest text-white/70">( The problem )</p></Reveal>
-        <Reveal><h2 id="problem-title" className="mt-5 text-4xl leading-[1.05] tracking-tight text-white md:text-7xl">
+        <Reveal><h2 id="problem-title" className="text-4xl leading-[1.05] tracking-tight text-white md:text-7xl">
           Businesses spend too long chasing coverage
         </h2></Reveal>
         <Reveal><p className="mx-auto mt-6 max-w-xl text-sm text-white/80 md:text-base">Big news deserves to be seen. But getting it in front of the press means a release, a video, a media list and a lot of waiting, so most announcements go out quietly or not at all.</p></Reveal>
