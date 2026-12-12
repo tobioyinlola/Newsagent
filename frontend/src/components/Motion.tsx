@@ -1,4 +1,4 @@
-import { LazyMotion, domAnimation, m, useInView, useReducedMotion } from "motion/react";
+import { LazyMotion, domAnimation, m, useInView, useReducedMotion, useScroll, useSpring } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 // Small, calm motion for the public pages. Everything is skipped for visitors who ask for reduced motion,
@@ -63,4 +63,20 @@ export function CountUp({ value }: { value: string }) {
   const decimals = hit[1].includes(".") ? hit[1].split(".")[1].length : 0;
   const text = shown.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   return <span ref={ref} aria-label={value}>{text}{hit[2]}</span>;
+}
+
+/** Public pages ease in when you open them (keyed by the address, so every page change plays it). */
+export function PageFade({ children, id }: { children: ReactNode; id: string }) {
+  const reduce = useReducedMotion();
+  if (reduce) return <>{children}</>;
+  return <Features><m.div key={id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }}>{children}</m.div></Features>;
+}
+
+/** A thin green line under the header that fills as you read down the page. */
+export function ScrollBar() {
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const x = useSpring(scrollYProgress, { stiffness: 140, damping: 24, mass: 0.4 });
+  if (reduce) return null;
+  return <Features><m.div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-1 origin-left bg-brand-green" style={{ scaleX: x }} /></Features>;
 }
