@@ -52,22 +52,6 @@ function OutletMarquee() {
   );
 }
 
-// The hero picture: a wall of devices all showing the same story, wired together. The devices fill the right of the picture and its
-// left side is empty dark, so on a wide screen the picture is pinned to the right (its left edge fades out) and the headline sits on
-// the empty side. On a phone the picture runs behind everything, so it is dimmed to keep the text readable.
-function DistributionHeroPhoto() {
-  return (
-    <div aria-hidden="true" className="absolute inset-0 bg-ink">
-      <div className="absolute inset-y-0 right-0 w-full md:w-[62%] md:[mask-image:linear-gradient(to_right,transparent,#000_40%)]">
-        <img src="/distribution-hero.webp" alt="" width={2000} height={848} fetchPriority="high" decoding="async" className="h-full w-full object-cover object-right" />
-      </div>
-      <div className="absolute inset-0 bg-ink/65 md:bg-transparent" />
-      <div className="absolute inset-0 hidden bg-gradient-to-r from-ink/70 via-ink/25 to-transparent md:block" />
-      <div className="absolute inset-0 bg-gradient-to-b from-ink/45 via-transparent to-ink/80" />
-    </div>
-  );
-}
-
 // Ready-made packages: a fixed set of outlets for one price. Paying happens in the app, so a visitor is asked to sign up first.
 function MediaPackages() {
   const nav = useNavigate();
@@ -103,19 +87,19 @@ export function DistributionPage() {
   return (
     <SiteShell>
       <main>
-        <section className="cf-grain relative overflow-hidden px-4 pb-16 pt-16 md:px-8 md:pt-24">
-          <DistributionHeroPhoto />
-          <div className="relative z-10 mx-auto max-w-6xl">
-            <div className="md:max-w-[55%]">
-              <p className="inline-block rounded-sm border border-brand-peach bg-ink/70 px-3 py-1 text-xs font-bold uppercase tracking-widest text-brand-peach">Distribution · Now available</p>
-              <h1 className="mt-6 text-4xl leading-tight text-white md:text-6xl">Your news, across <span className="text-brand-green">2,500+ media outlets globally.</span></h1>
+        <section className="relative overflow-hidden px-4 pb-16 pt-14 md:px-8 md:pt-20">
+          <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-[1.05fr_1fr]">
+            <div>
+              <Eyebrow>Distribution · Now available</Eyebrow>
+              <h1 className="mt-6 text-4xl leading-tight text-white md:text-6xl">Your news, across <span className="cf-mark">2,500+ media outlets globally.</span></h1>
               <p className="mt-5 max-w-xl text-lg text-white/85">Submit your news segment and written announcement for distribution to outlets in the United States, Canada, the United Kingdom, Nigeria and Kenya, with more countries being added. Review the credits before submitting.</p>
               <div className="mt-8 flex flex-wrap gap-3"><Cta href="#choose" primary>Choose distribution outlets</Cta><Cta href="#coverage">See coverage</Cta></div>
             </div>
+            <div className="cf-hero-frame"><img src="/distribution-hero.webp" alt="A wall of devices all showing the same story, wired together" width={2000} height={848} fetchPriority="high" decoding="async" className="aspect-[4/3] w-full object-cover object-right md:aspect-[5/4]" /></div>
           </div>
         </section>
 
-        <section aria-label="Distribution in numbers" className="border-y border-white/10 bg-ink px-4 py-10 md:px-8">
+        <section aria-label="Distribution in numbers" data-band="green" className="border-y border-white/10 bg-ink px-4 py-10 md:px-8">
           <div className="mx-auto grid max-w-6xl grid-cols-2 gap-y-6 md:grid-cols-4">
             {[["2,500+", "Media platforms"], ["5", "Launch countries"], [String(CHANNELS.length), "Social & video channels"], ["1", "Credit wallet"]].map(([v, l]) => (
               <div key={l} className="px-2"><p className="text-4xl font-bold text-white md:text-5xl">{v}</p><p className="mt-1 text-xs font-bold uppercase tracking-wider text-brand-green">{l}</p></div>
@@ -181,7 +165,7 @@ export function DistributionPage() {
           </div>
         </section>
 
-        <section className="cf-stripes border-t border-white/10 px-4 py-20 text-center md:px-8">
+        <section data-band="green" className="cf-stripes border-t border-white/10 px-4 py-20 text-center md:px-8">
           <img src="/distribution-cta.webp" alt="" aria-hidden="true" width={1600} height={893} loading="lazy" decoding="async" className="mx-auto mb-10 h-56 w-full max-w-4xl rounded-sm object-cover object-[50%_40%] md:h-80" />
           <h2 className="text-3xl text-white md:text-5xl">Choose where your story goes.</h2>
           <p className="mx-auto mt-3 max-w-xl text-white/70">Choose available outlets, review your announcement and submit a request to our team.</p>
