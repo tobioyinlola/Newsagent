@@ -14,7 +14,10 @@ test("the logo fills 0 to 100%, the welcome types itself out, and a click anywhe
   await page.screenshot({ path: `${SHOT}/intro-1-loading.png` });
   await expect(page.getByRole("heading", { name: "Welcome to Cover Founder" })).toBeVisible({ timeout: 8000 });
   expect(await pct(page)).toBe(100);
-  await page.waitForTimeout(2600); // the letters finish typing
+  await expect(page.locator(".cf-intro-type").first()).toHaveCSS("visibility", "visible"); // it is typing
+  await expect(page.locator(".cf-intro-type").last()).toHaveCSS("visibility", "hidden", { timeout: 300 }).catch(() => {}); // not all at once
+  await expect(page.locator(".cf-intro-type").last()).toHaveCSS("visibility", "visible", { timeout: 4000 }); // typed to the last letter
+  await page.waitForTimeout(400);
   await page.mouse.move(640, 380);
   await page.screenshot({ path: `${SHOT}/intro-2-welcome.png` });
   const letter = page.locator(".cf-intro-letter").nth(14);

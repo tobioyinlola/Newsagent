@@ -315,13 +315,16 @@ html.cf-intro-pending, html.cf-intro-pending body { background: #222222; }
 .cf-intro-small { font-size: clamp(18px, 4.4vw, 30px); font-weight: 600; letter-spacing: 0.02em; color: rgba(255, 255, 255, 0.78); }
 .cf-intro-big { font-size: clamp(44px, 12.5vw, 128px); font-weight: 800; letter-spacing: -0.045em; line-height: 0.98; }
 .cf-intro-word { display: inline-flex; white-space: nowrap; margin: 0 0.12em; }
-.cf-intro-type { display: inline-block; opacity: 0; animation: cf-intro-type 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i) * 48ms + 450ms); }
-.cf-intro:not(.is-welcome) .cf-intro-type { animation: none; }
+.cf-intro-type { position: relative; display: inline-block; }
 .cf-intro-letter { display: inline-block; transition: transform 0.18s ease-out, color 0.18s ease-out; will-change: transform; }
-.cf-intro-caret { display: inline-block; width: 0.07em; height: 0.82em; margin-left: 0.06em; background: var(--color-brand-green); align-self: center; animation: cf-intro-blink 0.9s steps(1) infinite; }
-.cf-intro-tag { margin: 14px 0 0; font-size: clamp(14px, 3.4vw, 18px); color: rgba(255, 255, 255, 0.72); opacity: 0; animation: cf-intro-fade 0.6s 1.9s ease both; }
-.cf-intro:not(.is-welcome) .cf-intro-tag { animation: none; }
-.cf-intro-hint { margin: 26px 0 0; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(255, 255, 255, 0.45); opacity: 0; animation: cf-intro-fade 0.6s 2.2s ease both; }
+.cf-intro-caret { display: block; width: 0.07em; height: 0.82em; background: var(--color-brand-green); }
+.cf-intro-caret-pos { position: absolute; left: 100%; top: 0; bottom: 0; display: flex; align-items: center; margin-left: 0.04em; pointer-events: none; }
+.cf-intro-caret-pos.is-pre { left: auto; right: 100%; margin: 0 0.04em 0 0; }
+.cf-intro-small .cf-intro-caret { height: 0.9em; }
+.cf-intro-tag { margin: 14px 0 0; font-size: clamp(14px, 3.4vw, 18px); color: rgba(255, 255, 255, 0.72); opacity: 0; }
+.is-typed .cf-intro-tag { animation: cf-intro-fade 0.6s 0.1s ease both; }
+.cf-intro-hint { margin: 26px 0 0; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(255, 255, 255, 0.45); opacity: 0; }
+.is-typed .cf-intro-hint { animation: cf-intro-fade 0.6s 0.5s ease both; }
 .cf-intro-hint-touch { display: none; }
 @media (hover: none) { .cf-intro-hint-mouse { display: none; } .cf-intro-hint-touch { display: inline; } }
 .is-welcome .cf-intro-sheet { cursor: pointer; }
@@ -331,7 +334,6 @@ html.cf-intro-pending, html.cf-intro-pending body { background: #222222; }
 .is-leaving .cf-intro-green { animation: cf-intro-lift 0.8s 0.12s cubic-bezier(0.76, 0, 0.24, 1) forwards; }
 @keyframes cf-intro-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
 @keyframes cf-intro-pop { 0% { filter: brightness(1); } 35% { filter: brightness(1.7); } 100% { filter: brightness(1); } }
-@keyframes cf-intro-type { from { opacity: 0; transform: translateY(0.4em) scale(0.8); } to { opacity: 1; transform: none; } }
 @keyframes cf-intro-blink { 50% { opacity: 0; } }
 @keyframes cf-intro-fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes cf-intro-lift { to { transform: translateY(-101%); } }
