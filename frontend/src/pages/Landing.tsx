@@ -72,7 +72,7 @@ export function HeroPhoto() {
 // The picture under "A newsroom for businesses, without the newsroom": a studio microphone. The crop keeps the whole microphone
 // (the top of the picture) in view in the wide, short frame.
 export function BannerPhoto() {
-  return <img src="/banner-microphone.jpg" alt="A studio microphone on a boom arm in a dim blue recording room" width={1600} height={900} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 12%" }} />;
+  return <img src="/banner-microphone.jpg" alt="A studio microphone on a boom arm in a dim blue recording room" width={1600} height={900} loading="lazy" decoding="async" className="block aspect-[4/3] w-full object-cover md:aspect-[4/5]" style={{ objectPosition: "42% 30%" }} />;
 }
 
 export function CardArt({ variant }: { variant: "video" | "story" }) {
@@ -233,22 +233,29 @@ function TwoWays() {
 }
 
 function Banner() {
-  const facts = [["~5 min", "on-camera AI interview"], ["4", "questions, every answer can feature"], ["700+", "words in your written story"], ["1", "credit wallet for everything"]];
+  const facts: [string, string, string][] = [["~", "5 min", "on-camera AI interview"], ["", "4", "questions, every answer can feature"], ["", "700+", "words in your written story"], ["", "1", "credit wallet for everything"]];
   return (
-    <section className="border-t border-white/10 bg-ink px-4 pt-20 md:px-8">
-      <div className="mx-auto max-w-6xl text-center">
-        <h2 className="text-3xl text-white md:text-5xl">A newsroom for businesses,<br />without the newsroom.</h2>
-        <p className="mx-auto mt-4 max-w-2xl text-white/70">You bring the news and twenty minutes. We bring the presenter, the questions, the writer, the edit and the graphics, and label every AI-generated presenter clearly.</p>
-        <div className="mt-6 flex justify-center gap-3"><Cta to="/signup" primary>Get started</Cta></div>
-      </div>
-      <div className="relative mx-auto mt-12 h-64 max-w-6xl overflow-hidden bg-ink md:h-96"><BannerPhoto /></div>
-      <div className="mx-auto grid max-w-6xl grid-cols-2 border border-t-0 border-white/10 md:grid-cols-4">
-        {facts.map(([n, t], i) => (
-          <div key={t} className={`p-6 ${i % 2 === 0 ? "border-r border-white/10" : "md:border-r md:border-white/10"} ${i < 2 ? "border-b border-white/10 md:border-b-0" : ""}`}>
-            <p className="font-mono text-4xl font-bold text-white">{n}</p>
-            <p className="mt-1 font-mono text-[11px] uppercase tracking-wider text-white/60">{t}</p>
+    <section className="px-4 py-16 md:px-8 md:py-24">
+      <div className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-[1.05fr_1fr]">
+        <div>
+          <h2 className="text-3xl leading-tight tracking-tight text-white md:text-5xl">A newsroom for businesses, <span className="cf-mark">without the newsroom.</span></h2>
+          <p className="mt-4 max-w-xl text-white/75">You bring the news and twenty minutes. We bring the presenter, the questions, the writer, the edit and the graphics, and label every AI-generated presenter clearly.</p>
+          <div className="mt-6 flex flex-wrap gap-3"><Cta to="/signup" primary>Get started</Cta><Cta to="/ai-newsroom">See the newsroom</Cta></div>
+          <ul className="mt-10 grid grid-cols-2 gap-3">
+            {facts.map(([pre, n, t], i) => (
+              <Reveal key={t} as="li" delay={i * 0.08} y={24} className="group rounded-2xl border-[1.5px] border-[#222] bg-[#fff] p-4 transition duration-300 hover:-translate-y-1 hover:bg-[#c0fe73] hover:shadow-[4px_4px_0_#222] md:p-5">
+                <p className="text-3xl font-bold tracking-tight text-[#222] md:text-4xl">{pre}<CountUp value={n} /></p>
+                <p className="mt-1 text-xs leading-snug text-[#222]/70 md:text-sm">{t}</p>
+              </Reveal>
+            ))}
+          </ul>
+        </div>
+        <Reveal y={30} delay={0.1}>
+          <div className="cf-hero-frame relative">
+            <BannerPhoto />
+            <span className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#222] bg-[#c0fe73] px-3 py-1 text-xs font-bold text-[#222]"><span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-[#222]" />On air</span>
           </div>
-        ))}
+        </Reveal>
       </div>
     </section>
   );
