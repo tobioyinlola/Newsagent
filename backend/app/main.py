@@ -184,6 +184,9 @@ def create_app() -> FastAPI:
         ):
             return JSONResponse({"detail": "The back office is not available from this app."}, status_code=403)
         resp = await call_next(request)
+        for leaky in ("x-powered-by", "server"):  # say nothing about the software or its version
+            if leaky in resp.headers:
+                del resp.headers[leaky]
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("X-Frame-Options", "DENY")
         resp.headers.setdefault("Referrer-Policy", "no-referrer")
