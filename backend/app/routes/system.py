@@ -61,11 +61,10 @@ async def ready(response: Response, session: AsyncSession = Depends(get_session)
     ok = checks["database"] == "ok"
     if not ok:
         response.status_code = 503
-    return {
-        "status": "ready" if ok and "down" not in checks.values() else ("degraded" if ok else "down"),
-        "checks": checks,
-        "queue_depth": depth,
-    }
+    status = "ready" if ok and "down" not in checks.values() else ("degraded" if ok else "down")
+    if not s.is_local:  # anyone can call this: say only whether it is fine. The detail is for operators (pipeline-metrics) and logs
+        return {"status": status}
+    return {"status": status, "checks": checks, "queue_depth": depth}
 
 
 @router.get("/v1/capabilities")

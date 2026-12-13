@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { safeUrl } from "../../lib/safeUrl";
 import { useRef, useState } from "react";
 import { Link, Navigate, NavLink, useParams } from "react-router-dom";
 import { Pager } from "../../components/Pager";
@@ -372,9 +373,9 @@ function FindingRow({ f, checked, onCheck }: { f: Finding; checked: boolean; onC
             <span className={`${chip} ${f.status === "approved" ? "bg-brand-green" : f.status === "rejected" ? "border border-line bg-paper text-muted" : "bg-lime-tint"}`}>{f.status === "pending" ? "Needs review" : f.status[0].toUpperCase() + f.status.slice(1)}</span>
           </div>
           <p className="mt-1">{f.contact_name ? <b>{f.contact_name}</b> : <span className="text-muted">No person named</span>}{f.contact_title ? `, ${f.contact_title}` : ""}{f.email ? <> · <span className={`${chip} bg-paper`}>{f.email}</span></> : <span className="text-muted"> · no email published</span>}</p>
-          {f.article_url && <p className="mt-1 text-xs">Announced: <a className="break-all font-semibold underline" href={f.article_url} target="_blank" rel="noreferrer">{f.article_title || f.article_url}</a>{f.announced ? ` — ${f.announced}` : ""}{f.one_liner ? `. ${f.one_liner}` : ""}</p>}
+          {f.article_url && <p className="mt-1 text-xs">Announced: <a className="break-all font-semibold underline" href={safeUrl(f.article_url)} target="_blank" rel="noreferrer">{f.article_title || f.article_url}</a>{f.announced ? ` — ${f.announced}` : ""}{f.one_liner ? `. ${f.one_liner}` : ""}</p>}
           {f.note && <p className="mt-1 font-semibold text-muted">{f.note}</p>}
-          <p className="mt-1 text-xs text-muted">{f.email_source && <>Email found on <a className="break-all underline" href={f.email_source} target="_blank" rel="noreferrer">{f.email_source}</a>. </>}{f.name_source && f.name_source !== f.email_source && <>Named on <a className="break-all underline" href={f.name_source} target="_blank" rel="noreferrer">{f.name_source}</a>.</>}</p>
+          <p className="mt-1 text-xs text-muted">{f.email_source && <>Email found on <a className="break-all underline" href={safeUrl(f.email_source)} target="_blank" rel="noreferrer">{f.email_source}</a>. </>}{f.name_source && f.name_source !== f.email_source && <>Named on <a className="break-all underline" href={safeUrl(f.name_source)} target="_blank" rel="noreferrer">{f.name_source}</a>.</>}</p>
           {f.evidence && <p className="mt-1 rounded bg-paper p-2 text-xs text-muted">“…{f.evidence}…”</p>}
         </div>
       </div>
