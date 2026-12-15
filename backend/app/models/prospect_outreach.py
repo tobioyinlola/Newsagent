@@ -35,6 +35,10 @@ class ProspectCampaign(Base, TimestampMixin):
     gap_minutes: Mapped[int] = mapped_column(Integer, default=5)
     personalise: Mapped[bool] = mapped_column(Boolean, default=False)  # the agent writes one personal line per contact, for {{personal_line}}
     personal_brief: Mapped[str] = mapped_column(Text, default="")  # the angle to take, in the team's words
+    # One follow-up, sent in the same thread to people who have not replied after this many days. No body = no follow-up. A blank subject reads "Re: " + the first one.
+    followup_subject: Mapped[str] = mapped_column(String(250), default="")
+    followup_body: Mapped[str] = mapped_column(Text, default="")
+    followup_after_days: Mapped[int] = mapped_column(Integer, default=4)
     status: Mapped[str] = mapped_column(String(10), default="draft", index=True)  # draft | running | paused | stopped
     paused_reason: Mapped[str] = mapped_column(String(300), default="")
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -57,6 +61,10 @@ class ProspectSend(Base):
     body: Mapped[str] = mapped_column(Text, default="")
     error: Mapped[str] = mapped_column(String(300), default="")
     message_id: Mapped[str] = mapped_column(String(300), default="")
+    followup_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    followup_subject: Mapped[str] = mapped_column(String(300), default="")
+    followup_body: Mapped[str] = mapped_column(Text, default="")
+    followup_error: Mapped[str] = mapped_column(String(300), default="")
     personal_line: Mapped[str] = mapped_column(Text, default="")  # what the agent wrote for this person ("" when it had nothing real to say)
     reply: Mapped[str] = mapped_column(Text, default="")
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)

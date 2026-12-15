@@ -50,3 +50,23 @@ test("an unpublished or missing case study is not available to the public", asyn
   await page.goto("/case-studies/does-not-exist");
   await expect(page.getByRole("heading", { name: /isn’t available/ })).toBeVisible();
 });
+
+test("the team writes a blog article beside the case studies and it appears under Resources, with no case studies there", async ({ page }) => {
+  const title = `How to pitch ${Date.now()}`;
+  await page.addInitScript(() => sessionStorage.setItem("newsagent.admin.token", "dev:ops@example.com"));
+  await page.goto("/admin/case-studies");
+  await page.getByRole("tab", { name: "Blog content" }).click();
+  await page.getByRole("button", { name: "New article" }).first().click();
+  await page.getByLabel("Title", { exact: true }).fill(title);
+  await page.getByLabel(/^Short summary/).fill("A short guide to pitching.");
+  await page.getByLabel("Article text").fill("## Start here\n\nKeep it short.\n\n- Be clear\n- Be kind");
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Published" })).toBeVisible();
+
+  await page.goto("/blog");
+  await expect(page.getByRole("button", { name: "Case studies" })).toHaveCount(0);
+  await page.getByRole("link", { name: title }).first().click();
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Start here" })).toBeVisible();
+  await expect(page.getByText("Be kind")).toBeVisible();
+});

@@ -71,14 +71,19 @@ html { font-family: var(--font-sans); color: var(--color-navy); background: #fff
 .cf-marquee-rev { animation: cf-marquee-rev 120s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .cf-marquee, .cf-marquee-rev { animation: none; } }
 
+/* Testimonials: one row of cards drifting left, paused under the pointer or keyboard focus */
+.cf-marquee-quotes { animation: cf-marquee 45s linear infinite; }
+.cf-marquee-wrap:hover .cf-marquee-quotes, .cf-marquee-wrap:focus-within .cf-marquee-quotes { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .cf-marquee-quotes { animation: none; } }
+
 /* Latest Stories hero: the active segment fills over the time the slide stays up */
 @keyframes cf-fill { from { width: 0%; } to { width: 100%; } }
 
 /* Account pages: an editorial feature carousel alongside an independent form pane. */
-.auth-page { min-height: 100dvh; background: var(--color-paper); }
-.auth-page > header { flex-shrink: 0; color: white; }
-.auth-layout { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); width: 100%; }
-.auth-showcase { min-width: 0; display: flex; flex-direction: column; background: #20231e; color: white; padding: clamp(24px, 3.4vw, 56px); }
+.auth-page { min-height: 100dvh; background: #fff; }
+.auth-page > div:first-child { flex-shrink: 0; }
+.auth-layout { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); width: 100%; gap: clamp(12px, 2vw, 28px); padding: clamp(12px, 2vw, 28px); }
+.auth-showcase { min-width: 0; display: flex; flex-direction: column; background: #222; color: white; padding: clamp(24px, 3.4vw, 48px); border-radius: 28px; background-image: radial-gradient(ellipse 70% 40% at 100% 100%, rgba(192,254,115,.28), transparent 70%); }
 .auth-showcase-top, .auth-carousel-controls, .auth-showcase-bottom { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .auth-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: .15em; line-height: 1.6; }
 .auth-showcase .auth-eyebrow { color: var(--color-brand-green); }
@@ -105,18 +110,18 @@ html { font-family: var(--font-sans); color: var(--color-navy); background: #fff
 .auth-slide-count { margin-right: 8px; }
 .auth-showcase-bottom { margin-top: auto; padding-top: 22px; border-top: 1px solid #ffffff20; font-size: 12px; color: #c5c9bf; }
 .auth-showcase-bottom a { display: inline-flex; align-items: center; min-height: 44px; gap: 8px; color: var(--color-brand-green); white-space: nowrap; }
-.auth-form-panel { min-width: 0; background: var(--color-paper); padding: 48px clamp(24px, 4.8vw, 80px); }
+.auth-form-panel { min-width: 0; background: #fff; padding: 24px clamp(16px, 3vw, 56px); }
 .auth-form-content { width: 100%; max-width: 420px; margin: auto; }
-.auth-form-intro { margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--color-line); }
-.auth-form-intro .auth-eyebrow { color: #4b563e; }
+.auth-form-intro { margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1.5px solid #222; }
+.auth-form-intro .auth-eyebrow { color: #222; background: #c0fe73; padding: 2px 10px; border-radius: 999px; }
 .auth-form-intro > p { margin-top: 8px; font-size: 14px; color: var(--color-muted); }
 .auth-fields { display: grid; gap: 22px; }
 .auth-fields > section { border: 0; background: transparent; padding: 0; }
 .auth-fields h2 { font-size: 32px; letter-spacing: -.04em; line-height: 1.2; }
 .auth-form-description { font-size: 14px; color: var(--color-muted); line-height: 1.7; margin: 0 0 26px; }
-.auth-fields input:not([type=checkbox]), .auth-fields select { min-height: 52px; border: 1px solid #a8ada0; border-radius: 8px; font-size: 16px; }
-.auth-fields input:hover, .auth-fields select:hover { border-color: #535e48; }
-.auth-fields form > button[type=submit] { width: 100%; min-height: 52px; border: 1px solid var(--color-ink); border-radius: 8px; margin-top: 8px; }
+.auth-fields input:not([type=checkbox]), .auth-fields select { min-height: 52px; border: 1.5px solid #222; border-radius: 12px; font-size: 16px; }
+.auth-fields input:hover, .auth-fields select:hover { background: #fafff0; }
+.auth-fields form > button[type=submit] { width: 100%; min-height: 52px; border: 2px solid #222; border-radius: 999px; margin-top: 8px; }
 .auth-fields a { text-underline-offset: 4px; }
 .auth-fields > p { padding-top: 20px; border-top: 1px solid var(--color-line); font-size: 13px; }
 .auth-form-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 48px; color: var(--color-muted); font-size: 11px; }
@@ -287,3 +292,118 @@ a.cf-cta:active { transform: scale(.97); }
 a.cf-cta::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.35) 50%, transparent 65%); transform: translateX(-120%); }
 a.cf-cta:hover::after { transform: translateX(120%); transition: transform .7s ease; }
 @media (prefers-reduced-motion: reduce) { .cf-hero-glow, .cf-live-dot { animation: none; } .cf-lift:hover { transform: none; } a.cf-cta::after { display: none; } }
+
+/* The welcome intro on the home page (Intro.tsx). Brand colours only: green on ink. */
+html.cf-intro-pending, html.cf-intro-pending body { background: #ffffff; }
+.cf-intro { position: fixed; inset: 0; z-index: 9999; color: #222; }
+.cf-intro-green { position: absolute; inset: 0; background: var(--color-brand-green); }
+.cf-intro-sheet { position: absolute; inset: 0; background: #fff; display: grid; place-items: center; overflow: hidden; }
+.cf-intro-glow { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.8s ease; background: radial-gradient(260px circle at var(--x) var(--y), rgba(192, 254, 115, 0.55), transparent 70%); }
+.is-welcome .cf-intro-glow { opacity: 1; }
+.cf-intro-stage { position: relative; display: flex; flex-direction: column; align-items: center; padding: 24px; width: min(100%, 1280px); text-align: center; }
+.cf-intro-logo { position: relative; width: min(66vw, 400px); aspect-ratio: 107.9 / 107.4; transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1); animation: cf-intro-in 0.6s ease both; }
+.is-welcome .cf-intro-logo { width: min(26vw, 120px); }
+.cf-intro-mark { display: block; width: 100%; height: 100%; color: #222; }
+.cf-intro-mark-ghost { position: absolute; inset: 0; opacity: 0.12; }
+.cf-intro-fill { position: absolute; inset: 0; }
+.cf-intro-wave { position: absolute; left: -6%; right: -6%; height: 3px; background: #222; box-shadow: 0 0 22px 6px rgba(192, 254, 115, 1); border-radius: 2px; }
+.is-welcome .cf-intro-fill { animation: cf-intro-pop 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+.cf-intro-count { display: flex; align-items: baseline; justify-content: space-between; width: min(66vw, 400px); margin-top: 22px; transition: opacity 0.35s ease, max-height 0.6s ease, margin 0.6s ease; max-height: 120px; }
+.is-welcome .cf-intro-count { opacity: 0; max-height: 0; margin-top: 0; overflow: hidden; }
+.cf-intro-label { font-size: 12px; font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; color: rgba(34, 34, 34, 0.6); }
+.cf-intro-pct { font-size: clamp(56px, 12vw, 96px); font-weight: 800; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: #222; background: linear-gradient(transparent 62%, #c0fe73 62%); padding: 0 0.08em; }
+.cf-intro-pct small { font-size: 0.4em; margin-left: 2px; letter-spacing: 0; }
+.cf-intro-welcome { display: flex; flex-direction: column; align-items: center; max-height: 0; opacity: 0; overflow: hidden; pointer-events: none; transition: max-height 0.01s 0.5s, opacity 0.3s; }
+.is-welcome .cf-intro-welcome { max-height: 600px; opacity: 1; pointer-events: auto; overflow: visible; padding-top: 18px; }
+.cf-intro-welcome h1 { color: #222; margin: 0; }
+.cf-intro-line { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; font-size: clamp(32px, 5.8vw, 88px); font-weight: 800; letter-spacing: -0.04em; line-height: 1.08; text-wrap: balance; max-width: 100%; }
+.cf-intro-word { display: inline-flex; white-space: nowrap; margin: 0 0.14em; }
+.cf-intro-type { position: relative; display: inline-block; }
+.cf-intro-letter { display: inline-block; -webkit-text-stroke: 0.02em #222; paint-order: stroke fill; transition: transform 0.18s ease-out, color 0.18s ease-out; will-change: transform; }
+.cf-intro-caret { display: block; width: 0.07em; height: 0.82em; background: #222; }
+.cf-intro-caret-pos { position: absolute; left: 100%; top: 0; bottom: 0; display: flex; align-items: center; margin-left: 0.04em; pointer-events: none; }
+.cf-intro-caret-pos.is-pre { left: auto; right: 100%; margin: 0 0.04em 0 0; }
+.is-welcome .cf-intro-sheet { cursor: pointer; }
+.cf-intro-skip { position: absolute; top: 18px; right: 18px; min-height: 44px; padding: 0 14px; background: transparent; border: 0; color: rgba(34, 34, 34, 0.6); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.cf-intro-skip:hover { color: #222; text-decoration: underline; text-decoration-color: #c0fe73; text-decoration-thickness: 3px; }
+.is-leaving .cf-intro-sheet { animation: cf-intro-lift 0.75s cubic-bezier(0.76, 0, 0.24, 1) forwards; }
+.is-leaving .cf-intro-green { animation: cf-intro-lift 0.8s 0.12s cubic-bezier(0.76, 0, 0.24, 1) forwards; }
+@keyframes cf-intro-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes cf-intro-pop { 0% { filter: brightness(1); } 35% { filter: brightness(1.7); } 100% { filter: brightness(1); } }
+@keyframes cf-intro-blink { 50% { opacity: 0; } }
+@keyframes cf-intro-fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes cf-intro-lift { to { transform: translateY(-101%); } }
+@media (prefers-reduced-motion: reduce) { .cf-intro * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+/* ---------- White and pastel green brand theme (home page) ----------
+   White (#FFFFFF) and pastel green (#C0FE73) carry the page; ink (#222222) is for type and fine detail only.
+   Tailwind builds colour utilities from these variables, so swapping them inside .theme-wg turns the whole page without touching every class:
+   what was a dark ground is now white, what was white text is now ink. A section marked data-band="green" gets a green ground. .keep-dark keeps a product screen dark. */
+.theme-wg { --color-ink: #ffffff; --color-white: #222222; --color-navy: #ffffff; --color-muted: #4b4b57; background: #fff; color: #222; }
+.theme-wg [data-band="green"] { --color-ink: #c0fe73; --color-navy: #c0fe73; background: #c0fe73; }
+.theme-wg .keep-dark { --color-ink: #222222; --color-white: #ffffff; --color-navy: #191a30; }
+.theme-wg h1, .theme-wg h2, .theme-wg h3, .theme-wg h4 { color: #222; }
+/* green text cannot be read on white or green: type becomes ink, and eyebrows become a green tag */
+.theme-wg .text-brand-green { color: #222; }
+.theme-wg [data-band="green"] .text-brand-green { color: #222; }
+.theme-wg .cf-eyebrow { display: inline-block; background: #c0fe73; color: #222; padding: 3px 10px; border: 1.5px solid #222; }
+.theme-wg [data-band="green"] .cf-eyebrow { background: #fff; }
+.theme-wg .bg-brand-green { color: #222; }
+.theme-wg .border-brand-green { border-color: #222; }
+/* buttons: green with an ink edge on white; white with an ink edge on green */
+.theme-wg a.cf-cta { border-color: #222; }
+.theme-wg a.cf-cta.bg-brand-green { background: #c0fe73; color: #222; box-shadow: 3px 3px 0 #222; }
+.theme-wg a.cf-cta.bg-brand-green:hover { background: #222; color: #c0fe73; box-shadow: 3px 3px 0 #c0fe73; }
+.theme-wg [data-band="green"] a.cf-cta.bg-brand-green { background: #fff; }
+.theme-wg [data-band="green"] a.cf-cta.bg-brand-green:hover { background: #222; color: #fff; }
+.theme-wg a.cf-cta:not(.bg-brand-green) { color: #222; border-color: #222; background: transparent; }
+.theme-wg a.cf-cta:not(.bg-brand-green):hover { background: #222; color: #fff; }
+.theme-wg a.cf-cta::after { display: none; }
+.theme-wg .cf-lift:hover { background-color: rgba(192, 254, 115, .25); }
+.theme-wg .cf-grid-lines { background-image: linear-gradient(to right, rgba(34,34,34,0.08) 1px, transparent 1px); }
+.theme-wg .cf-stripes { background: #c0fe73; }
+.theme-wg ::placeholder { color: #6b6b74; }
+/* Pastel green is the letter colour itself; a thin ink edge keeps it readable on white. */
+.theme-wg .cf-mark { color: #c0fe73; -webkit-text-stroke: 0.045em #222; paint-order: stroke fill; text-shadow: 0.04em 0.05em 0 #222; }
+.theme-wg .cf-hero-frame { border: 2px solid #222; background: #fff; box-shadow: 10px 10px 0 #222; overflow: hidden; }
+.theme-wg .cf-panel { border: 1.5px solid #222; box-shadow: 4px 4px 0 #222; }
+.theme-wg .text-brand-peach, .theme-wg .text-brand-aqua, .theme-wg .text-brand-red { color: #222; }
+.theme-wg a { text-decoration-color: #c0fe73; }
+.theme-wg header.sticky { background: rgba(255, 255, 255, 0.92); border-color: #222; box-shadow: none; }
+.theme-wg [data-band="green"] .border-white\/10, .theme-wg [data-band="green"] .border-white\/15 { border-color: rgba(34, 34, 34, 0.25); }
+
+/* Logo sits on a pastel green tile, as in the brand file. */
+.theme-wg .cf-logo-tile { color:#222; }
+.theme-wg header .cf-logo-tile { background:none; border:0; border-radius:0; padding:0; }
+.theme-wg svg.cf-logo-tile { background:#c0fe73; border:1.5px solid #222; padding:18px 22px; border-radius:16px; box-sizing:content-box; }
+
+/* Problem section: a pile of tilted pills, like a heap of chores. */
+.cf-pill { display:inline-flex; align-items:center; gap:.6rem; padding:.9rem 1.4rem; border-radius:999px; background:#fff; color:#222; border:1.5px solid #222; box-shadow:3px 3px 0 #222; font-weight:600; font-size:.95rem; white-space:nowrap; user-select:none; -webkit-user-select:none; }
+.cf-pile-live { position:relative; overflow-x:clip; height:30rem; max-width:56rem; margin:0 auto; touch-action:pan-y; }
+.cf-pile-live .cf-pill { position:absolute; left:0; top:0; cursor:grab; touch-action:none; will-change:transform; }
+.cf-pile-live .cf-pill:hover, .cf-pile-live[data-held] .cf-pill:active { background:#c0fe73; }
+.cf-pile-live[data-held] { cursor:grabbing; }
+.cf-pile-still { display:flex; flex-wrap:wrap; justify-content:center; gap:1rem .75rem; max-width:56rem; margin:0 auto; }
+@media (min-width:768px) { .cf-pill { font-size:1.05rem; padding:1.1rem 1.8rem; } .cf-pile-live { height:20rem; } }
+.theme-wg .keep-dark h1, .theme-wg .keep-dark h2, .theme-wg .keep-dark h3, .theme-wg .keep-dark h4 { color:#fff; }
+
+/* Nothing on the home page may widen it: a stray card or shadow must never make the page scroll sideways. */
+.theme-wg { overflow-x: clip; }
+
+/* Press distribution hero picture: the dashes travel from the story to each device; each device lifts when hovered. */
+@keyframes cf-flow { to { stroke-dashoffset: -28; } }
+.cf-flow { animation: cf-flow 1.1s linear infinite; }
+.cf-dev, .cf-dev-main { transition: transform 0.3s ease; transform-box: fill-box; transform-origin: center; }
+.cf-dev:hover, .cf-dev-main:hover { transform: scale(1.07); }
+@media (prefers-reduced-motion: reduce) { .cf-flow { animation: none; } .cf-dev, .cf-dev-main { transition: none; } }
+
+/* The home page microphone picture: rings pulse out, cards float, the equaliser moves, the ON AIR light blinks. */
+@keyframes cf-ring { 0% { transform: scale(0.85); opacity: 0.6; } 100% { transform: scale(1.7); opacity: 0; } }
+@keyframes cf-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes cf-eq { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+@keyframes cf-blink-light { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+.cf-ring { animation: cf-ring 3.3s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.cf-float { animation: cf-float 4.2s ease-in-out infinite; }
+.cf-eq { animation: cf-eq 1.1s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom; }
+.cf-blink { animation: cf-blink-light 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .cf-ring, .cf-float, .cf-eq, .cf-blink { animation: none; } .cf-ring { opacity: 0.3; } }

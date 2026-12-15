@@ -82,6 +82,7 @@ async def test_security_headers_and_no_store(client, workspace):
     assert r.headers["x-content-type-options"] == "nosniff" and r.headers["x-frame-options"] == "DENY"
     assert r.headers["referrer-policy"] == "no-referrer" and r.headers["cache-control"] == "no-store"
     assert "camera=()" in r.headers["permissions-policy"]
+    assert "x-powered-by" not in r.headers and "server" not in r.headers
     assert "no-store" not in (await client.get("/health")).headers.get("cache-control", "")
 
 

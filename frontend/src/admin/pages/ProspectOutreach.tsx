@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { safeUrl } from "../../lib/safeUrl";
 import { useRef, useState } from "react";
 import { Link, Navigate, NavLink, useParams } from "react-router-dom";
 import { Pager } from "../../components/Pager";
@@ -7,6 +8,7 @@ import { usePaged } from "../../lib/usePaged";
 import { Button, ErrorBox, Notice } from "../components/ui";
 import { getToken } from "../lib/auth";
 import { useCan } from "../lib/can";
+import { AgentTab } from "./ProspectAgent";
 import { ProspectsTab } from "./Prospects";
 
 const call = adminCall(getToken);
@@ -287,20 +289,25 @@ export function OutreachTab() {
 
 // A section of its own, apart from the conversations with outlets: who to write to, what to say, and the sending.
 export const PROSPECT_OUTREACH = "/prospect-outreach";
-const SECTIONS: [string, string, string][] = [["contacts", "Contacts", "Companies and people to write to: add them by typing or CSV"], ["research", "Research", "Find outlets, blogs and news sites and the contacts they publish, for your review"], ["templates", "Templates", "The emails sent to them, written by you or the agent"], ["sends", "Sends", "Send a template to your contacts from Gmail, a few at a time"]];
+const SECTIONS: [string, string, string][] = [["autopilot", "Autopilot", "Finds startups, gets their contacts and writes to them on its own"], ["contacts", "Found", "Everyone it found, with where each email came from"], ["sends", "Activity", "Who was emailed, who replied, who asked to stop"]];
+// Hand tools, for when you want to do a step yourself instead of leaving it to Autopilot.
+const ADVANCED: [string, string, string][] = [["research", "Research", "Run a one-off search of your own"], ["templates", "Templates", "Write your own emails to use in a send"]];
 
 export function ProspectOutreachAdmin() {
   const tab = useParams()["*"] ?? "";
   const ready = useReadiness();
-  if (!SECTIONS.some(([k]) => k === tab)) return <Navigate to={`${PROSPECT_OUTREACH}/contacts`} replace />;
+  const [more, setMore] = useState(false);
+  if (![...SECTIONS, ...ADVANCED].some(([k]) => k === tab)) return <Navigate to={`${PROSPECT_OUTREACH}/autopilot`} replace />;
   return (
     <div className="space-y-5">
       <div><h1 className="text-2xl font-bold">Prospect outreach</h1><p className="mt-1 text-sm text-muted">Write to startups, companies and media people you choose, from the connected Gmail. This is separate from the conversations with outlets on paid requests (see Outreach).</p></div>
       {ready.data?.blocker && <Notice tone="warn">{ready.data.blocker} <Link className="font-semibold underline" to="/outreach">Open Outreach settings</Link></Notice>}
-      <nav aria-label="Prospect outreach sections" className="flex flex-wrap gap-2 border-b border-line pb-2">
-        {SECTIONS.map(([k, label, hint]) => <NavLink key={k} end to={`${PROSPECT_OUTREACH}/${k}`} title={hint} className={({ isActive }) => `whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-semibold ${isActive ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink"}`}>{label}</NavLink>)}
+      <nav aria-label="Prospect outreach sections" className="-mx-1 flex gap-2 overflow-x-auto border-b border-line px-1 pb-2 sm:flex-wrap sm:overflow-visible">
+        {[...SECTIONS, ...(more || ADVANCED.some(([k]) => k === tab) ? ADVANCED : [])].map(([k, label, hint]) => <NavLink key={k} end to={`${PROSPECT_OUTREACH}/${k}`} title={hint} className={({ isActive }) => `whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-semibold ${isActive ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink"}`}>{label}</NavLink>)}
+        {!ADVANCED.some(([k]) => k === tab) && !more && <button type="button" onClick={() => setMore(true)} className="whitespace-nowrap px-2 py-1.5 text-sm font-semibold text-muted underline">Advanced</button>}
       </nav>
       <main className="space-y-5">
+        {tab === "autopilot" && <AgentTab />}
         {tab === "contacts" && <ProspectsTab />}
         {tab === "research" && <ResearchTab />}
         {tab === "templates" && <TemplatesTab />}
@@ -366,9 +373,9 @@ function FindingRow({ f, checked, onCheck }: { f: Finding; checked: boolean; onC
             <span className={`${chip} ${f.status === "approved" ? "bg-brand-green" : f.status === "rejected" ? "border border-line bg-paper text-muted" : "bg-lime-tint"}`}>{f.status === "pending" ? "Needs review" : f.status[0].toUpperCase() + f.status.slice(1)}</span>
           </div>
           <p className="mt-1">{f.contact_name ? <b>{f.contact_name}</b> : <span className="text-muted">No person named</span>}{f.contact_title ? `, ${f.contact_title}` : ""}{f.email ? <> · <span className={`${chip} bg-paper`}>{f.email}</span></> : <span className="text-muted"> · no email published</span>}</p>
-          {f.article_url && <p className="mt-1 text-xs">Announced: <a className="break-all font-semibold underline" href={f.article_url} target="_blank" rel="noreferrer">{f.article_title || f.article_url}</a>{f.announced ? ` — ${f.announced}` : ""}{f.one_liner ? `. ${f.one_liner}` : ""}</p>}
+          {f.article_url && <p className="mt-1 text-xs">Announced: <a className="break-all font-semibold underline" href={safeUrl(f.article_url)} target="_blank" rel="noreferrer">{f.article_title || f.article_url}</a>{f.announced ? ` — ${f.announced}` : ""}{f.one_liner ? `. ${f.one_liner}` : ""}</p>}
           {f.note && <p className="mt-1 font-semibold text-muted">{f.note}</p>}
-          <p className="mt-1 text-xs text-muted">{f.email_source && <>Email found on <a className="break-all underline" href={f.email_source} target="_blank" rel="noreferrer">{f.email_source}</a>. </>}{f.name_source && f.name_source !== f.email_source && <>Named on <a className="break-all underline" href={f.name_source} target="_blank" rel="noreferrer">{f.name_source}</a>.</>}</p>
+          <p className="mt-1 text-xs text-muted">{f.email_source && <>Email found on <a className="break-all underline" href={safeUrl(f.email_source)} target="_blank" rel="noreferrer">{f.email_source}</a>. </>}{f.name_source && f.name_source !== f.email_source && <>Named on <a className="break-all underline" href={safeUrl(f.name_source)} target="_blank" rel="noreferrer">{f.name_source}</a>.</>}</p>
           {f.evidence && <p className="mt-1 rounded bg-paper p-2 text-xs text-muted">“…{f.evidence}…”</p>}
         </div>
       </div>

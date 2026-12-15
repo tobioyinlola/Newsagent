@@ -173,6 +173,8 @@ async def generate(db, row: NewsVideo):
             file = get_settings().mock_anchor_file
             content = Path(file).read_bytes() if file else b"mock-news-presenter"
         else:
+            if not clip.video_url.startswith("https://"):
+                raise RuntimeError("presenter video address must be https")
             async with httpx.AsyncClient(timeout=300, follow_redirects=True) as client:
                 async with client.stream("GET", clip.video_url) as response:
                     response.raise_for_status()

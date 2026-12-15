@@ -18,6 +18,7 @@ type Output = { kind?: "video" | "thumbnail"; variant?: "light"; name?: string; 
 
 export function createApp(opts: { maxQueue?: number; secret: string; maxConcurrent?: number; maxLight?: number; jobTtlMs?: number; processFn?: typeof processTake; keyFn?: typeof chromaKey; renderFn?: typeof renderOne; thumbFn?: typeof renderThumbnail; analyzeFn?: (url: string) => Promise<Analysis>; normalizeFn?: (file: string) => Promise<void>; lightFn?: (input: string, output: string) => Promise<void> }) {
   const app = express();
+  app.disable("x-powered-by");
   app.use(express.json({ limit: "1mb" }));
   const jobs = new Map<string, Job>();
   // Two lines, so a founder's recording is processed within seconds even while a long render is under way: renders (heavy, few

@@ -11,6 +11,8 @@ const named = <K extends string>(load: () => Promise<Record<K, ComponentType>>, 
   lazy(() => load().then((m) => ({ default: m[name] })));
 
 const Founder = lazy(() => import("./founder/Founder"));
+const Blog = named(() => import("./pages/Blog"), "Blog");
+const BlogPost = named(() => import("./pages/BlogPost"), "BlogPost");
 const Landing = named(() => import("./pages/Landing"), "Landing");
 const Newsroom = named(() => import("./pages/Newsroom"), "Newsroom");
 const LatestStories = named(() => import("./pages/LatestStories"), "LatestStories");
@@ -83,6 +85,8 @@ export function App() {
       <Route path="/press-distribution" element={dark(<DistributionPage />)} />
       <Route path="/contact" element={dark(<Contact />)} />
       <Route path="/contact/t/:token" element={dark(<ContactThread />)} />
+      <Route path="/blog" element={dark(<Blog />)} />
+      <Route path="/blog/:slug" element={dark(<BlogPost />)} />
       <Route path="/case-studies" element={dark(<CaseStudies />)} />
       <Route path="/case-studies/:slug" element={dark(<CaseStudyPage />)} />
       <Route path="/latest-stories" element={dark(<LatestStories />)} />

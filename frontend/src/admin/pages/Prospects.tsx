@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { safeUrl } from "../../lib/safeUrl";
 import { useState } from "react";
 import { Pager } from "../../components/Pager";
 import { adminCall } from "../../lib/support";
@@ -65,10 +66,10 @@ function Row({ p, onSaved, canEdit }: { p: Prospect; onSaved: () => void; canEdi
           {p.one_liner && <p>{p.one_liner}</p>}
           {p.excluded_reason && <p className="font-semibold">Excluded: {p.excluded_reason}</p>}
           <dl className="grid gap-3 sm:grid-cols-2">
-            <div><dt className="text-xs font-semibold uppercase tracking-wide text-muted">Website</dt><dd>{p.website ? <a className={link} href={p.website} target="_blank" rel="noreferrer">{p.website}</a> : "—"}</dd></div>
-            <div><dt className="text-xs font-semibold uppercase tracking-wide text-muted">Found on</dt><dd>{p.source_page ? <a className={link} href={p.source_page} target="_blank" rel="noreferrer">{p.source} listing</a> : p.source}{also.map((a) => <span key={a.page}> · <a className={link} href={a.page} target="_blank" rel="noreferrer">{a.source}</a></span>)}</dd></div>
+            <div><dt className="text-xs font-semibold uppercase tracking-wide text-muted">Website</dt><dd>{p.website ? <a className={link} href={safeUrl(p.website)} target="_blank" rel="noreferrer">{p.website}</a> : "—"}</dd></div>
+            <div><dt className="text-xs font-semibold uppercase tracking-wide text-muted">Found on</dt><dd>{p.source_page ? <a className={link} href={safeUrl(p.source_page)} target="_blank" rel="noreferrer">{p.source} listing</a> : p.source}{also.map((a) => <span key={a.page}> · <a className={link} href={safeUrl(a.page)} target="_blank" rel="noreferrer">{a.source}</a></span>)}</dd></div>
             <div><dt className="text-xs font-semibold uppercase tracking-wide text-muted">Contact</dt><dd>{p.contact_name ? `${p.contact_name}${p.contact_title ? `, ${p.contact_title}` : ""}` : "—"}</dd></div>
-            <div><dt className="text-xs font-semibold uppercase tracking-wide text-muted">Email published at</dt><dd>{p.email_source ? <a className={link} href={p.email_source} target="_blank" rel="noreferrer">{p.email_source}</a> : "—"}{p.email_kind === "unusable" && <span className="block text-muted">This kind of address (careers, jobs, support…) is never used for outreach.</span>}</dd></div>
+            <div><dt className="text-xs font-semibold uppercase tracking-wide text-muted">Email published at</dt><dd>{p.email_source ? <a className={link} href={safeUrl(p.email_source)} target="_blank" rel="noreferrer">{p.email_source}</a> : "—"}{p.email_kind === "unusable" && <span className="block text-muted">This kind of address (careers, jobs, support…) is never used for outreach.</span>}</dd></div>
           </dl>
           {p.flags.length > 0 && <p className="text-muted">Notes from the import: {p.flags.map((f) => f.replaceAll("_", " ")).join(", ")}</p>}
           {canEdit && <Edit p={p} onSaved={onSaved} />}

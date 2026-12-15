@@ -14,7 +14,7 @@ import logging
 import re
 import secrets
 import smtplib
-from datetime import timedelta
+from datetime import UTC, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -242,10 +242,12 @@ def _day():  # noqa: ANN202
 
 
 async def sent_today(db: AsyncSession, campaign_id: str | None = None) -> int:
+    """Every email that went out today, first emails and follow-ups alike (both count against the daily limits)."""
     q = select(func.count()).select_from(ProspectSend).where(ProspectSend.status != "failed", ProspectSend.sent_at >= _day())
+    f = select(func.count()).select_from(ProspectSend).where(ProspectSend.followup_sent_at >= _day(), ProspectSend.followup_error == "")
     if campaign_id:
-        q = q.where(ProspectSend.campaign_id == campaign_id)
-    return int((await db.execute(q)).scalar_one())
+        q, f = q.where(ProspectSend.campaign_id == campaign_id), f.where(ProspectSend.campaign_id == campaign_id)
+    return int((await db.execute(q)).scalar_one()) + int((await db.execute(f)).scalar_one())
 
 
 def problems_before_start(cfg: outreach.OutreachConfig, mailbox_ready: bool) -> str:
@@ -264,12 +266,69 @@ async def _blocked_now(db: AsyncSession, email: str) -> bool:
     ).first() is not None
 
 
+async def _last_email(db: AsyncSession, campaign_id: str):  # noqa: ANN202
+    a = (await db.execute(select(func.max(ProspectSend.sent_at)).where(ProspectSend.campaign_id == campaign_id))).scalar_one()
+    b = (await db.execute(select(func.max(ProspectSend.followup_sent_at)).where(ProspectSend.campaign_id == campaign_id))).scalar_one()
+    times = [t if t.tzinfo else t.replace(tzinfo=UTC) for t in (a, b) if t is not None]
+    return max(times) if times else None
+
+
+async def send_followup(db: AsyncSession, c: ProspectCampaign, cfg: outreach.OutreachConfig, *, now=None) -> str:
+    """Send at most one follow-up for this campaign: to someone we emailed `followup_after_days` ago who has not replied or asked us to stop.
+    Sent in the same thread, once per person. Returns sent | failed | idle | wait | cap | paused."""
+    now = now or utcnow()
+    if not c.followup_body.strip():
+        return "idle"
+    if await sent_today(db, c.id) >= c.daily_cap or await sent_today(db) >= cfg.send_cap_per_day:
+        return "cap"
+    last = await _last_email(db, c.id)
+    if last is not None and now < last + timedelta(minutes=c.gap_minutes) + outreach._jitter(c.gap_minutes * 0.2):
+        return "wait"
+    due = now - timedelta(days=c.followup_after_days)
+    q = (
+        select(ProspectSend)
+        .where(ProspectSend.campaign_id == c.id, ProspectSend.status == "sent", ProspectSend.followup_sent_at.is_(None), ProspectSend.sent_at <= due)
+        .order_by(ProspectSend.sent_at)
+        .limit(1)
+    )
+    send = (await db.execute(q)).scalar_one_or_none()
+    if send is None:
+        return "idle"
+    p = await db.get(Prospect, send.prospect_id)
+    if p is None or p.status != "contacted" or not p.email or await _blocked_now(db, send.email):
+        send.followup_sent_at, send.followup_error = now, "Not sent: they have replied, asked to stop, or are blocked"
+        await db.commit()
+        return "idle"
+    subject = " ".join(fill(c.followup_subject, values_for(p, cfg)).split())[:300] if c.followup_subject.strip() else "Re: " + re.sub(r"^(re:\s*)+", "", send.subject, flags=re.I)
+    _, text = compose(subject, c.followup_body, values_for(p, cfg), cfg)
+    box = await outreach_gmail.address(db)
+    headers = {"Message-ID": outreach.new_message_id(box), "In-Reply-To": send.message_id, "References": send.message_id, "X-Auto-Response-Suppress": "OOF, AutoReply"}
+    if box:
+        headers["List-Unsubscribe"] = f"<mailto:{box}?subject=stop>"
+    send.followup_sent_at, send.followup_subject, send.followup_body = now, subject, text
+    try:
+        mail = await outreach_gmail.provider(db)
+        await mail.send(send.email, subject, text, outreach.html_for(cfg, text), reply_to=outreach.reply_address(send.reply_token, box), headers=headers)
+    except smtplib.SMTPAuthenticationError:
+        send.followup_sent_at = None
+        c.status, c.paused_reason = "paused", "Gmail refused the sign-in. Connect the mailbox again, then resume."
+        await db.commit()
+        return "paused"
+    except Exception as e:  # noqa: BLE001  one bad address must not stop the rest
+        log.exception("prospect follow-up failed")
+        send.followup_error = (type(e).__name__ + ": " + str(e))[:300]
+        await db.commit()
+        return "failed"
+    await db.commit()
+    return "sent"
+
+
 async def send_next(db: AsyncSession, c: ProspectCampaign, cfg: outreach.OutreachConfig, *, now=None) -> str:
     """Send at most one email for this campaign. Returns what happened: sent | failed | idle | wait | cap | paused."""
     now = now or utcnow()
     if await sent_today(db, c.id) >= c.daily_cap or await sent_today(db) >= cfg.send_cap_per_day:
         return "cap"
-    last = (await db.execute(select(func.max(ProspectSend.sent_at)).where(ProspectSend.campaign_id == c.id))).scalar_one()
+    last = await _last_email(db, c.id)
     if last is not None:
         last = last if last.tzinfo else last.replace(tzinfo=now.tzinfo)
         if now < last + timedelta(minutes=c.gap_minutes) + outreach._jitter(c.gap_minutes * 0.2):
@@ -333,6 +392,9 @@ async def deliver_due() -> int:
         async with session_maker()() as db:
             c = await db.get(ProspectCampaign, cid)
             if c is None or c.status != "running":
+                continue
+            if await send_followup(db, c, cfg) == "sent":  # people who are due a follow-up come first
+                sent += 1
                 continue
             sent += await send_next(db, c, cfg) == "sent"
     return sent

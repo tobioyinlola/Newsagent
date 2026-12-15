@@ -247,6 +247,8 @@ async def persist_avatar_video(key: str, out) -> None:
     else:
         import httpx
 
+        if not url.startswith("https://"):
+            raise RuntimeError("anchor video address must be https")
         async with httpx.AsyncClient(timeout=300, follow_redirects=True) as c:
             r = await c.get(url)
             r.raise_for_status()

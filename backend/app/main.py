@@ -18,6 +18,7 @@ from app.routes import (
     auth,
     backoffice,
     billing,
+    blog_posts,
     brand,
     broll,
     card_payments,
@@ -41,6 +42,7 @@ from app.routes import (
     presenter,
     press_release,
     projects,
+    prospect_agent,
     prospect_outreach,
     prospects,
     public_pages,
@@ -182,6 +184,9 @@ def create_app() -> FastAPI:
         ):
             return JSONResponse({"detail": "The back office is not available from this app."}, status_code=403)
         resp = await call_next(request)
+        for leaky in ("x-powered-by", "server"):  # say nothing about the software or its version
+            if leaky in resp.headers:
+                del resp.headers[leaky]
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("X-Frame-Options", "DENY")
         resp.headers.setdefault("Referrer-Policy", "no-referrer")
@@ -232,6 +237,8 @@ def create_app() -> FastAPI:
         newsletter.router,
         geo.router,
         case_studies.router,
+        blog_posts.router,
+        prospect_agent.router,
         prospect_outreach.router,
         research.router,
         prospects.router,

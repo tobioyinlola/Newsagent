@@ -32,8 +32,7 @@ export function NewsletterForm({ className = "" }: { className?: string }) {
   const input = "min-h-11 w-full rounded-lg border border-white/25 bg-white/10 px-3 text-sm text-white placeholder:text-white/50 focus:border-brand-green focus:outline-none";
   return (
     <form onSubmit={submit} aria-label="Subscribe to the newsletter" className={className}>
-      <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-brand-peach">Newsletter</p>
-      <p className="mt-2 text-sm text-white/80">News from the AI newsroom, founder stories and tips for getting your announcement noticed.</p>
+      <p className="text-base font-bold text-white">Join the newsletter</p>
       <div className="mt-3 grid gap-2">
         <label className="block text-xs text-white/70">Name<input className={`${input} mt-1`} name="name" autoComplete="name" maxLength={200} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" /></label>
         <label className="block text-xs text-white/70">Email<input className={`${input} mt-1`} type="email" name="email" autoComplete="email" required maxLength={320} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" /></label>

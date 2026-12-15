@@ -22,6 +22,7 @@ test("the team adds contacts, writes a template with the agent, and sets up a ca
   await expect(page.getByRole("status").filter({ hasText: "2 added" })).toBeVisible();
   await page.screenshot({ path: `${SHOT}/outreach-contacts.png`, fullPage: true });
 
+  await page.getByRole("button", { name: "Advanced" }).click(); // the hand tools
   await page.getByRole("link", { name: "Templates", exact: true }).click();
   await page.getByRole("button", { name: "New template" }).click();
   await page.getByLabel("Let the agent write the first version").fill("Founders of African startups; we turn launch news into a news video and publish it on news sites; ask for a short call.");
@@ -35,7 +36,7 @@ test("the team adds contacts, writes a template with the agent, and sets up a ca
   await page.getByRole("button", { name: "Save template" }).click();
   await expect(page.getByText(`Intro ${stamp}`)).toBeVisible();
 
-  await page.getByRole("link", { name: "Sends", exact: true }).click();
+  await page.getByRole("link", { name: "Activity", exact: true }).click();
   await page.getByRole("button", { name: "New campaign" }).click();
   await page.getByLabel("Campaign name").fill(`First send ${stamp}`);
   await page.getByLabel("Email to send").selectOption({ label: `Intro ${stamp}` });

@@ -24,7 +24,7 @@ export const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-US", 
 
 export function PlayDisc({ size = 44 }: { size?: number }) {
   return (
-    <span aria-hidden="true" className="flex items-center justify-center rounded-full border-2 border-white bg-black/45 text-white" style={{ width: size, height: size }}>
+    <span aria-hidden="true" className="flex items-center justify-center rounded-full border-2 border-[#fff] bg-black/45 text-[#fff]" style={{ width: size, height: size }}>
       <svg viewBox="0 0 24 24" width={size * 0.45} height={size * 0.45} fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
     </span>
   );
@@ -35,11 +35,11 @@ export function StoryThumb({ card, big = false }: { card: StoryCard; big?: boole
   const impression = useRef<HTMLDivElement>(null);
   useStoryImpression(impression, card.category ? "" : card.slug);
   return (
-    <div ref={impression} className="relative aspect-video w-full overflow-hidden rounded-sm bg-white/5">
+    <div ref={impression} className="relative aspect-video w-full overflow-hidden rounded-xl bg-white/5">
       {card.thumbnail_url ? <img src={card.thumbnail_url} alt="" className="h-full w-full object-cover" loading="lazy" /> : <div className="h-full w-full bg-gradient-to-br from-brand-purple/60 to-ink" />}
       <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-      <div className="absolute bottom-3 left-3 flex items-center gap-2 text-sm font-semibold text-white">
-        {card.has_video !== false ? <PlayDisc size={big ? 56 : 40} /> : <span className="rounded-full border border-white/50 bg-black/40 px-3 py-1 text-xs">Read story →</span>}
+      <div className="absolute bottom-3 left-3 flex items-center gap-2 text-sm font-semibold text-[#fff]">
+        {card.has_video !== false ? <PlayDisc size={big ? 56 : 40} /> : <span className="rounded-full border border-white/50 bg-black/40 px-3 py-1 text-xs text-[#fff]">Read story →</span>}
         {card.duration_s != null && <span>{clock(card.duration_s)}</span>}
       </div>
     </div>
@@ -50,12 +50,12 @@ export function StoryThumb({ card, big = false }: { card: StoryCard; big?: boole
 export function StoryTile({ card, fluid = false, grid = false }: { card: StoryCard; fluid?: boolean; grid?: boolean }) {
   const size = fluid ? "w-full" : grid ? "w-[78vw] shrink-0 snap-start sm:w-[320px] lg:w-full" : "w-[78vw] shrink-0 snap-start sm:w-[320px]";
   return (
-    <Link to={storyPath(card.slug)} className={`group block ${size} rounded-sm border border-white/15 bg-white/[0.03] p-0 hover:border-brand-green`}>
+    <Link to={storyPath(card.slug)} className={`group flex h-full flex-col ${size} overflow-hidden rounded-2xl border-[1.5px] border-[#222] bg-[#fff] p-2 transition-shadow duration-300 hover:shadow-[5px_5px_0_#222]`}>
       <StoryThumb card={card} />
-      <div className="space-y-1 p-3">
-        {card.industry && <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-brand-green">{card.industry}</p>}
-        <p className="line-clamp-2 font-bold leading-snug text-white group-hover:text-brand-green">{card.title}</p>
-        <p className="text-xs text-white/60">{card.company} · {dayOf(card.published_at)}</p>
+      <div className="flex flex-1 flex-col gap-2 p-3">
+        {card.industry && <span className="self-start rounded-full bg-[#c0fe73] px-2.5 py-0.5 text-[11px] font-bold text-[#222]">{card.industry}</span>}
+        <p className="line-clamp-2 font-bold leading-snug text-[#222] underline-offset-4 group-hover:underline">{card.title}</p>
+        <p className="mt-auto text-xs text-[#222]/60">{card.company} · {dayOf(card.published_at)}</p>
       </div>
     </Link>
   );
@@ -85,8 +85,8 @@ export function ScrollRow({ label, children, count, grid = false }: { label: str
           {Array.from({ length: Math.min(pages, 8) }, (_, i) => <span key={i} className={`h-1.5 w-1.5 rounded-full ${i === page ? "bg-white" : "bg-white/30"}`} />)}
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={() => go(-1)} aria-label={`Scroll ${label} left`} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/40 text-white hover:border-brand-green hover:text-brand-green"><span aria-hidden="true">‹</span></button>
-          <button type="button" onClick={() => go(1)} aria-label={`Scroll ${label} right`} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/70 text-white hover:border-brand-green hover:text-brand-green"><span aria-hidden="true">›</span></button>
+          <button type="button" onClick={() => go(-1)} aria-label={`Scroll ${label} left`} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/40 text-white hover:bg-[#c0fe73] hover:text-[#222]"><span aria-hidden="true">‹</span></button>
+          <button type="button" onClick={() => go(1)} aria-label={`Scroll ${label} right`} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/70 text-white hover:bg-[#c0fe73] hover:text-[#222]"><span aria-hidden="true">›</span></button>
         </div>
       </div>
     </div>
