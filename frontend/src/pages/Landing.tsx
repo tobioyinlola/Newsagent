@@ -8,7 +8,6 @@ import { Link } from "react-router-dom";
 import { api, unwrap } from "../api/client";
 import { Logo } from "../components/Logo";
 import { OutletLogoStrip } from "../components/OutletLogoStrip";
-import { PillPile } from "../components/PillPile";
 import { RegionalPackages } from "../components/RegionalPackages";
 import { BannerArt } from "../components/BannerArt";
 import { Testimonials } from "../components/Testimonials";
@@ -573,32 +572,6 @@ function Outlets() {
   );
 }
 
-const PAIN_POINTS: { label: string; tilt: number; icon: ReactNode }[] = [
-  { label: "Writing the press release", tilt: -7, icon: <path d="M5 4h10l4 4v12H5zM8 12h8M8 16h6" /> },
-  { label: "No video of the founder", tilt: 5, icon: <path d="M3 7h12v10H3zM15 11l6-3v8l-6-3" /> },
-  { label: "Finding the right journalists", tilt: -4, icon: <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5" /> },
-  { label: "Agency retainers", tilt: 8, icon: <path d="M12 3v18M16 7H10a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H7" /> },
-  { label: "Cold pitches, no reply", tilt: -6, icon: <path d="M3 6h18v12H3zM3 7l9 7 9-7" /> },
-  { label: "Weeks of waiting", tilt: 4, icon: <path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2" /> },
-  { label: "Unknown outlets", tilt: -9, icon: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /> },
-  { label: "Launch day, no coverage", tilt: 6, icon: <path d="M4 20l5-5M14 4c4 0 6 2 6 6l-7 7-6-6zM15 9h.01" /> },
-];
-
-function Problem() {
-  return (
-    <section id="problem" className="border-t border-white/15 px-4 py-20 md:px-8" aria-labelledby="problem-title">
-      <div className="mx-auto max-w-5xl text-center">
-        <Reveal><h2 id="problem-title" className="text-4xl leading-[1.05] tracking-tight text-white md:text-7xl">
-          Businesses spend too long chasing coverage
-        </h2></Reveal>
-        <Reveal><p className="mx-auto mt-6 max-w-xl text-sm text-white/80 md:text-base">Big news deserves to be seen. But getting it in front of the press means a release, a video, a media list and a lot of waiting, so most announcements go out quietly or not at all.</p></Reveal>
-        <div className="mt-12 md:mt-16"><PillPile pills={PAIN_POINTS} /></div>
-        <Reveal><p className="mx-auto mt-14 max-w-xl text-lg font-semibold text-white md:text-xl">Cover Founder does all of it in one 10 minute interview.</p></Reveal>
-      </div>
-    </section>
-  );
-}
-
 export function Landing() {
   const signedIn = Boolean(getToken());
   useEffect(() => { // arriving from another page at /#how or /#faq: the page loads after the browser looked for the section
@@ -622,7 +595,6 @@ export function Landing() {
           <Rise order={4}><div className="cf-hero-frame relative z-10 mx-auto mt-12 max-w-5xl"><img src="/hero-studio.jpg" alt="The Cover Founder news studio set" width={1920} height={1071} fetchPriority="high" decoding="async" className="aspect-[16/8] w-full object-cover" style={{ objectPosition: "57% 46%" }} /></div></Rise>
         </section>
         <Outlets />
-        <Problem />
         <HowDistributionWorks cta={<Cta to="/press-distribution" primary>See how distribution works</Cta>} />
         <FeaturedOutlets />
         <RegionalPackages />
