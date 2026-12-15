@@ -595,8 +595,8 @@ export function Landing() {
           <Rise order={4}><div className="cf-hero-frame relative z-10 mx-auto mt-12 max-w-5xl"><img src="/hero-studio.jpg" alt="The Cover Founder news studio set" width={1920} height={1071} fetchPriority="high" decoding="async" className="aspect-[16/8] w-full object-cover" style={{ objectPosition: "57% 46%" }} /></div></Rise>
         </section>
         <Outlets />
-        <HowDistributionWorks cta={<Cta to="/press-distribution" primary>See how distribution works</Cta>} />
         <FeaturedOutlets />
+        <HowDistributionWorks cta={<Cta to="/press-distribution" primary>See how distribution works</Cta>} />
         <RegionalPackages />
         <div className="overflow-hidden border-y border-brand-green/40 bg-ink py-3" aria-hidden="true">
           <div className="cf-ticker flex w-max whitespace-nowrap font-mono text-sm text-white/80"><span>{ticker.repeat(4)}</span><span>{ticker.repeat(4)}</span></div>
