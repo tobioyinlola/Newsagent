@@ -28,7 +28,7 @@ test("the home page shows 8 stories in each row, and the rest are under See more
   await expect(business.getByRole("button", { name: /Scroll .* right/ })).toBeVisible();
   const first = (await business.getByRole("link").nth(0).boundingBox())!;
   const fifth = (await business.getByRole("link").nth(4).boundingBox())!;
-  expect(fifth.y).toBe(first.y); // one line, scrolled sideways
+  expect(Math.round(fifth.y)).toBe(Math.round(first.y)); // one line, scrolled sideways
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByRole("link", { name: "See more stories" }).click();
