@@ -40,6 +40,7 @@ PERMISSIONS: tuple[Perm, ...] = (
     Perm("marketing.manage", "Create segments, copy and workflows, and send marketing email", "Marketing"),
     Perm("support.manage", "Read and answer customer support requests", "Support"),
     Perm("casestudies.manage", "Write, publish and take down case studies", "Marketing"),
+    Perm("referrals.manage", "Create and track partner referral codes", "Marketing"),
     Perm("audit.view", "See the audit log", "Security"),
     Perm("team.manage", "Invite and manage the back-office team", "Security"),
 )
@@ -76,7 +77,7 @@ ROLES: tuple[Role, ...] = (
         "Everything in Marketing (segments, email copy, campaigns, newsletter, announcements) and case studies, plus support requests and read-only "
         "sight of customers, the queue and the overview. No money, settings, team or audit access.",
         frozenset(
-            {"overview.view", "customers.view", "operations.view", "marketing.view", "marketing.manage", "casestudies.manage", "support.manage"}
+            {"overview.view", "customers.view", "operations.view", "marketing.view", "marketing.manage", "casestudies.manage", "referrals.manage", "support.manage"}
         ),
     ),
     Role(

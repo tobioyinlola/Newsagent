@@ -116,7 +116,7 @@ export function Signup() {
   const inviteCode = params.get("code") ?? "";
   const [referralCode] = useState(() => {
     const incoming = params.get("ref");
-    const valid = incoming && /^[A-Za-z0-9_-]{24}$/.test(incoming) ? incoming : null;
+    const valid = incoming && /^[A-Za-z0-9_-]{3,24}$/.test(incoming) ? incoming : null;
     try {
       if (valid) sessionStorage.setItem("newsagent.referral", valid);
       return valid ?? sessionStorage.getItem("newsagent.referral") ?? undefined;
