@@ -46,7 +46,7 @@ export function ReferralCodesAdmin() {
   const remove = (c: Code) => run(async () => { if (!window.confirm(`Delete the code “${c.code}”? Links that use it will stop being tracked.`)) return; await call(`/${c.id}`, "DELETE"); setOpen(null); await load(); setMessage("Code deleted."); });
   return (
     <div className="space-y-5">
-      <div><h1 className="text-3xl font-bold">Referral codes</h1><p className="mt-2 max-w-2xl text-sm text-muted">Make a code for a person or partner, give them its link, and see what they bring in: businesses that sign up with it and the credits those businesses buy. Customers’ own referral links are separate and still work as before.</p></div>
+      <h1 className="text-3xl font-bold">Referral codes</h1>
       <ErrorBox error={error} />{message && <p role="status" className="break-words rounded-lg bg-lime-tint p-3 text-sm">{message}</p>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"><Stat label="Signups" value={rows.totals.signups} /><Stat label="Videos created" value={rows.totals.videos} /><Stat label="Bought credits (businesses)" value={rows.totals.buyers} /><Stat label="Credits purchased" value={num(rows.totals.credits_bought)} /><Stat label="Distribution requests" value={rows.totals.distributions} /></div>
       <form className="space-y-4 rounded-xl border border-line bg-white p-5" aria-label="New referral code" onSubmit={(e) => { e.preventDefault(); void create(); }}>
