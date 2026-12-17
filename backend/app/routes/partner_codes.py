@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth import Principal, require
 from app.config import get_settings
 from app.db import get_session
-from app.models import Checkout, DistributionRequest, PartnerCode, PartnerSignup, Project, ReferralLink, Workspace
+from app.models import Checkout, DistributionRequest, PartnerCode, PartnerSignup, Project, ReferralLink, User, Workspace
 from app.models.base import new_id
 from app.services import paging, partners
 from app.services.audit import audit
@@ -183,11 +183,22 @@ async def admin_get(id: str, p: Principal = Depends(require(MANAGE)), db: AsyncS
                 )
             ).all()
         )
+    owners: dict[str, str] = {}
+    if ids:  # the business's owner is the contact: the role "owner" on the workspace
+        for wid, email in (
+            await db.execute(
+                select(User.workspace_id, User.email)
+                .where(User.workspace_id.in_(ids))
+                .order_by(User.role.desc(), User.id)
+            )
+        ).all():
+            owners.setdefault(wid, email)
     return {
         **_row(row, (await partners.stats(db, [id]))[id]),
         "businesses": [
             {
                 "name": n,
+                "email": owners.get(wid, ""),
                 "signed_up": at,
                 "credits_bought": bought.get(wid, "0"),
                 "videos": videos.get(wid, 0),
