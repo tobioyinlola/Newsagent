@@ -19791,6 +19791,58 @@
         ]
       }
     },
+    "/v1/admin/outreach/outlets-without-contact": {
+      "get": {
+        "description": "Every outlet that has no contact email saved yet, so the team knows whose contact to find.",
+        "operationId": "outlets_without_contact_v1_admin_outreach_outlets_without_contact_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Outlets Without Contact V1 Admin Outreach Outlets Without Contact Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Outlets Without Contact",
+        "tags": [
+          "outreach"
+        ]
+      }
+    },
     "/v1/admin/outreach/preview": {
       "post": {
         "description": "What a template looks like with sample details (nothing is sent).",
