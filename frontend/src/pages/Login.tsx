@@ -114,14 +114,15 @@ const INDUSTRIES: [Industry, string, string][] = [
 export function Signup() {
   const [params] = useSearchParams();
   const inviteCode = params.get("code") ?? "";
-  const [referralCode] = useState(() => {
+  const [referralInput, setReferralInput] = useState(() => {
     const incoming = params.get("ref");
     const valid = incoming && /^[A-Za-z0-9_-]{3,24}$/.test(incoming) ? incoming : null;
     try {
       if (valid) sessionStorage.setItem("newsagent.referral", valid);
-      return valid ?? sessionStorage.getItem("newsagent.referral") ?? undefined;
-    } catch { return valid ?? undefined; }
+      return valid ?? sessionStorage.getItem("newsagent.referral") ?? "";
+    } catch { return valid ?? ""; }
   });
+  const referralCode = /^[A-Za-z0-9_-]{3,24}$/.test(referralInput.trim()) ? referralInput.trim() : undefined; // optional; anything else is simply not sent
   const [business, setBusiness] = useState("");
   const [city, setCity] = useState("");
   const [country, setCountry] = useState("");
@@ -186,8 +187,7 @@ export function Signup() {
               <p>You have been invited to set up <strong>{preview.data?.workspace_name}</strong> as <strong>{preview.data?.email_hint}</strong>. Choose a password; then we will email a code to confirm it is you.</p>
             ) : (
               <>
-                {referralCode && <Notice tone="info">You're joining through a referral link. It costs you nothing and changes nothing for you.</Notice>}
-                <p>Create a free workspace for your business. We'll email you a 6-digit code to confirm your email before you get in.</p>
+                <p>Create a free workspace for your business.</p>
                 <Field label="Business name">{(id) => <input id={id} required minLength={2} maxLength={200} autoComplete="organization" className={inputCls} value={business} onChange={(e) => setBusiness(e.target.value)} />}</Field>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Country">{(id) => <Combobox id={id} required strict autoComplete="country-name" placeholder="Start typing, or pick" options={countries.map((c) => c.name)} value={country} onChange={(v) => { setCountry(v); if (v !== country) setCity(""); }} />}</Field>
@@ -203,6 +203,7 @@ export function Signup() {
                   <Field label="Your industry" hint="In a few words, for example “Marine salvage”.">{(id) => <input id={id} required minLength={2} maxLength={100} autoFocus className={inputCls} value={industryOther} onChange={(e) => setIndustryOther(e.target.value)} />}</Field>
                 )}
                 <Field label="Work email">{(id) => <input id={id} type="email" required autoComplete="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
+                <Field label="Referral code (optional)" hint="Someone told you to use a code? Enter it here.">{(id) => <input id={id} maxLength={24} autoComplete="off" autoCapitalize="none" spellCheck={false} pattern="[A-Za-z0-9_\-]{3,24}|" title="3 to 24 letters, numbers, hyphens or underscores" className={inputCls} value={referralInput} onChange={(e) => setReferralInput(e.target.value)} />}</Field>
               </>
             )}
             <PasswordField value={password} onChange={setPassword} autoComplete="new-password" hint="At least 10 characters." />

@@ -97,3 +97,26 @@ test("the home page's two main buttons say what they do and go to the right plac
   await page.getByRole("link", { name: "Get media attention" }).click();
   await expect(page).toHaveURL(/\/press-distribution$/);
 });
+
+test("sign-up has an optional referral code field, filled from a link, and no emailed-code blurb", async ({ page }) => {
+  await page.goto("/signup?ref=ada-obi");
+  await expect(page.getByText("6-digit code to confirm your email before you get in")).toHaveCount(0);
+  const field = page.getByLabel("Referral code (optional)");
+  await expect(field).toHaveValue("ada-obi");
+  let sent: { referral_code?: string } = {};
+  await page.route("**/v1/auth/signup/start", (r) => { sent = r.request().postDataJSON(); return r.fulfill({ json: { email_hint: "a***@x.com", expires_in_s: 600 } }); });
+  await field.fill("Partner_7");
+  await page.getByLabel("Business name").fill("NewBiz Ltd");
+  await page.getByLabel("Country").fill("Nigeri");
+  await page.getByRole("option", { name: "Nigeria" }).click();
+  await page.getByLabel("City").fill("Lago");
+  await page.getByRole("option", { name: "Lagos", exact: true }).first().click();
+  await page.getByLabel("Industry").selectOption("technology");
+  await page.getByLabel("Work email").fill("someone@newbiz.example.com");
+  await page.getByLabel("Password", { exact: true }).fill("correct horse battery");
+  await page.getByLabel("Confirm password", { exact: true }).fill("correct horse battery");
+  await page.getByLabel(/I have read and agree to the Terms of Use/).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByLabel("6-digit code")).toBeVisible();
+  expect(sent.referral_code).toBe("Partner_7");
+});
