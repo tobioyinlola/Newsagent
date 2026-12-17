@@ -172,3 +172,13 @@ async def test_the_team_can_read_a_conversation_and_reply_in_it(client, distribu
         await client.post(f"/v1/admin/outreach/threads/{empire['id']}/reply", json={"body": "Again?"}, headers=OPS)
     ).status_code == 409
     assert (await client.get("/v1/admin/outreach/threads", headers=OWNER)).status_code in {401, 403}
+
+
+async def test_outlets_without_a_contact_email_are_listed(client, workspace):
+    before = (await client.get("/v1/admin/outreach/outlets-without-contact", headers=OPS)).json()
+    assert before["missing"] == before["total"] > 0
+    await client.post("/v1/admin/outreach/contacts/apply", json={"text": CONTACTS, "enable_automatic": True}, headers=OPS)
+    after = (await client.get("/v1/admin/outreach/outlets-without-contact", headers=OPS)).json()
+    names = [o["name"] for o in after["outlets"]]
+    assert after["missing"] == before["missing"] - 2
+    assert "Empire Magazine Africa" not in names and "Techpoint Africa" not in names

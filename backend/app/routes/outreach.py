@@ -646,6 +646,21 @@ class ContactIn(BaseModel):
     emails: list[EmailStr] = Field(min_length=1, max_length=6)  # the first is the main contact; the others are copied on every email
 
 
+@router.get("/v1/admin/outreach/outlets-without-contact")
+async def outlets_without_contact(
+    p: Principal = Depends(require("operations.view")), db: AsyncSession = Depends(get_session)
+) -> dict:
+    """Every outlet that has no contact email saved yet, so the team knows whose contact to find."""
+    outlets = await catalog_service.catalog(db, admin=True)
+    missing = [
+        {"id": o["id"], "name": o["name"], "country": o.get("country") or "", "topic": o.get("topic") or ""}
+        for o in outlets
+        if not (o.get("contact_email") or "").strip()
+    ]
+    missing.sort(key=lambda o: o["name"].lower())
+    return {"total": len(outlets), "missing": len(missing), "outlets": missing}
+
+
 @router.get("/v1/admin/outreach/needs-contact")
 async def needs_contact(
     pg: paging.Page = Depends(paging.page(25, 100)),

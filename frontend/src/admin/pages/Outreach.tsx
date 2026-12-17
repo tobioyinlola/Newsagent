@@ -8,6 +8,7 @@ import { OutreachMailbox, type MailboxStatus } from "../components/OutreachMailb
 import { Pager } from "../../components/Pager";
 import { usePaged } from "../../lib/usePaged";
 import { OutreachNeedsContact } from "../components/OutreachNeedsContact";
+import { OutletsWithoutContact } from "../components/OutletsWithoutContact";
 import { TestSend } from "../components/OutreachTestSend";
 
 const request = <T,>(path: string, method = "GET", body?: unknown) => distributionApi<T>(path, getToken(), method, body);
@@ -341,7 +342,7 @@ export function OutreachAdmin() {
       {tab === "inbox" && <Conversations />}
       {tab === "mailbox" && cfg.data && <OutreachMailbox status={cfg.data.mailbox} canManage={canManage} onChanged={changed} />}
       {tab === "settings" && cfg.data && <Settings data={cfg.data} />}
-      {tab === "contacts" && <div className="space-y-4"><OutreachNeedsContact canManage={canManage} onGoMailbox={() => setTab("mailbox")} /><Contacts /></div>}
+      {tab === "contacts" && <div className="space-y-4"><OutreachNeedsContact canManage={canManage} onGoMailbox={() => setTab("mailbox")} /><OutletsWithoutContact /><Contacts /></div>}
     </div>
   );
 }
