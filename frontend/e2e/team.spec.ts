@@ -17,7 +17,7 @@ test("an owner invites a team member with a role; they join and only get what th
   await page.goto("/admin/team");
   await expect(page.getByRole("heading", { name: "Team", exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: "Back-office team" }).getByRole("row", { name: /ops@example.com.*owner/i })).toBeVisible();
-  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Name (optional)").fill("Sam Support");
   await page.getByLabel("Role").selectOption("support");
   await expect(page.getByText("Helps customers and keeps videos moving")).toBeVisible();
@@ -49,7 +49,7 @@ test("an owner invites a team member with a role; they join and only get what th
   const nav = sidebar(sam);
   for (const name of ["Customers", "Operations", "Review queue", "Jobs"]) await expect(nav.getByRole("link", { name })).toBeVisible();
   for (const name of ["Revenue", "Credits", "Team", "Presenter clips", "Audit log", "Costs"]) await expect(nav.getByRole("link", { name })).toHaveCount(0);
-  await expect(nav.getByText("Support", { exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Support", exact: true })).toBeVisible();
   await sam.goto("/admin/revenue");
   await expect(sam.getByText("Your role doesn't include this part of the back office")).toBeVisible();
   await sam.goto("/admin/team");
@@ -73,7 +73,7 @@ test("an owner invites a team member with a role; they join and only get what th
   await expect(active).toContainText("suspended");
   await sam.goto("/admin");
   await expect(sam).toHaveURL(/\/admin\/login/);
-  await sam.getByLabel("Email").fill(email);
+  await sam.getByLabel("Email", { exact: true }).fill(email);
   await sam.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await sam.getByRole("button", { name: "Sign in" }).click();
   await expect(sam.getByRole("alert")).toContainText("don't match"); // suspended people can't sign in
@@ -98,7 +98,7 @@ test("a custom role gets exactly the ticked permissions, and an admin can't hand
   const email = `custom${Date.now()}@team.example.com`;
   await asOwner(page);
   await page.goto("/admin/team");
-  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Role").selectOption("custom");
   await expect(page.getByRole("button", { name: "Send invitation" })).toBeDisabled(); // nothing ticked yet
   await page.getByLabel("See the overview and system health").check();
