@@ -5,7 +5,8 @@ from decimal import Decimal
 
 from sqlalchemy import func, select
 
-from app.models import Checkout, PartnerSignup, ReferralReward, User
+from app.models import Checkout, DistributionRequest, PartnerSignup, Project, ReferralReward, User
+from app.models.base import utcnow
 from tests.conftest import OPS, OWNER
 from tests.test_referrals import begin, link
 
@@ -38,6 +39,10 @@ async def test_a_code_is_made_for_a_person_and_signups_and_purchases_are_tracked
                 workspace_id=wid, credits=Decimal("5"), amount_usd=Decimal("2"), provider="stripe", status="pending"
             )
         )
+        db.add(Project(workspace_id=wid, completed_at=utcnow()))  # a finished video
+        db.add(Project(workspace_id=wid))  # a draft is not counted
+        db.add(DistributionRequest(workspace_id=wid, created_by="first@example.com", submitted_at=utcnow()))
+        db.add(DistributionRequest(workspace_id=wid, created_by="first@example.com"))  # not submitted: not counted
         await db.commit()
         assert (await db.execute(select(func.count(PartnerSignup.id)))).scalar_one() == 2
         assert (
@@ -50,9 +55,15 @@ async def test_a_code_is_made_for_a_person_and_signups_and_purchases_are_tracked
         and Decimal(row["credits_bought"]) == 40
         and Decimal(row["revenue_usd"]) == 20
     )
-    assert listing["totals"]["signups"] == 2
+    assert (row["videos"], row["distributions"]) == (1, 1)
+    assert (
+        listing["totals"]["signups"] == 2
+        and listing["totals"]["videos"] == 1
+        and listing["totals"]["distributions"] == 1
+    )
     detail = (await client.get(f"/v1/admin/referral-codes/{made['id']}", headers=OPS)).json()
     assert len(detail["businesses"]) == 2 and "email" not in detail["businesses"][0]
+    assert sorted((b["videos"], b["distributions"]) for b in detail["businesses"]) == [(0, 0), (1, 1)]
 
 
 async def test_codes_are_unique_validated_pausable_and_kept_once_used(client, workspace, maker):

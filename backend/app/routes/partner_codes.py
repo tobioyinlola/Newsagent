@@ -6,14 +6,14 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import Principal, require
 from app.config import get_settings
 from app.db import get_session
-from app.models import Checkout, PartnerCode, PartnerSignup, ReferralLink, Workspace
+from app.models import Checkout, DistributionRequest, PartnerCode, PartnerSignup, Project, ReferralLink, Workspace
 from app.models.base import new_id
 from app.services import paging, partners
 from app.services.audit import audit
@@ -112,6 +112,8 @@ async def admin_list(
         "signups": sum(v["signups"] for v in everyone.values()),
         "buyers": sum(v["buyers"] for v in everyone.values()),
         "credits_bought": str(sum(float(v["credits_bought"]) for v in everyone.values())),
+        "videos": sum(v["videos"] for v in everyone.values()),
+        "distributions": sum(v["distributions"] for v in everyone.values()),
     }
     return {"items": [_row(r, st[r.id]) for r in rows], "totals": totals, **paging.meta(pg, total)}
 
@@ -151,8 +153,6 @@ async def admin_get(id: str, p: Principal = Depends(require(MANAGE)), db: AsyncS
     ).all()
     bought: dict[str, str] = {}
     if signed:
-        from sqlalchemy import func
-
         for wid, credits in (
             await db.execute(
                 select(Checkout.workspace_id, func.sum(Checkout.credits))
@@ -161,9 +161,40 @@ async def admin_get(id: str, p: Principal = Depends(require(MANAGE)), db: AsyncS
             )
         ).all():
             bought[wid] = str(credits)
+    ids = [s[1] for s in signed]
+    videos: dict[str, int] = {}
+    dists: dict[str, int] = {}
+    if ids:
+        videos = dict(
+            (
+                await db.execute(
+                    select(Project.workspace_id, func.count(Project.id))
+                    .where(Project.workspace_id.in_(ids), Project.completed_at.is_not(None))
+                    .group_by(Project.workspace_id)
+                )
+            ).all()
+        )
+        dists = dict(
+            (
+                await db.execute(
+                    select(DistributionRequest.workspace_id, func.count(DistributionRequest.id))
+                    .where(DistributionRequest.workspace_id.in_(ids), DistributionRequest.submitted_at.is_not(None))
+                    .group_by(DistributionRequest.workspace_id)
+                )
+            ).all()
+        )
     return {
         **_row(row, (await partners.stats(db, [id]))[id]),
-        "businesses": [{"name": n, "signed_up": at, "credits_bought": bought.get(wid, "0")} for at, wid, n in signed],
+        "businesses": [
+            {
+                "name": n,
+                "signed_up": at,
+                "credits_bought": bought.get(wid, "0"),
+                "videos": videos.get(wid, 0),
+                "distributions": dists.get(wid, 0),
+            }
+            for at, wid, n in signed
+        ],
     }
 
 

@@ -5,7 +5,7 @@ import re
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Checkout, PartnerCode, PartnerSignup, User
+from app.models import Checkout, DistributionRequest, PartnerCode, PartnerSignup, Project, User
 from app.services.audit import audit
 
 CODE_RE = re.compile(r"[a-z0-9][a-z0-9_-]{2,23}")
@@ -42,7 +42,10 @@ async def attribute(db: AsyncSession, code: str | None, user: User) -> bool:
 
 async def stats(db: AsyncSession, ids: list[str]) -> dict[str, dict]:
     """Per code: businesses signed up, how many of them have bought credits, and what they have bought (paid checkouts only)."""
-    out = {i: {"signups": 0, "buyers": 0, "credits_bought": "0", "revenue_usd": "0"} for i in ids}
+    out = {
+        i: {"signups": 0, "buyers": 0, "credits_bought": "0", "revenue_usd": "0", "videos": 0, "distributions": 0}
+        for i in ids
+    }
     if not ids:
         return out
     for pid, n in (
@@ -68,4 +71,18 @@ async def stats(db: AsyncSession, ids: list[str]) -> dict[str, dict]:
     ).all()
     for pid, buyers, credits, usd in rows:
         out[pid].update(buyers=buyers, credits_bought=str(credits), revenue_usd=str(usd))
+    # videos finished and distribution requests submitted by the businesses that signed up with each code
+    for key, model, done in (
+        ("videos", Project, Project.completed_at),
+        ("distributions", DistributionRequest, DistributionRequest.submitted_at),
+    ):
+        for pid, n in (
+            await db.execute(
+                select(PartnerSignup.partner_code_id, func.count(model.id))
+                .join(model, model.workspace_id == PartnerSignup.workspace_id)
+                .where(PartnerSignup.partner_code_id.in_(ids), done.is_not(None))
+                .group_by(PartnerSignup.partner_code_id)
+            )
+        ).all():
+            out[pid][key] = n
     return out

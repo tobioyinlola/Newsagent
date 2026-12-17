@@ -3,10 +3,10 @@ import { Pager } from "../../components/Pager";
 import { Button, ErrorBox, Notice } from "../components/ui";
 import { getToken } from "../lib/auth";
 
-type Stats = { signups: number; buyers: number; credits_bought: string; revenue_usd: string };
+type Stats = { signups: number; buyers: number; credits_bought: string; revenue_usd: string; videos: number; distributions: number };
 type Code = Stats & { id: string; code: string; link: string; person_name: string; email: string; note: string; status: "active" | "paused"; created_by: string; created_at: string };
-type Page = { items: Code[]; total: number; totals: { signups: number; buyers: number; credits_bought: string } };
-type Detail = Code & { businesses: { name: string; signed_up: string; credits_bought: string }[] };
+type Page = { items: Code[]; total: number; totals: { signups: number; buyers: number; credits_bought: string; videos: number; distributions: number } };
+type Detail = Code & { businesses: { name: string; signed_up: string; credits_bought: string; videos: number; distributions: number }[] };
 
 async function call<T>(path = "", method = "GET", data?: unknown): Promise<T> {
   const r = await fetch(`${import.meta.env.VITE_API_URL ?? ""}/v1/admin/referral-codes${path}`, { method, headers: { Authorization: `Bearer ${getToken() ?? ""}`, "Content-Type": "application/json" }, ...(data === undefined ? {} : { body: JSON.stringify(data) }) });
@@ -21,7 +21,7 @@ const Badge = ({ status }: { status: string }) => <span className={`inline-flex 
 const Stat = ({ label, value }: { label: string; value: string | number }) => <div className="rounded-xl border border-line bg-white p-4"><p className="text-2xl font-bold">{value}</p><p className="mt-1 text-xs text-muted">{label}</p></div>;
 
 export function ReferralCodesAdmin() {
-  const [rows, setRows] = useState<Page>({ items: [], total: 0, totals: { signups: 0, buyers: 0, credits_bought: "0" } });
+  const [rows, setRows] = useState<Page>({ items: [], total: 0, totals: { signups: 0, buyers: 0, credits_bought: "0", videos: 0, distributions: 0 } });
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
   const [form, setForm] = useState({ person_name: "", email: "", code: "", note: "" });
@@ -48,7 +48,7 @@ export function ReferralCodesAdmin() {
     <div className="space-y-5">
       <div><h1 className="text-3xl font-bold">Referral codes</h1><p className="mt-2 max-w-2xl text-sm text-muted">Make a code for a person or partner, give them its link, and see what they bring in: businesses that sign up with it and the credits those businesses buy. Customers’ own referral links are separate and still work as before.</p></div>
       <ErrorBox error={error} />{message && <p role="status" className="break-words rounded-lg bg-lime-tint p-3 text-sm">{message}</p>}
-      <div className="grid gap-3 sm:grid-cols-3"><Stat label="Businesses signed up through codes" value={rows.totals.signups} /><Stat label="Of them, have bought credits" value={rows.totals.buyers} /><Stat label="Credits bought by them" value={num(rows.totals.credits_bought)} /></div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"><Stat label="Signups" value={rows.totals.signups} /><Stat label="Videos created" value={rows.totals.videos} /><Stat label="Bought credits (businesses)" value={rows.totals.buyers} /><Stat label="Credits purchased" value={num(rows.totals.credits_bought)} /><Stat label="Distribution requests" value={rows.totals.distributions} /></div>
       <form className="space-y-4 rounded-xl border border-line bg-white p-5" aria-label="New referral code" onSubmit={(e) => { e.preventDefault(); void create(); }}>
         <h2 className="text-lg font-bold">New code</h2>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -62,12 +62,12 @@ export function ReferralCodesAdmin() {
       <section className="rounded-xl border border-line bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold">All codes</h2><input aria-label="Search codes" type="search" placeholder="Search by name, code or email…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} className="min-h-10 w-full rounded-lg border border-line bg-paper px-3 text-sm sm:w-72" /></div>
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[44rem] text-left text-sm">
-            <thead><tr className="border-b border-line text-xs uppercase tracking-wide text-muted"><th className="py-2 pr-3">Person</th><th className="pr-3">Code</th><th className="pr-3">Signups</th><th className="pr-3">Bought</th><th className="pr-3">Credits</th><th className="pr-3">Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <table className="w-full min-w-[52rem] text-left text-sm">
+            <thead><tr className="border-b border-line text-xs uppercase tracking-wide text-muted"><th className="py-2 pr-3">Person</th><th className="pr-3">Code</th><th className="pr-3">Signups</th><th className="pr-3">Videos</th><th className="pr-3">Bought</th><th className="pr-3">Credits</th><th className="pr-3">Distribution</th><th className="pr-3">Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{rows.items.map((c) => (
               <tr key={c.id} className="border-b border-line/60 align-middle">
                 <td className="py-3 pr-3"><button type="button" className="text-left font-semibold underline-offset-2 hover:underline" onClick={() => void show(c)}>{c.person_name}</button>{c.email && <span className="block text-xs text-muted">{c.email}</span>}</td>
-                <td className="pr-3 font-mono text-xs">{c.code}</td><td className="pr-3">{c.signups}</td><td className="pr-3">{c.buyers}</td><td className="pr-3">{num(c.credits_bought)}</td><td className="pr-3"><Badge status={c.status} /></td>
+                <td className="pr-3 font-mono text-xs">{c.code}</td><td className="pr-3">{c.signups}</td><td className="pr-3">{c.videos}</td><td className="pr-3">{c.buyers}</td><td className="pr-3">{num(c.credits_bought)}</td><td className="pr-3">{c.distributions}</td><td className="pr-3"><Badge status={c.status} /></td>
                 <td className="space-x-3 whitespace-nowrap py-2 text-right"><button type="button" className="text-xs font-bold underline" onClick={() => void copy(c.link)}>Copy link</button><button type="button" className="text-xs underline" disabled={busy} onClick={() => void setStatus(c, c.status === "active" ? "paused" : "active")}>{c.status === "active" ? "Pause" : "Resume"}</button></td>
               </tr>))}</tbody>
           </table>
@@ -78,7 +78,7 @@ export function ReferralCodesAdmin() {
       {open && (
         <section className="space-y-4 rounded-xl border border-line bg-white p-5" aria-label={`Code ${open.code}`}>
           <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-bold">{open.person_name} <Badge status={open.status} /></h2><p className="mt-1 break-all text-sm text-muted">{open.link}</p></div><div className="flex gap-2"><Button variant="secondary" onClick={() => void copy(open.link)}>Copy link</Button><Button variant="secondary" onClick={() => setOpen(null)}>Close</Button></div></div>
-          <div className="grid gap-3 sm:grid-cols-4"><Stat label="Signups" value={open.signups} /><Stat label="Bought credits" value={open.buyers} /><Stat label="Credits bought" value={num(open.credits_bought)} /><Stat label="Paid (USD)" value={`$${num(open.revenue_usd)}`} /></div>
+          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6"><Stat label="Signups" value={open.signups} /><Stat label="Videos created" value={open.videos} /><Stat label="Bought credits" value={open.buyers} /><Stat label="Credits purchased" value={num(open.credits_bought)} /><Stat label="Paid (USD)" value={`$${num(open.revenue_usd)}`} /><Stat label="Distribution requests" value={open.distributions} /></div>
           <div className="grid gap-4 sm:grid-cols-3">
             <label className="block text-sm font-semibold">Name<input className={field} maxLength={200} value={edit.person_name} onChange={(e) => setEdit({ ...edit, person_name: e.target.value })} /></label>
             <label className="block text-sm font-semibold">Email<input className={field} type="email" maxLength={320} value={edit.email} onChange={(e) => setEdit({ ...edit, email: e.target.value })} /></label>
@@ -86,7 +86,7 @@ export function ReferralCodesAdmin() {
           </div>
           <div className="flex flex-wrap gap-3"><Button disabled={busy} onClick={() => void saveEdit()}>Save</Button><Button variant="danger" disabled={busy} onClick={() => void remove(open)}>Delete code</Button></div>
           {open.signups > 0 && <Notice tone="info">A code with signups can’t be deleted. Pause it to stop new signups being credited to it.</Notice>}
-          <div><h3 className="font-bold">Businesses that signed up</h3>{open.businesses.length ? <ul className="mt-2 divide-y divide-line/60 text-sm">{open.businesses.map((b, i) => <li key={i} className="flex flex-wrap justify-between gap-2 py-2"><span className="font-semibold">{b.name}</span><span className="text-muted">{new Date(b.signed_up).toLocaleDateString()} · {num(b.credits_bought)} credits bought</span></li>)}</ul> : <p className="mt-2 text-sm text-muted">Nobody has signed up with this code yet.</p>}</div>
+          <div><h3 className="font-bold">Businesses that signed up</h3>{open.businesses.length ? <ul className="mt-2 divide-y divide-line/60 text-sm">{open.businesses.map((b, i) => <li key={i} className="flex flex-wrap justify-between gap-2 py-2"><span className="font-semibold">{b.name}</span><span className="text-muted">{new Date(b.signed_up).toLocaleDateString()} · {b.videos} {b.videos === 1 ? "video" : "videos"} · {num(b.credits_bought)} credits bought · {b.distributions} distribution</span></li>)}</ul> : <p className="mt-2 text-sm text-muted">Nobody has signed up with this code yet.</p>}</div>
         </section>
       )}
     </div>
