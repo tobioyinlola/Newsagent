@@ -62,7 +62,11 @@ async def test_a_code_is_made_for_a_person_and_signups_and_purchases_are_tracked
         and listing["totals"]["distributions"] == 1
     )
     detail = (await client.get(f"/v1/admin/referral-codes/{made['id']}", headers=OPS)).json()
-    assert len(detail["businesses"]) == 2 and "email" not in detail["businesses"][0]
+    assert len(detail["businesses"]) == 2 and detail["businesses"][0]["email"] in (
+        "first@example.com",
+        "second@example.com",
+    )
+    assert detail["person_name"] == "Ada Obi" and detail["email"] == "ada@partner.example"
     assert sorted((b["videos"], b["distributions"]) for b in detail["businesses"]) == [(0, 0), (1, 1)]
 
 

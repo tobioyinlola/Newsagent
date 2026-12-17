@@ -6,7 +6,7 @@ import { getToken } from "../lib/auth";
 type Stats = { signups: number; buyers: number; credits_bought: string; revenue_usd: string; videos: number; distributions: number };
 type Code = Stats & { id: string; code: string; link: string; person_name: string; email: string; note: string; status: "active" | "paused"; created_by: string; created_at: string };
 type Page = { items: Code[]; total: number; totals: { signups: number; buyers: number; credits_bought: string; videos: number; distributions: number } };
-type Detail = Code & { businesses: { name: string; signed_up: string; credits_bought: string; videos: number; distributions: number }[] };
+type Detail = Code & { businesses: { name: string; email: string; signed_up: string; credits_bought: string; videos: number; distributions: number }[] };
 
 async function call<T>(path = "", method = "GET", data?: unknown): Promise<T> {
   const r = await fetch(`${import.meta.env.VITE_API_URL ?? ""}/v1/admin/referral-codes${path}`, { method, headers: { Authorization: `Bearer ${getToken() ?? ""}`, "Content-Type": "application/json" }, ...(data === undefined ? {} : { body: JSON.stringify(data) }) });
@@ -34,6 +34,14 @@ export function ReferralCodesAdmin() {
   const load = async (p = page, q = search) => setRows(await call<Page>(`?limit=${SIZE}&offset=${p * SIZE}&q=${encodeURIComponent(q)}`));
   useEffect(() => { void load().catch(setError); }, [page, search]);
   const run = async (fn: () => Promise<void>) => { if (busy) return; setBusy(true); setError(null); setMessage(""); try { await fn(); } catch (e) { setError(e); } finally { setBusy(false); } };
+  const download = (d: Detail) => {
+    const cell = (v: string | number) => { const t = String(v); return /^[=+\-@\t\r]/.test(t) ? `'${t}` : t; }; // a business name can't turn into a spreadsheet formula
+    const rows = [["Business", "Email", "Signed up", "Videos", "Credits bought", "Distribution requests"], ...d.businesses.map((b) => [b.name, b.email, b.signed_up.slice(0, 10), b.videos, b.credits_bought, b.distributions])];
+    const csv = rows.map((r) => r.map((v) => `"${cell(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = `referrals-${d.code}.csv`; a.click(); URL.revokeObjectURL(a.href);
+  };
   const copy = async (text: string) => { try { await navigator.clipboard.writeText(text); setMessage("Link copied."); } catch { setMessage(text); } };
   const show = (c: Code) => run(async () => { const d = await call<Detail>(`/${c.id}`); setOpen(d); setEdit({ person_name: d.person_name, email: d.email, note: d.note }); });
   const create = () => run(async () => {
@@ -77,7 +85,7 @@ export function ReferralCodesAdmin() {
       </section>
       {open && (
         <section className="space-y-4 rounded-xl border border-line bg-white p-5" aria-label={`Code ${open.code}`}>
-          <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-bold">{open.person_name} <Badge status={open.status} /></h2><p className="mt-1 break-all text-sm text-muted">{open.link}</p></div><div className="flex gap-2"><Button variant="secondary" onClick={() => void copy(open.link)}>Copy link</Button><Button variant="secondary" onClick={() => setOpen(null)}>Close</Button></div></div>
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-bold">{open.person_name} <Badge status={open.status} /></h2><p className="mt-1 text-sm">{open.email ? <a className="underline" href={`mailto:${open.email}`}>{open.email}</a> : <span className="text-muted">No email on file</span>}{open.note && <span className="text-muted"> · {open.note}</span>}</p><p className="mt-1 break-all text-sm text-muted">{open.link}</p></div><div className="flex gap-2"><Button variant="secondary" onClick={() => void copy(open.link)}>Copy link</Button><Button variant="secondary" onClick={() => setOpen(null)}>Close</Button></div></div>
           <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6"><Stat label="Signups" value={open.signups} /><Stat label="Videos created" value={open.videos} /><Stat label="Bought credits" value={open.buyers} /><Stat label="Credits purchased" value={num(open.credits_bought)} /><Stat label="Paid (USD)" value={`$${num(open.revenue_usd)}`} /><Stat label="Distribution requests" value={open.distributions} /></div>
           <div className="grid gap-4 sm:grid-cols-3">
             <label className="block text-sm font-semibold">Name<input className={field} maxLength={200} value={edit.person_name} onChange={(e) => setEdit({ ...edit, person_name: e.target.value })} /></label>
@@ -86,7 +94,17 @@ export function ReferralCodesAdmin() {
           </div>
           <div className="flex flex-wrap gap-3"><Button disabled={busy} onClick={() => void saveEdit()}>Save</Button><Button variant="danger" disabled={busy} onClick={() => void remove(open)}>Delete code</Button></div>
           {open.signups > 0 && <Notice tone="info">A code with signups can’t be deleted. Pause it to stop new signups being credited to it.</Notice>}
-          <div><h3 className="font-bold">Businesses that signed up</h3>{open.businesses.length ? <ul className="mt-2 divide-y divide-line/60 text-sm">{open.businesses.map((b, i) => <li key={i} className="flex flex-wrap justify-between gap-2 py-2"><span className="font-semibold">{b.name}</span><span className="text-muted">{new Date(b.signed_up).toLocaleDateString()} · {b.videos} {b.videos === 1 ? "video" : "videos"} · {num(b.credits_bought)} credits bought · {b.distributions} distribution</span></li>)}</ul> : <p className="mt-2 text-sm text-muted">Nobody has signed up with this code yet.</p>}</div>
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-bold">Businesses referred ({open.businesses.length})</h3>{open.businesses.length > 0 && <button type="button" className="text-sm font-bold underline" onClick={() => download(open)}>Download CSV</button>}</div>
+            {open.businesses.length ? (
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full min-w-[44rem] text-left text-sm">
+                  <thead><tr className="border-b border-line text-xs uppercase tracking-wide text-muted"><th className="py-2 pr-3">Business</th><th className="pr-3">Email</th><th className="pr-3">Signed up</th><th className="pr-3">Videos</th><th className="pr-3">Credits bought</th><th>Distribution</th></tr></thead>
+                  <tbody>{open.businesses.map((b, i) => <tr key={i} className="border-b border-line/60"><td className="py-2 pr-3 font-semibold">{b.name}</td><td className="pr-3">{b.email ? <a className="underline" href={`mailto:${b.email}`}>{b.email}</a> : "—"}</td><td className="pr-3 whitespace-nowrap">{new Date(b.signed_up).toLocaleDateString()}</td><td className="pr-3">{b.videos}</td><td className="pr-3">{num(b.credits_bought)}</td><td>{b.distributions}</td></tr>)}</tbody>
+                </table>
+              </div>
+            ) : <p className="mt-2 text-sm text-muted">Nobody has signed up with this code yet.</p>}
+          </div>
         </section>
       )}
     </div>
