@@ -64,6 +64,7 @@ from app.models.marketing import (
 from app.models.news_desk import NewsImage, NewsStory, NewsVideo
 from app.models.newsletter import NewsletterIssue, NewsletterSubscriber
 from app.models.outreach import OutreachMessage, OutreachOptout, OutreachThread
+from app.models.partner_code import PartnerCode, PartnerSignup
 from app.models.planner import PlannerEvent
 from app.models.prospect import Prospect
 from app.models.prospect_outreach import ProspectCampaign, ProspectSend, ProspectTemplate
@@ -78,6 +79,8 @@ __all__ = [
     "SupportMessage",
     "SupportTicket",
     "BlogPost",
+    "PartnerCode",
+    "PartnerSignup",
     "CaseStudy",
     "Prospect",
     "ProspectCampaign",

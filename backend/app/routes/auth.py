@@ -35,7 +35,7 @@ from app.schemas.api import (
     SignupVerifyIn,
 )
 from app.services import email_templates as templates
-from app.services import ledger, newsletter, onboarding, passwords, ratelimit, rbac, referrals
+from app.services import ledger, newsletter, onboarding, partners, passwords, ratelimit, rbac, referrals
 from app.services import sessions as sess
 from app.services.audit import audit
 from app.services.legal import TERMS_VERSION
@@ -113,7 +113,8 @@ async def signup_start(
         raise HTTPException(403, "This email belongs to the Cover Founder team. Use the admin sign-in page.")
     _check_password(body.password, email)
     referrer = await referrals.resolve(db, body.referral_code) if not invite_id else None
-    referral_code = body.referral_code if referrer and referrer.email.lower() != email else None
+    partner = await partners.resolve(db, body.referral_code) if not invite_id and not referrer else None
+    referral_code = body.referral_code if (referrer and referrer.email.lower() != email) or partner else None
     code = await sess.issue_code(
         db,
         email,
@@ -191,7 +192,7 @@ async def signup_verify(body: SignupVerifyIn, request: Request, db: AsyncSession
     await referrals.ensure_link(db, user)
     await newsletter.add_account(db, user, ws.name)  # everyone who signs up joins the newsletter (they can unsubscribe)
     if inv is None:
-        await referrals.reward(db, row.referral_code, user)
+        await referrals.reward(db, row.referral_code, user) or await partners.attribute(db, row.referral_code, user)
     row.password_hash = None  # not needed any more
     ns = await sess.create_session(db, user, request, otp_verified=True)
     audit(
