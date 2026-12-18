@@ -37,6 +37,7 @@ log = logging.getLogger("outreach")
 
 KEY = "outreach"
 VARIABLE_NAMES = sorted(VARIABLES | {"sender_name", "sender_title", "customer_name", "company_name"})
+COMPANY_ADDRESS = "6th Floor, 8 Nelson St W, Brampton, ON, L6X 4J2"  # the postal address under every outreach email unless the team saves another
 FOOTER_OPT_OUT = "If this is not a fit, just reply STOP and I will not write again."
 
 # Written to read like one person writing to another, because that is what reaches an inbox instead of the Promotions tab: short, clean,
@@ -133,7 +134,7 @@ class OutreachConfig(BaseModel):
     default_template: str = "intro"
     sender_name: str = Field(default="The Cover Founder team", max_length=120)
     sender_title: str = Field(default="Partnerships", max_length=120)
-    footer_address: str = Field(default="", max_length=300)  # the company's postal address, shown under every email
+    footer_address: str = Field(default=COMPANY_ADDRESS, max_length=300)  # the company's postal address, shown under every email
     # A hidden copy (Bcc) of every email we send to an outlet, so someone on the team can follow it from their own inbox. The outlet never sees it.
     style: str = Field(default="professional", pattern=r"^(professional|plain)$")  # how an email looks: clean business formatting, or bare text
     copy_team: bool = True  # copy the team addresses saved under Distribution
@@ -178,7 +179,10 @@ def enabled() -> bool:
 
 async def get_config(db: AsyncSession) -> OutreachConfig:
     row = await db.get(SystemSetting, KEY)
-    return OutreachConfig.model_validate(row.value if row and row.value else {})
+    cfg = OutreachConfig.model_validate(row.value if row and row.value else {})
+    if not cfg.footer_address.strip():  # a saved blank must not mean an email with no postal address
+        cfg.footer_address = COMPANY_ADDRESS
+    return cfg
 
 
 async def save_config(db: AsyncSession, actor: str, cfg: OutreachConfig) -> None:
