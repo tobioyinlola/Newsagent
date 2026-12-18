@@ -182,3 +182,10 @@ async def test_outlets_without_a_contact_email_are_listed(client, workspace):
     names = [o["name"] for o in after["outlets"]]
     assert after["missing"] == before["missing"] - 2
     assert "Empire Magazine Africa" not in names and "Techpoint Africa" not in names
+
+
+async def test_outreach_emails_carry_the_company_postal_address_by_default(client, workspace):
+    cfg = (await client.get("/v1/admin/outreach/config", headers=OPS)).json()["config"]
+    assert cfg["footer_address"] == "6th Floor, 8 Nelson St W, Brampton, ON, L6X 4J2"
+    body = (await client.post("/v1/admin/outreach/preview", json={"template_id": "rates"}, headers=OPS)).json()["body"]
+    assert "6th Floor, 8 Nelson St W, Brampton, ON, L6X 4J2" in body

@@ -4668,7 +4668,7 @@
             "type": "string"
           },
           "footer_address": {
-            "default": "",
+            "default": "6th Floor, 8 Nelson St W, Brampton, ON, L6X 4J2",
             "maxLength": 300,
             "title": "Footer Address",
             "type": "string"

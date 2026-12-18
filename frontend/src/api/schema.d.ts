@@ -8345,7 +8345,7 @@ export interface components {
             default_template: string;
             /**
              * Footer Address
-             * @default
+             * @default 6th Floor, 8 Nelson St W, Brampton, ON, L6X 4J2
              */
             footer_address: string;
             /**
