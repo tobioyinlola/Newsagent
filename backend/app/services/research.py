@@ -542,7 +542,7 @@ async def sites_from_search(query: str, country: str, limit: int, searcher=None)
 
 
 # ---------- from tech platforms to the companies they announce ----------
-ARTICLES_PER_PLATFORM = 20
+ARTICLES_PER_PLATFORM = 60
 COMPANIES_PER_ARTICLE = 4
 FEED_PATHS = ["/feed", "/feed/", "/rss", "/rss.xml", "/atom.xml", "/feed.xml"]
 NOT_ARTICLE = (

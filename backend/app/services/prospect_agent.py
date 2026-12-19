@@ -23,6 +23,7 @@ KEY = "prospect_agent"
 BY = "prospect agent"
 WATCH_PREFIX = "Auto · "
 CAMPAIGN_PREFIX = "Autopilot · "
+LOOKBACK_DAYS = 180  # how far back the agent reads each platform: six months
 REGIONS = {
     "us": "United States",
     "ca": "Canada",
@@ -126,6 +127,8 @@ async def _sync_watches(db: AsyncSession, cfg: AgentConfig) -> int:
     for name, site, country in sources(cfg):
         wname = (WATCH_PREFIX + name)[:120]
         if wname in have:
+            if have[wname].days != LOOKBACK_DAYS:
+                have[wname].days = LOOKBACK_DAYS  # watches made earlier read only the last 30 days
             continue
         db.add(
             ResearchWatch(
@@ -135,7 +138,7 @@ async def _sync_watches(db: AsyncSession, cfg: AgentConfig) -> int:
                 country=country,
                 max_sites=25,
                 list_name=name[:200],
-                days=30,
+                days=LOOKBACK_DAYS,
                 every_hours=24,
                 auto_approve=True,
                 enabled=True,
