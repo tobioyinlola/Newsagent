@@ -191,3 +191,15 @@ async def test_a_follow_up_goes_to_people_who_have_not_replied_once_and_in_the_s
         },
     )
     assert off.json()["campaigns"][0]["followup_body"] == ""
+
+
+async def test_it_reads_six_months_back_including_watches_made_before(client, maker, workspace, no_route):
+    await client.put(A, headers=OPS, json={"enabled": True, "pitch": ""})
+    async with maker() as db:
+        ws = list((await db.execute(select(ResearchWatch))).scalars())
+        assert ws and all(w.days == 180 for w in ws)
+        ws[0].days = 30  # a watch made when the agent read only a month
+        await db.commit()
+    await agent.tick()
+    async with maker() as db:
+        assert all(w.days == 180 for w in (await db.execute(select(ResearchWatch))).scalars())
