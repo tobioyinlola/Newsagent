@@ -234,6 +234,21 @@ async def team_copies(db: AsyncSession, cfg: OutreachConfig | None = None) -> li
 FONT = "Arial, Helvetica, sans-serif"
 
 
+_URL = re.compile(r"((?:https?://|www\.)[A-Za-z0-9][^\s<>\"]*[A-Za-z0-9/])")
+_NUMBERED = re.compile(r"^\s*\d{1,2}[.)]\s+")
+
+
+def _linked(escaped: str) -> str:
+    """Web addresses in already-escaped text become plain underlined links, so a reader can click them. Nothing else is styled."""
+
+    def one(m: re.Match) -> str:
+        url = m.group(1)
+        href = url if url.startswith("http") else "https://" + url
+        return f'<a href="{href}" style="color:#222222;text-decoration:underline">{url}</a>'
+
+    return _URL.sub(one, escaped)
+
+
 def to_html(text: str) -> str:
     """The email as clean business HTML: ordinary paragraphs and lists, a signature block, a quiet footer. No pictures, buttons, colours or
     links, so it reads like a message from a person and not a mailing. The plain text is always sent alongside it."""
@@ -248,7 +263,7 @@ def to_html(text: str) -> str:
         if i == len(blocks) - 1 and len(lines) >= 2 and not bullet(lines[0]):
             # the sign-off: "Thank you," then the name (bold) and the rest of the signature
             name, *rest = lines[1:]
-            sig = f'<strong style="color:#111111">{escape(name)}</strong>' + "".join(f'<br><span style="color:#555555">{escape(x)}</span>' for x in rest)
+            sig = f'<strong style="color:#111111">{escape(name)}</strong>' + "".join(f'<br><span style="color:#555555">{_linked(escape(x))}</span>' for x in rest)
             out.append(f'<p style="margin:0 0 14px;{body}">{escape(lines[0])}</p><p style="margin:0;font:14px/1.5 {FONT};color:#222222">{sig}</p>')
             continue
         first_item = next((j for j, x in enumerate(lines) if bullet(x)), None)
@@ -256,10 +271,13 @@ def to_html(text: str) -> str:
             # "...could you let me know:" followed by "- ..." lines: the sentence, then a list
             if first_item:
                 out.append(f'<p style="margin:0 0 6px;{body}">{"<br>".join(escape(x) for x in lines[:first_item])}</p>')
-            items = "".join(f'<li style="margin:0 0 4px">{escape(x.lstrip()[2:])}</li>' for x in lines[first_item:])
+            items = "".join(f'<li style="margin:0 0 4px">{_linked(escape(x.lstrip()[2:]))}</li>' for x in lines[first_item:])
             out.append(f'<ul style="margin:0 0 14px;padding-left:22px;{body}">{items}</ul>')
+        elif all(_NUMBERED.match(x) for x in lines):  # "1. ..." "2. ...": a numbered list
+            items = "".join(f'<li style="margin:0 0 6px">{_linked(escape(_NUMBERED.sub("", x)))}</li>' for x in lines)
+            out.append(f'<ol style="margin:0 0 14px;padding-left:22px;{body}">{items}</ol>')
         else:
-            out.append(f'<p style="margin:0 0 14px;{body}">{"<br>".join(escape(x) for x in lines)}</p>')
+            out.append(f'<p style="margin:0 0 14px;{body}">{"<br>".join(_linked(escape(x)) for x in lines)}</p>')
     if foot.strip():
         out.append(f'<p style="margin:22px 0 0;padding-top:12px;border-top:1px solid #dddddd;font:12px/1.5 {FONT};color:#777777">{escape(foot.strip()).replace(chr(10), "<br>")}</p>')
     return f'<div style="max-width:620px">{"".join(out)}</div>'

@@ -180,7 +180,7 @@ FOLLOWUP_BODY = (
     "One more thought on {{company}}. Most startups only get noticed when their news reaches an editor's inbox at the right time, and that is the part we take off your hands: "
     "a short news video of your announcement, plus your story sent to the outlets you choose.\n\n"
     "If {{company}} has a launch, funding round, hire or milestone coming up, it is a good moment to use it. I can send a quick overview and pricing, just reply \"yes\".\n\n"
-    "If it is not a fit right now, no problem at all.\n\n{{sender_name}}\n{{sender_title}}\nwww.coverfounder.com"
+    "If it is not a fit right now, no problem at all.\n\nBest regards,\n{{sender_name}}\n{{sender_title}}\nwww.coverfounder.com"
 )
 SUGGESTED = {
     "subject": "A quick idea for {{company}}",
@@ -191,7 +191,7 @@ SUGGESTED = {
         "1. We turn your announcement into a short, broadcast-style news video.\n"
         "2. We distribute your story to media outlets across Africa, the US, Canada, the UK, Europe and the Middle East, so you do not have to pitch editors one by one.\n\n"
         "Whether an outlet publishes is always its own call, so we never promise coverage. You choose the outlets, and you can see the price before you pay.\n\n"
-        "Would it help if I sent a quick overview and pricing for {{company}}? Just reply \"yes\" and I will send it over.\n\n{{sender_name}}\n{{sender_title}}"
+        "Would it help if I sent a quick overview and pricing for {{company}}? Just reply \"yes\" and I will send it over.\n\nBest regards,\n{{sender_name}}\n{{sender_title}}"
     ),
     "followup_subject": "",
     "followup_body": FOLLOWUP_BODY,
