@@ -8,7 +8,10 @@ from app.config import get_settings
 from app.integrations import registry
 from app.models import OutreachMessage, OutreachOptout, OutreachThread
 from tests.conftest import OPS, OWNER
-from tests.test_distribution import distribution_data, draft  # noqa: F401  (the fixture and helper that build a paid-ready request)
+from tests.test_distribution import (  # noqa: F401  (the fixture and helper that build a paid-ready request)
+    distribution_data,
+    draft,
+)
 
 CONTACTS = """outlet,contact_name,contact_email,template
 Empire Magazine Africa,Ada Obi,ada@empire.example.com,intro
