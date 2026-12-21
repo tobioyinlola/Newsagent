@@ -17,6 +17,7 @@ type Agent = {
   campaigns: Campaign[]; blocker: string;
   own_copy: boolean; subject: string; body: string; followup_subject: string; followup_body: string; followup_after_days: number;
   merge_fields: { key: string; label: string; example: string }[];
+  suggested: { subject: string; body: string; followup_subject: string; followup_body: string };
 };
 
 // The four steps it carries out by itself, as a row of numbers.
@@ -164,6 +165,7 @@ export function AgentTab() {
             <div className="space-y-3">
               <p className="text-xs text-muted">Put these in the subject or the email. Each is replaced with that startup’s details. Add a fallback after a bar, like {"{{first_name|there}}"}, for when we don’t have it.</p>
               <ul className="flex flex-wrap gap-1.5" aria-label="Details you can insert">{a.merge_fields.map((m) => <li key={m.key}><button type="button" title={`${m.label}, e.g. ${m.example}`} disabled={!canEdit} onClick={() => setOwn((o) => ({ ...o, body: `${o.body}{{${m.key}}}` }))} className="min-h-8 rounded-full border border-line bg-paper px-3 py-1 text-xs font-semibold">{`{{${m.key}}}`}</button></li>)}</ul>
+              {canEdit && <Button type="button" variant="secondary" onClick={() => setOwn((o) => ({ ...o, subject: a.suggested.subject, body: a.suggested.body, followup_subject: a.suggested.followup_subject, followup_body: a.suggested.followup_body }))}>Fill in the suggested emails</Button>}
               <label className="block text-sm font-semibold">Subject<input className={`${field} mt-1`} disabled={!canEdit} maxLength={250} value={own.subject} onChange={(e) => setOwn({ ...own, subject: e.target.value })} placeholder="Getting {{company}} in front of more readers" /></label>
               <label className="block text-sm font-semibold">Email<textarea rows={9} className={`${field} mt-1 font-sans`} disabled={!canEdit} maxLength={8000} value={own.body} onChange={(e) => setOwn({ ...own, body: e.target.value })} placeholder={"Hi {{first_name|there}},\n\nI saw {{company}} …\n\n{{sender_name}}"} /></label>
               <label className="block text-sm font-semibold">Follow-up <span className="font-normal text-muted">(optional, sent if there is no reply)</span><textarea rows={4} className={`${field} mt-1 font-sans`} disabled={!canEdit} maxLength={8000} value={own.followup_body} onChange={(e) => setOwn({ ...own, followup_body: e.target.value })} placeholder="Leave empty for no follow-up" /></label>

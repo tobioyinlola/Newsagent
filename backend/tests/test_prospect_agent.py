@@ -243,3 +243,24 @@ async def test_it_sends_the_teams_own_email_with_each_persons_details_and_never_
     async with maker() as db:
         c = (await db.execute(select(ProspectCampaign).where(ProspectCampaign.created_by == agent.BY))).scalars().first()
     assert c.subject == "A new subject for {{company}}"
+
+
+async def test_the_company_website_can_go_in_the_email(client, maker, workspace):
+    from app.services import prospect_outreach as po2
+
+    assert "website" in po2.TAGS
+    po2.check_copy("Hi", "I read about {{company}} ({{website|your site}}).")
+    async with maker() as db:
+        from app.models import Prospect as P
+
+        p = P(key="acme.io|acme", company="Acme", website="https://acme.io", domain="acme.io", email="a@acme.io")
+        assert po2.values_for(p, await po2.outreach.get_config(db))["website"] == "https://acme.io"
+
+
+async def test_the_suggested_emails_are_valid_copy_and_offered_to_the_form(client, workspace):
+    from app.services import prospect_outreach as po2
+
+    s = (await client.get(A, headers=OPS)).json()["suggested"]
+    po2.check_copy(s["subject"], s["body"])
+    po2.check_copy(s["followup_subject"], s["followup_body"])
+    assert "www.coverfounder.com" in s["followup_body"] and "{{website" in s["body"]
