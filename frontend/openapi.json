@@ -4766,7 +4766,7 @@
           },
           "style": {
             "default": "professional",
-            "pattern": "^(professional|plain)$",
+            "pattern": "^(professional|branded|plain)$",
             "title": "Style",
             "type": "string"
           },

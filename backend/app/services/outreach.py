@@ -136,7 +136,7 @@ class OutreachConfig(BaseModel):
     sender_title: str = Field(default="Partnerships", max_length=120)
     footer_address: str = Field(default=COMPANY_ADDRESS, max_length=300)  # the company's postal address, shown under every email
     # A hidden copy (Bcc) of every email we send to an outlet, so someone on the team can follow it from their own inbox. The outlet never sees it.
-    style: str = Field(default="professional", pattern=r"^(professional|plain)$")  # how an email looks: clean business formatting, or bare text
+    style: str = Field(default="professional", pattern=r"^(professional|branded|plain)$")  # how an email looks: clean business formatting, or bare text
     copy_team: bool = True  # copy the team addresses saved under Distribution
     copy_emails: list[EmailStr] = Field(default_factory=list, max_length=10)  # and these extra addresses
     mode: str = Field(
@@ -238,18 +238,22 @@ _URL = re.compile(r"((?:https?://|www\.)[A-Za-z0-9][^\s<>\"]*[A-Za-z0-9/])")
 _NUMBERED = re.compile(r"^\s*\d{1,2}[.)]\s+")
 
 
-def _linked(escaped: str) -> str:
+BRAND_GREEN, BRAND_INK = "#C0FE73", "#222222"
+
+
+def _linked(escaped: str, brand: bool = False) -> str:
     """Web addresses in already-escaped text become plain underlined links, so a reader can click them. Nothing else is styled."""
 
     def one(m: re.Match) -> str:
         url = m.group(1)
         href = url if url.startswith("http") else "https://" + url
-        return f'<a href="{href}" style="color:#222222;text-decoration:underline">{url}</a>'
+        look = f"color:{BRAND_INK};text-decoration:none;background:{BRAND_GREEN};padding:0 3px;border-radius:3px" if brand else "color:#222222;text-decoration:underline"
+        return f'<a href="{href}" style="{look}">{url}</a>'
 
     return _URL.sub(one, escaped)
 
 
-def to_html(text: str) -> str:
+def to_html(text: str, brand: bool = False) -> str:
     """The email as clean business HTML: ordinary paragraphs and lists, a signature block, a quiet footer. No pictures, buttons, colours or
     links, so it reads like a message from a person and not a mailing. The plain text is always sent alongside it."""
     from html import escape
@@ -263,7 +267,7 @@ def to_html(text: str) -> str:
         if i == len(blocks) - 1 and len(lines) >= 2 and not bullet(lines[0]):
             # the sign-off: "Thank you," then the name (bold) and the rest of the signature
             name, *rest = lines[1:]
-            sig = f'<strong style="color:#111111">{escape(name)}</strong>' + "".join(f'<br><span style="color:#555555">{_linked(escape(x))}</span>' for x in rest)
+            sig = f'<strong style="color:#111111;{"border-bottom:3px solid " + BRAND_GREEN + ";padding-bottom:1px" if brand else ""}">{escape(name)}</strong>' + "".join(f'<br><span style="color:#555555">{_linked(escape(x), brand)}</span>' for x in rest)
             out.append(f'<p style="margin:0 0 14px;{body}">{escape(lines[0])}</p><p style="margin:0;font:14px/1.5 {FONT};color:#222222">{sig}</p>')
             continue
         first_item = next((j for j, x in enumerate(lines) if bullet(x)), None)
@@ -271,20 +275,27 @@ def to_html(text: str) -> str:
             # "...could you let me know:" followed by "- ..." lines: the sentence, then a list
             if first_item:
                 out.append(f'<p style="margin:0 0 6px;{body}">{"<br>".join(escape(x) for x in lines[:first_item])}</p>')
-            items = "".join(f'<li style="margin:0 0 4px">{_linked(escape(x.lstrip()[2:]))}</li>' for x in lines[first_item:])
+            items = "".join(f'<li style="margin:0 0 4px">{_linked(escape(x.lstrip()[2:]), brand)}</li>' for x in lines[first_item:])
             out.append(f'<ul style="margin:0 0 14px;padding-left:22px;{body}">{items}</ul>')
         elif all(_NUMBERED.match(x) for x in lines):  # "1. ..." "2. ...": a numbered list
-            items = "".join(f'<li style="margin:0 0 6px">{_linked(escape(_NUMBERED.sub("", x)))}</li>' for x in lines)
+            items = "".join(f'<li style="margin:0 0 6px">{_linked(escape(_NUMBERED.sub("", x)), brand)}</li>' for x in lines)
             out.append(f'<ol style="margin:0 0 14px;padding-left:22px;{body}">{items}</ol>')
         else:
-            out.append(f'<p style="margin:0 0 14px;{body}">{"<br>".join(_linked(escape(x)) for x in lines)}</p>')
+            out.append(f'<p style="margin:0 0 14px;{body}">{"<br>".join(_linked(escape(x), brand) for x in lines)}</p>')
     if foot.strip():
         out.append(f'<p style="margin:22px 0 0;padding-top:12px;border-top:1px solid #dddddd;font:12px/1.5 {FONT};color:#777777">{escape(foot.strip()).replace(chr(10), "<br>")}</p>')
+    if brand:  # the brand in words and colour only: a wordmark band and a green rule, no pictures or buttons
+        head = (
+            f'<div style="background:{BRAND_INK};padding:12px 18px;margin:0 0 22px;border-radius:6px 6px 0 0;font:700 13px/1 {FONT};letter-spacing:2px;color:{BRAND_GREEN}">COVER FOUNDER</div>'
+        )
+        return f'<div style="max-width:620px">{head}<div style="padding:0 4px">{"".join(out)}</div><div style="height:4px;background:{BRAND_GREEN};margin-top:22px;border-radius:0 0 4px 4px"></div></div>'
     return f'<div style="max-width:620px">{"".join(out)}</div>'
 
 
 def html_for(cfg: OutreachConfig, text: str) -> str | None:
-    return to_html(text) if cfg.style == "professional" else None
+    if cfg.style == "plain":
+        return None
+    return to_html(text, brand=cfg.style == "branded")
 
 
 def footer(cfg: OutreachConfig) -> str:

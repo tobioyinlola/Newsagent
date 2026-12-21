@@ -204,3 +204,15 @@ def test_the_html_email_has_numbered_lists_and_clickable_addresses_and_a_proper_
     assert '<a href="https://www.coverfounder.com"' in html
     assert "<strong" in html and "The team" in html
     assert "<script" not in outreach.to_html("Hi <script>x</script> www.a.com/<b>")  # escaped before linking
+
+
+def test_the_branded_style_adds_the_brand_in_words_and_colour_only():
+    from app.services import outreach
+
+    text = "Hi Ada,\n\nSee www.coverfounder.com.\n\nBest regards,\nThe team\nPartnerships\n\n--\nReply STOP."
+    plain, branded = outreach.to_html(text), outreach.to_html(text, brand=True)
+    assert "COVER FOUNDER" in branded and "#C0FE73" in branded and "COVER FOUNDER" not in plain
+    assert "<img" not in branded and "<button" not in branded  # no pictures or buttons, for deliverability
+    cfg = outreach.OutreachConfig(style="branded")
+    assert outreach.html_for(cfg, text) == branded
+    assert outreach.html_for(outreach.OutreachConfig(style="plain"), text) is None
