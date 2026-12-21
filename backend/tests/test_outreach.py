@@ -8,7 +8,10 @@ from app.config import get_settings
 from app.integrations import registry
 from app.models import OutreachMessage, OutreachOptout, OutreachThread
 from tests.conftest import OPS, OWNER
-from tests.test_distribution import distribution_data, draft  # noqa: F401  (the fixture and helper that build a paid-ready request)
+from tests.test_distribution import (  # noqa: F401  (the fixture and helper that build a paid-ready request)
+    distribution_data,
+    draft,
+)
 
 CONTACTS = """outlet,contact_name,contact_email,template
 Empire Magazine Africa,Ada Obi,ada@empire.example.com,intro
@@ -189,3 +192,15 @@ async def test_outreach_emails_carry_the_company_postal_address_by_default(clien
     assert cfg["footer_address"] == "6th Floor, 8 Nelson St W, Brampton, ON, L6X 4J2"
     body = (await client.post("/v1/admin/outreach/preview", json={"template_id": "rates"}, headers=OPS)).json()["body"]
     assert "6th Floor, 8 Nelson St W, Brampton, ON, L6X 4J2" in body
+
+
+def test_the_html_email_has_numbered_lists_and_clickable_addresses_and_a_proper_sign_off():
+    from app.services import outreach
+
+    html = outreach.to_html(
+        "Hi Ada,\n\nTwo steps:\n\n1. Make a video.\n2. Send it to outlets.\n\nBest regards,\nThe team\nPartnerships\nwww.coverfounder.com\n\n--\nReply STOP."
+    )
+    assert "<ol" in html and html.count("<li") == 2
+    assert '<a href="https://www.coverfounder.com"' in html
+    assert "<strong" in html and "The team" in html
+    assert "<script" not in outreach.to_html("Hi <script>x</script> www.a.com/<b>")  # escaped before linking
