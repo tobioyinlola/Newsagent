@@ -10,11 +10,13 @@ const AGENT = "/v1/admin/prospect-outreach/agent";
 const field = "min-h-11 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm focus:border-ink";
 const card = "rounded-2xl border border-line bg-white p-4 sm:p-5";
 
-type Campaign = { id: string; name: string; subject: string; body: string; followup_subject: string; followup_body: string; followup_after_days: number; status: string; sent_today: number; waiting: number };
+type Campaign = { id: string; personalise: boolean; name: string; subject: string; body: string; followup_subject: string; followup_body: string; followup_after_days: number; status: string; sent_today: number; waiting: number };
 type Agent = {
   enabled: boolean; pitch: string; default_pitch: string; regions: string[]; extra_sites: string[]; daily_per_region: number;
   all_regions: { key: string; label: string }[]; places: number; watching: number; found: number; ready: number; contacted: number;
   campaigns: Campaign[]; blocker: string;
+  own_copy: boolean; subject: string; body: string; followup_subject: string; followup_body: string; followup_after_days: number;
+  merge_fields: { key: string; label: string; example: string }[];
 };
 
 // The four steps it carries out by itself, as a row of numbers.
@@ -67,7 +69,7 @@ function RegionCard({ c, cap, canEdit }: { c: Campaign; cap: number; canEdit: bo
                 <>
                   <input aria-label="Subject" className={field} value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} />
                   <textarea aria-label="Email" rows={9} className={`${field} font-sans`} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
-                  <p className="text-xs text-muted">Keep {"{{personal_line}}"}: the agent writes one real line about each person there.</p>
+                  {c.personalise ? <p className="text-xs text-muted">Keep {"{{personal_line}}"}: the agent writes one real line about each person there.</p> : <p className="text-xs text-muted">This is your own email: only the details you insert, like {"{{company}}"}, are filled in.</p>}
                 </>
               ) : (
                 <>
@@ -106,10 +108,11 @@ export function AgentTab() {
   const [regions, setRegions] = useState<string[]>([]);
   const [sites, setSites] = useState("");
   const [cap, setCap] = useState(25);
+  const [own, setOwn] = useState({ own_copy: false, subject: "", body: "", followup_subject: "", followup_body: "", followup_after_days: 4 });
   const a = q.data;
-  useEffect(() => { if (a) { setPitch(a.pitch); setRegions(a.regions); setSites(a.extra_sites.join("\n")); setCap(a.daily_per_region); } }, [a?.pitch, a?.enabled]);
+  useEffect(() => { if (a) { setPitch(a.pitch); setRegions(a.regions); setSites(a.extra_sites.join("\n")); setCap(a.daily_per_region); setOwn({ own_copy: a.own_copy, subject: a.subject, body: a.body, followup_subject: a.followup_subject, followup_body: a.followup_body, followup_after_days: a.followup_after_days }); } }, [a?.pitch, a?.enabled, a?.own_copy]);
   const save = useMutation({
-    mutationFn: (enabled: boolean) => call<Agent>(AGENT, "PUT", { enabled, pitch, regions, extra_sites: sites.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean), daily_per_region: cap }),
+    mutationFn: (enabled: boolean) => call<Agent>(AGENT, "PUT", { enabled, pitch, regions, extra_sites: sites.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean), daily_per_region: cap, ...own }),
     onSuccess: (d) => qc.setQueryData(["po-agent"], d),
   });
   if (!a) return <ErrorBox error={q.error} />;
@@ -154,6 +157,21 @@ export function AgentTab() {
             <label className="text-xs font-semibold">Emails a day, per region<input type="number" min={1} max={200} disabled={!canEdit} className={`${field} mt-1 !w-28`} value={cap} onChange={(e) => setCap(Number(e.target.value) || 1)} /></label>
           </div>
         </details>
+        <fieldset className="space-y-3 rounded-xl border border-line p-3 sm:p-4">
+          <legend className="px-1 text-sm font-semibold">Your own email</legend>
+          <label className="flex items-start gap-2 text-sm"><input type="checkbox" disabled={!canEdit} className="mt-1" checked={own.own_copy} onChange={(e) => setOwn({ ...own, own_copy: e.target.checked })} /><span><b>Use my own email</b> (no AI writes anything). It is sent exactly as you write it, with each startup’s details filled in. It replaces the line above.</span></label>
+          {own.own_copy && (
+            <div className="space-y-3">
+              <p className="text-xs text-muted">Put these in the subject or the email. Each is replaced with that startup’s details. Add a fallback after a bar, like {"{{first_name|there}}"}, for when we don’t have it.</p>
+              <ul className="flex flex-wrap gap-1.5" aria-label="Details you can insert">{a.merge_fields.map((m) => <li key={m.key}><button type="button" title={`${m.label}, e.g. ${m.example}`} disabled={!canEdit} onClick={() => setOwn((o) => ({ ...o, body: `${o.body}{{${m.key}}}` }))} className="min-h-8 rounded-full border border-line bg-paper px-3 py-1 text-xs font-semibold">{`{{${m.key}}}`}</button></li>)}</ul>
+              <label className="block text-sm font-semibold">Subject<input className={`${field} mt-1`} disabled={!canEdit} maxLength={250} value={own.subject} onChange={(e) => setOwn({ ...own, subject: e.target.value })} placeholder="Getting {{company}} in front of more readers" /></label>
+              <label className="block text-sm font-semibold">Email<textarea rows={9} className={`${field} mt-1 font-sans`} disabled={!canEdit} maxLength={8000} value={own.body} onChange={(e) => setOwn({ ...own, body: e.target.value })} placeholder={"Hi {{first_name|there}},\n\nI saw {{company}} …\n\n{{sender_name}}"} /></label>
+              <label className="block text-sm font-semibold">Follow-up <span className="font-normal text-muted">(optional, sent if there is no reply)</span><textarea rows={4} className={`${field} mt-1 font-sans`} disabled={!canEdit} maxLength={8000} value={own.followup_body} onChange={(e) => setOwn({ ...own, followup_body: e.target.value })} placeholder="Leave empty for no follow-up" /></label>
+              <label className="flex flex-wrap items-center gap-2 text-sm">Send the follow-up after <input type="number" min={1} max={30} className={`${field} !w-20`} disabled={!canEdit} value={own.followup_after_days} onChange={(e) => setOwn({ ...own, followup_after_days: Number(e.target.value) || 4 })} /> days</label>
+              <p className="text-xs text-muted">Your name, title, the STOP line and the postal address are added automatically under every email.</p>
+            </div>
+          )}
+        </fieldset>
         {canEdit && <Button className="w-full sm:w-auto" disabled={save.isPending} onClick={() => save.mutate(a.enabled)}>{save.isPending ? "Saving…" : "Save brief"}</Button>}
         <ErrorBox error={save.error} />
       </section>

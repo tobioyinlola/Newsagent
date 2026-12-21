@@ -67,6 +67,9 @@ OUTLET_SITES: dict[str, str] = {
 }
 
 
+FOLLOWUP_DAYS_DEFAULT = 4
+
+
 class AgentConfig(BaseModel):
     enabled: bool = False
     pitch: str = Field(default="", max_length=600)  # one line on what we offer; blank = the built-in line
@@ -75,6 +78,14 @@ class AgentConfig(BaseModel):
         default_factory=list, max_length=30
     )  # more places to look, beyond the outlets we publish to
     daily_per_region: int = Field(default=25, ge=1, le=200)
+    # The team's own wording. When on, the agent sends exactly this to every region, filling in each person's details, and never asks
+    # an AI to write the email or a personal line.
+    own_copy: bool = False
+    subject: str = Field(default="", max_length=250)
+    body: str = Field(default="", max_length=8000)
+    followup_subject: str = Field(default="", max_length=250)
+    followup_body: str = Field(default="", max_length=8000)
+    followup_after_days: int = Field(default=FOLLOWUP_DAYS_DEFAULT, ge=1, le=30)
 
 
 async def get_config(db: AsyncSession) -> AgentConfig:
@@ -180,10 +191,23 @@ async def _email_for(region: str, pitch: str, cfg: outreach.OutreachConfig) -> t
         return fallback_email(pitch)
 
 
+def use_own_copy(cfg: AgentConfig) -> bool:
+    return cfg.own_copy and bool(cfg.subject.strip()) and bool(cfg.body.strip())
+
+
+def _use_own_copy(c: ProspectCampaign, cfg: AgentConfig) -> None:
+    """The team's words, with no AI writing: no personal line is asked for."""
+    c.subject, c.body = cfg.subject.strip(), cfg.body.strip()
+    c.followup_subject, c.followup_body = cfg.followup_subject.strip(), cfg.followup_body.strip()
+    c.followup_after_days = cfg.followup_after_days
+    c.personalise = False
+
+
 async def _sync_campaigns(db: AsyncSession, cfg: AgentConfig, ocfg: outreach.OutreachConfig) -> list[str]:
     """One running campaign per region that has contacts ready. New contacts that match are picked up by the campaign on their own."""
     pitch = cfg.pitch.strip() or DEFAULT_PITCH
     want = set(cfg.regions) or set(REGIONS)
+    own = use_own_copy(cfg)
     counts = dict(
         (
             await db.execute(
@@ -208,15 +232,22 @@ async def _sync_campaigns(db: AsyncSession, cfg: AgentConfig, ocfg: outreach.Out
         if c is None:
             if not counts.get(region):
                 continue
-            subject, body = await _email_for(region, pitch, ocfg)
+            if own:
+                subject, body = cfg.subject.strip(), cfg.body.strip()
+            else:
+                subject, body = await _email_for(region, pitch, ocfg)
             c = ProspectCampaign(
                 name=CAMPAIGN_PREFIX + label, subject=subject, body=body, audience={"region": region}, daily_cap=cfg.daily_per_region, gap_minutes=5,
-                personalise=True, personal_brief="Mention one specific, true thing about what they do or the coverage they had.", status="running", started_at=utcnow(), created_by=BY, followup_body=FOLLOWUP_BODY, followup_after_days=FOLLOWUP_DAYS,
+                personalise=not own, personal_brief="Mention one specific, true thing about what they do or the coverage they had.", status="running", started_at=utcnow(), created_by=BY, followup_body=FOLLOWUP_BODY, followup_after_days=FOLLOWUP_DAYS,
             )  # fmt: skip
+            if own:
+                _use_own_copy(c, cfg)
             db.add(c)
             made.append(label)
         else:
             c.daily_cap = cfg.daily_per_region
+            if own:
+                _use_own_copy(c, cfg)  # emails already sent keep their words; the next ones use these
             if c.status in ("paused",) and c.paused_reason in (
                 "",
                 "This region is switched off for the agent.",
@@ -280,8 +311,10 @@ async def status(db: AsyncSession) -> dict:
     )
     return {
         "enabled": cfg.enabled, "pitch": cfg.pitch, "default_pitch": DEFAULT_PITCH, "regions": cfg.regions, "extra_sites": cfg.extra_sites, "daily_per_region": cfg.daily_per_region,
+        "own_copy": cfg.own_copy, "subject": cfg.subject, "body": cfg.body, "followup_subject": cfg.followup_subject, "followup_body": cfg.followup_body, "followup_after_days": cfg.followup_after_days,
+        "merge_fields": [{"key": k, "label": v[0], "example": v[1]} for k, v in po.TAGS.items() if k not in ("personal_line",)],
         "all_regions": [{"key": k, "label": v} for k, v in REGIONS.items()],
         "places": len(sources(cfg)), "watching": sum(1 for w in watches if w.enabled), "found": found, "ready": ready, "contacted": contacted,
-        "campaigns": [{"id": c.id, "name": c.name, "subject": c.subject, "body": c.body, "followup_subject": c.followup_subject, "followup_body": c.followup_body, "followup_after_days": c.followup_after_days, "status": c.status, "sent_today": await po.sent_today(db, c.id), "waiting": await po.waiting(db, c)} for c in camps],
+        "campaigns": [{"id": c.id, "personalise": c.personalise, "name": c.name, "subject": c.subject, "body": c.body, "followup_subject": c.followup_subject, "followup_body": c.followup_body, "followup_after_days": c.followup_after_days, "status": c.status, "sent_today": await po.sent_today(db, c.id), "waiting": await po.waiting(db, c)} for c in camps],
         "blocker": await blockers(db),
     }  # fmt: skip
