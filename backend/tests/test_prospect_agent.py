@@ -203,3 +203,43 @@ async def test_it_reads_six_months_back_including_watches_made_before(client, ma
     await agent.tick()
     async with maker() as db:
         assert all(w.days == 180 for w in (await db.execute(select(ResearchWatch))).scalars())
+
+
+async def test_it_sends_the_teams_own_email_with_each_persons_details_and_never_asks_the_ai(
+    client, maker, workspace, no_route, google, monkeypatch
+):
+    from app.integrations import registry
+
+    llm = registry.get_llm()
+
+    async def boom(*a, **k):
+        raise AssertionError("the AI must not be asked to write anything")
+
+    monkeypatch.setattr(llm, "draft_cold_email", boom, raising=False)
+    monkeypatch.setattr(llm, "write_personal_line", boom, raising=False)
+    await _ready(client)
+    await _contacts(client, [{"email": "ada@acme.ng", "company": "Acme", "country": "Nigeria", "name": "Ada Obi"}], "Techpoint Africa")
+    async with maker() as db:
+        for p in (await db.execute(select(Prospect))).scalars():
+            p.region = plist.region_for_country(p.country)
+        await db.commit()
+    copy = {
+        "enabled": True,
+        "own_copy": True,
+        "subject": "{{company}}: coverage for {{city|your team}}",
+        "body": "Hi {{first_name|there}},\n\nWe saw {{company}} ({{sector|your sector}}). Cover Founder gets you published.\n\n{{sender_name}}",
+        "followup_body": "Hi {{first_name|there}}, any thoughts on this?\n\n{{sender_name}}",
+    }
+    assert (await client.put(A, headers=OPS, json={**copy, "body": ""})).status_code == 422  # own copy needs words
+    assert (await client.put(A, headers=OPS, json={**copy, "body": "Hi {{nope}}"})).status_code == 422
+    s = (await client.put(A, headers=OPS, json=copy)).json()
+    assert s["own_copy"] is True and "company" in {m["key"] for m in s["merge_fields"]}
+    async with maker() as db:
+        c = (await db.execute(select(ProspectCampaign).where(ProspectCampaign.created_by == agent.BY))).scalars().first()
+    assert c.personalise is False and c.subject == copy["subject"] and c.body == copy["body"]
+    assert c.followup_body == copy["followup_body"]
+    # changing the words later updates the campaign that already exists
+    await client.put(A, headers=OPS, json={**copy, "subject": "A new subject for {{company}}"})
+    async with maker() as db:
+        c = (await db.execute(select(ProspectCampaign).where(ProspectCampaign.created_by == agent.BY))).scalars().first()
+    assert c.subject == "A new subject for {{company}}"

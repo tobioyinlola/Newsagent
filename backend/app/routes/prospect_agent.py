@@ -28,6 +28,12 @@ class AgentIn(BaseModel):
     regions: list[str] = Field(default_factory=list, max_length=7)
     extra_sites: list[str] = Field(default_factory=list, max_length=30)
     daily_per_region: int = Field(default=25, ge=1, le=200)
+    own_copy: bool = False  # send my own email as written, filling in each person's details, with no AI writing
+    subject: str = Field(default="", max_length=250)
+    body: str = Field(default="", max_length=8000)
+    followup_subject: str = Field(default="", max_length=250)
+    followup_body: str = Field(default="", max_length=8000)
+    followup_after_days: int = Field(default=4, ge=1, le=30)
 
 
 @router.put("")
@@ -45,8 +51,23 @@ async def save_agent(
         if not s:
             raise HTTPException(422, f"“{raw[:80]}” does not look like a website.")
         sites.append(s)
+    try:
+        if body.own_copy:
+            if not body.subject.strip() or not body.body.strip():
+                raise po.Invalid("Write the subject and the email, or switch off “Use my own email”.")
+            po.check_copy(body.subject.strip(), body.body.strip())
+        if body.followup_body.strip():
+            po.check_copy(body.followup_subject.strip(), body.followup_body.strip())
+    except po.Invalid as e:
+        raise HTTPException(422, str(e)) from e
     cfg = svc.AgentConfig(
         enabled=body.enabled,
+        own_copy=body.own_copy,
+        subject=body.subject.strip(),
+        body=body.body.strip(),
+        followup_subject=body.followup_subject.strip(),
+        followup_body=body.followup_body.strip(),
+        followup_after_days=body.followup_after_days,
         pitch=body.pitch.strip(),
         regions=body.regions,
         extra_sites=sites,
@@ -89,7 +110,7 @@ async def edit_email(
     if c is None or c.created_by != svc.BY:
         raise HTTPException(404, "Not found.")
     try:
-        po.check_copy(body.subject.strip(), body.body.strip(), personalised=True)
+        po.check_copy(body.subject.strip(), body.body.strip(), personalised=c.personalise)
         if body.followup_body.strip():
             po.check_copy(body.followup_subject.strip(), body.followup_body.strip())
     except po.Invalid as e:

@@ -6336,6 +6336,11 @@ export interface components {
         /** AgentIn */
         AgentIn: {
             /**
+             * Body
+             * @default
+             */
+            body: string;
+            /**
              * Daily Per Region
              * @default 25
              */
@@ -6345,12 +6350,37 @@ export interface components {
             /** Extra Sites */
             extra_sites?: string[];
             /**
+             * Followup After Days
+             * @default 4
+             */
+            followup_after_days: number;
+            /**
+             * Followup Body
+             * @default
+             */
+            followup_body: string;
+            /**
+             * Followup Subject
+             * @default
+             */
+            followup_subject: string;
+            /**
+             * Own Copy
+             * @default false
+             */
+            own_copy: boolean;
+            /**
              * Pitch
              * @default
              */
             pitch: string;
             /** Regions */
             regions?: string[];
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
         };
         /** AnnouncementBody */
         AnnouncementBody: {
