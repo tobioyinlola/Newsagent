@@ -31,6 +31,7 @@ TAGS: dict[str, tuple[str, str, str]] = {
     "first_name": ("Contact's first name", "Ada", "there"),
     "name": ("Contact's full name", "Ada Lovelace", "there"),
     "company": ("Company name", "Acme Foods", "your company"),
+    "website": ("Company website", "acmefoods.com", ""),
     "city": ("City", "Lagos", ""),
     "country": ("Country", "Nigeria", ""),
     "sector": ("Sector", "Fintech", ""),
@@ -74,7 +75,7 @@ def sample_values() -> dict[str, str]:
 def values_for(p: Prospect, cfg: outreach.OutreachConfig) -> dict[str, str]:
     name = (p.contact_name or "").strip()
     return {
-        "first_name": name.split()[0] if name else "", "name": name, "company": p.company, "city": p.city, "country": p.country,
+        "first_name": name.split()[0] if name else "", "name": name, "company": p.company, "website": (p.website or p.domain or "").strip(), "city": p.city, "country": p.country,
         "sector": p.sector, "one_liner": p.one_liner, "personal_line": "", "sender_name": cfg.sender_name, "sender_title": cfg.sender_title,
     }  # fmt: skip
 
