@@ -175,7 +175,27 @@ def fallback_email(pitch: str) -> tuple[str, str]:
 
 
 FOLLOWUP_DAYS = 4
-FOLLOWUP_BODY = "Hi {{first_name|there}},\n\nJust following up on my last note in case it got buried. If getting {{company}} covered in the press would be useful, reply here and we will send the details. If it is not for you, no problem at all.\n\n{{sender_name}}\n{{sender_title}}"
+FOLLOWUP_BODY = (
+    "Hi {{first_name|there}},\n\n"
+    "One more thought on {{company}}. Most startups only get noticed when their news reaches an editor's inbox at the right time, and that is the part we take off your hands: "
+    "a short news video of your announcement, plus your story sent to the outlets you choose.\n\n"
+    "If {{company}} has a launch, funding round, hire or milestone coming up, it is a good moment to use it. I can send a quick overview and pricing, just reply \"yes\".\n\n"
+    "If it is not a fit right now, no problem at all.\n\n{{sender_name}}\n{{sender_title}}\nwww.coverfounder.com"
+)
+SUGGESTED = {
+    "subject": "A quick idea for {{company}}",
+    "body": (
+        "Hi {{first_name|there}},\n\n"
+        "I was reading about {{company}} ({{website|your website}}), and {{one_liner|what you are building looks really interesting}}. It deserves to be seen by more people.\n\n"
+        "I am with Cover Founder (www.coverfounder.com). We help startups get noticed in the press, in two steps:\n\n"
+        "1. We turn your announcement into a short, broadcast-style news video.\n"
+        "2. We distribute your story to media outlets across Africa, the US, Canada, the UK, Europe and the Middle East, so you do not have to pitch editors one by one.\n\n"
+        "Whether an outlet publishes is always its own call, so we never promise coverage. You choose the outlets, and you can see the price before you pay.\n\n"
+        "Would it help if I sent a quick overview and pricing for {{company}}? Just reply \"yes\" and I will send it over.\n\n{{sender_name}}\n{{sender_title}}"
+    ),
+    "followup_subject": "",
+    "followup_body": FOLLOWUP_BODY,
+}
 
 
 async def _email_for(region: str, pitch: str, cfg: outreach.OutreachConfig) -> tuple[str, str]:
@@ -311,7 +331,7 @@ async def status(db: AsyncSession) -> dict:
     )
     return {
         "enabled": cfg.enabled, "pitch": cfg.pitch, "default_pitch": DEFAULT_PITCH, "regions": cfg.regions, "extra_sites": cfg.extra_sites, "daily_per_region": cfg.daily_per_region,
-        "own_copy": cfg.own_copy, "subject": cfg.subject, "body": cfg.body, "followup_subject": cfg.followup_subject, "followup_body": cfg.followup_body, "followup_after_days": cfg.followup_after_days,
+        "suggested": SUGGESTED, "own_copy": cfg.own_copy, "subject": cfg.subject, "body": cfg.body, "followup_subject": cfg.followup_subject, "followup_body": cfg.followup_body, "followup_after_days": cfg.followup_after_days,
         "merge_fields": [{"key": k, "label": v[0], "example": v[1]} for k, v in po.TAGS.items() if k not in ("personal_line",)],
         "all_regions": [{"key": k, "label": v} for k, v in REGIONS.items()],
         "places": len(sources(cfg)), "watching": sum(1 for w in watches if w.enabled), "found": found, "ready": ready, "contacted": contacted,

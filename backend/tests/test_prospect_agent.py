@@ -255,3 +255,12 @@ async def test_the_company_website_can_go_in_the_email(client, maker, workspace)
 
         p = P(key="acme.io|acme", company="Acme", website="https://acme.io", domain="acme.io", email="a@acme.io")
         assert po2.values_for(p, await po2.outreach.get_config(db))["website"] == "https://acme.io"
+
+
+async def test_the_suggested_emails_are_valid_copy_and_offered_to_the_form(client, workspace):
+    from app.services import prospect_outreach as po2
+
+    s = (await client.get(A, headers=OPS)).json()["suggested"]
+    po2.check_copy(s["subject"], s["body"])
+    po2.check_copy(s["followup_subject"], s["followup_body"])
+    assert "www.coverfounder.com" in s["followup_body"] and "{{website" in s["body"]
